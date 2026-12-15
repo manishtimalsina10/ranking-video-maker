@@ -57,7 +57,10 @@ button:disabled{opacity:.5;cursor:default}
 .it.over .th{outline:2px solid var(--pink)}
 #listMsg{min-height:0;color:var(--pink2)}
 .it .th{width:52px;height:52px;border-radius:6px;border:1px dashed #5a4550;background:#16100f center/cover no-repeat;cursor:pointer;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:20px}
-.it .th input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.it .th{padding:0;min-height:0;font-weight:400}
+.it .th[aria-expanded=true]{outline:2px solid var(--pink);outline-offset:1px}
+.pick .yt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.pick .yt button,.pick .btns button{min-height:40px;padding:4px 10px}
 .it input[type=text]{padding:7px 8px}
 .it input[readonly]{opacity:.7}
 .it>button{min-height:36px;padding:0;width:36px}
@@ -128,8 +131,6 @@ button:disabled{opacity:.5;cursor:default}
     <textarea id="bulk" spellcheck="false"></textarea>
     <div class="btns">
       <button id="applyBulk">Use this list</button>
-      <button id="addMediaBtn">Add many pictures…</button>
-      <input id="addMedia" type="file" accept="image/*,video/*" multiple hidden>
       <button id="importBtn">Import CSV / Excel…</button>
       <input id="importFile" type="file" accept=".csv,.tsv,.txt,.xlsx" hidden>
     </div>
@@ -143,7 +144,7 @@ button:disabled{opacity:.5;cursor:default}
     <label class="chk"><input id="ytShort" type="checkbox"> Shorten video titles (drop “Official Video”, “| Movie name” and so on)</label>
     <div class="btns"><button id="ytFill">Get from YouTube</button></div>
     <p class="note" id="ytFillMsg"></p>
-    <p class="note"><b>Picture for one item:</b> click its square in the list below, or drop a picture onto its row. <b>Add many pictures</b> matches files to items by file name (e.g. <i>Bairan.jpg</i> → Bairan). Press ⋯ on a row for its YouTube link, fact line and sound. Drag ⋮⋮ to reorder.</p>
+    <p class="note"><b>Pictures:</b> click an item's square in the list below, or drop a picture onto its row. Dropping several pictures at once on the list matches them by file name (e.g. <i>Bairan.jpg</i> → Bairan). Press ⋯ on a row for its YouTube link, fact line and sound. Drag ⋮⋮ to reorder.</p>
     <div id="warn"></div>
     <label for="order">Order</label>
     <select id="order">
@@ -196,7 +197,13 @@ button:disabled{opacity:.5;cursor:default}
     <label for="dim">Darken: <span id="dimv"></span>%</label><input id="dim" type="range" min="0" max="60" step="1">
   </details>
   <details>
-    <summary>4. Channel branding</summary>
+    <summary>4. Channel</summary>
+    <label for="chanSel">This project's channel</label>
+    <div class="row2" style="grid-template-columns:minmax(0,1fr) auto auto"><select id="chanSel"></select><button id="chanNew">New channel</button><button id="chanDel">Delete</button></div>
+    <label for="chanName">Channel profile name (only shown in this tool)</label><input id="chanName" type="text">
+    <p class="note">Everything in this section belongs to the channel and is shared by all of its projects: the name in the corner, logo, intro/outro clips and the YouTube channel it uploads to. Switching a project to another channel switches all of these.</p>
+    <p class="note" id="chanYt"></p>
+    <div class="btns" style="margin-top:4px"><button id="ytForget">Link a different YouTube channel</button></div>
     <label for="brandName">Channel name (corner)</label><input id="brandName" type="text" placeholder="e.g. My Channel">
     <div class="btns"><button id="logoBtn">Upload logo…</button><button id="logoClear">Remove logo</button><input id="logofile" type="file" accept="image/*" hidden><span class="fname" id="logoName">No logo.</span></div>
     <div class="row2">
@@ -204,7 +211,7 @@ button:disabled{opacity:.5;cursor:default}
       <div><label for="bop">Opacity %</label><input id="bop" type="number" min="10" max="100" step="5"></div>
     </div>
     <h3>Channel intro & outro clips</h3>
-    <p class="note">Upload once. They're kept in this browser and added to the start and end of every export, in every project. The preview here doesn't play them.</p>
+    <p class="note">Upload once per channel. They're kept in this browser and added to the start and end of every export of this channel's projects. The preview here doesn't play them.</p>
     <div class="btns"><button id="cinBtn">Intro clip…</button><button id="cinClear">Remove</button><input id="cinFile" type="file" accept="video/*" hidden><span class="fname" id="cinName">No intro clip.</span></div>
     <div class="btns"><button id="coutBtn">Outro clip…</button><button id="coutClear">Remove</button><input id="coutFile" type="file" accept="video/*" hidden><span class="fname" id="coutName">No outro clip.</span></div>
     <label class="chk"><input id="useClips" type="checkbox"> Add them to this project's videos</label>
@@ -268,6 +275,7 @@ button:disabled{opacity:.5;cursor:default}
     <div class="btns"><button id="projNew">New empty project</button><button id="projDup">Duplicate this one</button><button id="projSave">Save project file</button><button id="projOpen">Open project file…</button><input id="projFile" type="file" accept=".rvm,application/octet-stream" hidden></div>
     <p class="note" id="projMsg"></p>
     <h3>Recent projects</h3>
+    <label for="projFilter">Show</label><select id="projFilter"><option value="">All channels</option></select>
     <div id="projList"></div>
   </details>
   <details open>
@@ -393,7 +401,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   captions:false, capText:'#{rank}  {name}  ·  {value} {unit}', capPos:'bottom',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5,
-  hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
+  channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
@@ -542,11 +550,17 @@ function renderList(){
   const rankOf = new Map(); [...items].filter(i=>i.value>0).sort((x,y)=>y.value-x.value).forEach((it,k)=>rankOf.set(it,k+1));
   $('list').innerHTML = items.map((it, k) => `<div class="it" data-k="${k}">
     <span class="n" draggable="true" title="Drag to reorder"><b>⋮⋮</b>#${rankOf.get(it)||'–'}</span>
-    <span class="th" title="Choose a picture or clip for ${esc(it.name)}" style="${it.media && it.media.kind==='img' ? `background-image:url('${it.media.url}')` : ''}">${it.media ? (it.media.kind==='video' ? '🎬' : '') : '+<small>picture</small>'}<input type="file" accept="image/*,video/*" aria-label="Picture for ${esc(it.name)}"></span>
+    <button class="th" aria-expanded="${!!it._pick}" aria-label="Picture for ${esc(it.name)}" title="Choose a picture for ${esc(it.name)}" style="${it.media && it.media.kind==='img' ? `background-image:url('${it.media.url}')` : ''}">${it.media ? (it.media.kind==='video' ? '🎬' : '') : '+<small>picture</small>'}</button>
     <input type="text" class="nm" value="${esc(it.name)}" aria-label="Name">
     <input type="text" class="vl" value="${esc(race ? short(it.value) : it.raw)}" aria-label="Number" ${race ? 'readonly title="Edit the years in the table above"' : ''}>
     <button class="more" aria-expanded="${!!it._open}" aria-label="More for ${esc(it.name)}" title="YouTube link, fact and sound">⋯</button>
     <button class="del" aria-label="Remove ${esc(it.name)}">✕</button>
+    ${it._pick ? `<div class="det pick">
+      <div class="btns" style="margin-top:8px"><button class="pfile">Choose from computer…</button><input type="file" class="pfi" accept="image/*,video/*" hidden>${it.media ? '<button class="mdx">Remove picture</button>' : ''}</div>
+      <label>Or paste a YouTube video link to use its thumbnail</label>
+      <div class="yt"><input type="text" class="pyt" value="${esc(it.yt||'')}" placeholder="https://youtu.be/…" aria-label="YouTube link for the picture of ${esc(it.name)}"><button class="pget">Get thumbnail</button></div>
+      <div class="ytmsg pmsg"></div>
+    </div>` : ''}
     ${it._open ? `<div class="det">
       <label>YouTube link</label>
       <div class="yt"><input type="text" class="ytl" value="${esc(it.yt||'')}" placeholder="https://youtu.be/…" aria-label="YouTube link"><button class="ytget">Get thumbnail</button></div>
@@ -576,7 +590,24 @@ $('list').addEventListener('change', async e => {
   const it = rowItem(e); if(!it || e.target.type !== 'file' || !e.target.files[0]) return;
   if(e.target.classList.contains('sndf')){ const s = await loadSound(e.target.files[0]); if(s){ it.audio = s; mixKey = ''; changed(true); } return; }
   const md = await loadMedia(e.target.files[0]);
-  if(md){ it.media = md; changed(true); }
+  if(md){ it.media = md; it._pick = false; changed(true); }
+});
+async function pickYt(it, box){
+  const link = box.querySelector('.pyt').value.trim(), msg = box.querySelector('.pmsg'), id = ytId(link);
+  if(!id){ msg.textContent = 'That does not look like a YouTube video link.'; return; }
+  msg.textContent = 'Getting the thumbnail…';
+  const [md, title] = await Promise.all([fetchThumb(id), it.name ? '' : ytTitle(link)]);
+  if(!md){ msg.textContent = 'Could not get a thumbnail for that video (it may be private or removed).'; return; }
+  it.media = md; it.yt = link; if(title) it.name = S.ytShort ? cleanTitle(title) : title;
+  it._pick = false; changed(true); listMsg(`YouTube thumbnail → ${it.name}`);
+}
+$('list').addEventListener('paste', e => {
+  if(!e.target.classList.contains('pyt')) return;
+  const it = rowItem(e), box = e.target.closest('.pick');
+  setTimeout(() => { if(it && ytId(e.target.value)) pickYt(it, box); }, 0);
+});
+$('list').addEventListener('keydown', e => {
+  if(e.key === 'Enter' && e.target.classList.contains('pyt')){ e.preventDefault(); const it = rowItem(e); if(it) pickYt(it, e.target.closest('.pick')); }
 });
 $('list').addEventListener('click', async e => {
   const it = rowItem(e); if(!it) return;
@@ -584,6 +615,9 @@ $('list').addEventListener('click', async e => {
   const cl = b.classList;
   if(cl.contains('del')){ items.splice(items.indexOf(it), 1); changed(true); }
   else if(cl.contains('more')){ it._open = !it._open; renderList(); }
+  else if(cl.contains('th')){ const open = !it._pick; items.forEach(i => i._pick = false); it._pick = open; renderList(); if(open){ const p = document.querySelector(`.it[data-k="${items.indexOf(it)}"] .pyt`); if(p && !p.value) p.focus(); } }
+  else if(cl.contains('pfile')) b.parentElement.querySelector('.pfi').click();
+  else if(cl.contains('pget')) pickYt(it, b.closest('.pick'));
   else if(cl.contains('snd')) b.parentElement.querySelector('.sndf').click();
   else if(cl.contains('sndx')){ it.audio = null; mixKey = ''; changed(true); }
   else if(cl.contains('mdx')){ it.media = null; changed(true); }
@@ -631,8 +665,6 @@ $('applyBulk').onclick = () => {
   applyText($('bulk').value); changed(true);
   listMsg(items.length ? `${items.length} items loaded.` : S.mode === 'race' ? 'No rows could be read. First row: Name, 2020, 2021… then one row per item.' : 'No lines could be read. Use the form “Name - 403M”.');
 };
-$('addMediaBtn').onclick = () => $('addMedia').click();
-$('addMedia').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 const listBox = $('list').parentElement;
 listBox.addEventListener('dragover', e => {
   if(dragK !== null) return; e.preventDefault(); listBox.classList.add('drop');
@@ -673,6 +705,7 @@ function fillFields(){
 FIELDS.concat(CHECKS).forEach(f => $(f).addEventListener('input', () => {
   const el = $(f);
   S[f] = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range') ? (parseFloat(el.value) || 0) : el.value;
+  if(['brandName','brandPos','bop'].includes(f) && curChan()){ curChan()[f] = S[f]; saveChannelsSoon(); }
   if(NO_REBUILD.includes(f)){ autosave(); recordHist(); return; }
   if(f === 'theme' && THEMES[S.theme]) Object.assign(S, (({bg,color,labelc,unitc,card,pillar}) => ({bg,color,labelc,unitc,card,pillar}))(THEMES[S.theme]));
   if(['color','labelc','unitc'].includes(f)) S.theme = 'custom';
@@ -694,8 +727,8 @@ $('bgfile').onchange = async e => { const md = e.target.files[0] && await loadMe
 $('texBtn').onclick = () => $('texfile').click();
 $('texfile').onchange = async e => { const md = e.target.files[0] && await loadMedia(e.target.files[0]); if(md && md.kind==='img'){ pillarTex = md; S.pillar = 'texture'; fillFields(); showNames(); changed(); } };
 $('logoBtn').onclick = () => $('logofile').click();
-$('logofile').onchange = async e => { const md = e.target.files[0] && await loadMedia(e.target.files[0]); if(md && md.kind==='img'){ logo = md; showNames(); changed(); } };
-$('logoClear').onclick = () => { logo = null; showNames(); changed(); };
+$('logofile').onchange = async e => { const f = e.target.files[0], md = f && await loadMedia(f); e.target.value = ''; if(md && md.kind==='img'){ logo = md; const c = curChan(); if(c){ c.logo = {blob:f, name:f.name}; c._logo = md; saveChannels(); } showNames(); changed(); } };
+$('logoClear').onclick = () => { logo = null; const c = curChan(); if(c){ c.logo = null; c._logo = null; saveChannels(); } showNames(); changed(); };
 $('musicBtn').onclick = () => $('music').click();
 $('music').onchange = async e => { const f = e.target.files[0]; if(!f) return; const s = await loadSound(f); if(s){ music = s; mixKey = ''; showNames(); changed(); } };
 $('musicClear').onclick = () => { music = null; mixKey = ''; showNames(); changed(); };
@@ -1443,6 +1476,7 @@ async function restore({meta, blobs}){
   [music, bgMedia, logo, narr, introVoice, pillarTex] = await Promise.all([sound(meta.music), media(meta.bg), media(meta.logo), sound(meta.narr), sound(meta.introVoice), media(meta.tex)]);
   items = await Promise.all((meta.items || []).map(async r => newItem({name:r.name, raw:r.raw, value:r.value, yt:r.yt||'', fact:r.fact||'', series:r.series||null, aStart:r.aStart||0,
     media: await media(r.media), audio: await sound(r.audio), voice: await sound(r.voice)})));
+  await attachChannel();
   fillFields(); showNames(); renderList(); plateKey = ''; mixKey = ''; setPreviewSize(); rebuild();
   resetHist();
 }
@@ -1464,7 +1498,7 @@ async function saveProject(){
   if(!curId){ curId = newId(); try { localStorage.setItem('rpvm-cur', curId); } catch(e) {} }
   const snap = snapshot();
   await req((await store('readwrite')).put(snap, 'proj:' + curId));
-  await req((await store('readwrite')).put({id:curId, name:`${S.title} ${S.sub}`.trim() || 'Untitled', updated:Date.now(), count:items.length, mode:S.mode}, 'idx:' + curId));
+  await req((await store('readwrite')).put({id:curId, name:`${S.title} ${S.sub}`.trim() || 'Untitled', updated:Date.now(), count:items.length, mode:S.mode, channel:S.channel}, 'idx:' + curId));
   renderProjects();
 }
 async function openProject(id){
@@ -1474,10 +1508,12 @@ async function openProject(id){
 }
 async function renderProjects(){
   try {
-    const list = (await req((await store()).getAll(IDX()))).sort((a,b) => b.updated - a.updated).slice(0, 30);
+    const fv = $('projFilter').value, first = channels[0] && channels[0].id;
+    const list = (await req((await store()).getAll(IDX()))).filter(p => !fv || (p.channel || first) === fv).sort((a,b) => b.updated - a.updated).slice(0, 40);
+    const chName = id => { const c = channels.find(x => x.id === (id || first)); return c ? ' · ' + c.name : ''; };
     const kind = {pillars:'pillars', race:'bar race', versus:'head-to-head'};
-    $('projList').innerHTML = list.length ? list.map(p => `<div class="pj ${p.id === curId ? 'cur' : ''}" data-id="${esc(p.id)}"><div><b>${esc(p.name)}</b><span>${esc(kind[p.mode] || '')} · ${p.count} items · ${new Date(p.updated).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}${p.id === curId ? ' · open now' : ''}</span></div>
-      <button class="pjo" ${p.id === curId ? 'disabled' : ''}>Open</button><button class="pjd" aria-label="Delete ${esc(p.name)}">Delete</button></div>`).join('') : '<p class="note">No saved projects yet.</p>';
+    $('projList').innerHTML = list.length ? list.map(p => `<div class="pj ${p.id === curId ? 'cur' : ''}" data-id="${esc(p.id)}"><div><b>${esc(p.name)}</b><span>${esc(kind[p.mode] || '')}${esc(chName(p.channel))} · ${p.count} items · ${new Date(p.updated).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}${p.id === curId ? ' · open now' : ''}</span></div>
+      <button class="pjo" ${p.id === curId ? 'disabled' : ''}>Open</button><button class="pjd" aria-label="Delete ${esc(p.name)}">Delete</button></div>`).join('') : (fv ? '<p class="note">No projects for this channel yet.</p>' : '<p class="note">No saved projects yet.</p>');
   } catch(e) { $('projList').innerHTML = '<p class="note">This browser does not allow saving projects.</p>'; }
 }
 $('projList').addEventListener('click', async e => {
@@ -1492,7 +1528,7 @@ $('projList').addEventListener('click', async e => {
 });
 async function startFresh(over, list = ''){
   curId = newId(); try { localStorage.setItem('rpvm-cur', curId); } catch(e) {}
-  const keepLook = {brandName:S.brandName, brandPos:S.brandPos, bop:S.bop, aspect:S.aspect, res:S.res, fps:S.fps, quality:S.quality};
+  const keepLook = {channel:S.channel, brandName:S.brandName, brandPos:S.brandPos, bop:S.bop, aspect:S.aspect, res:S.res, fps:S.fps, quality:S.quality};
   const meta = {S:{...DEF, ...keepLook, ...over}, items:[], raceLabels:[], logo: null};
   const lg = logo;
   await restore({meta, blobs:[]});
@@ -1581,20 +1617,101 @@ function showClips(){
   }
 }
 async function setClip(kind, file){
-  if(!file){ chClips[kind] = null; showClips(); try { await req((await store('readwrite')).delete('brand:' + kind)); } catch(e) {} return; }
+  const ch = curChan();
+  if(!file){ chClips[kind] = null; if(ch){ ch[kind] = null; ch['_' + kind] = null; await saveChannels(); } showClips(); return; }
   setStatus('Reading the clip…');
   const c = await loadClip(file, file.name);
   if(!c || !isFinite(c.dur) || c.dur <= 0){ setStatus('Could not read that video. MP4 or WebM files work best.'); return; }
   chClips[kind] = c; showClips();
-  setStatus(`${kind === 'intro' ? 'Intro' : 'Outro'} clip saved: it will be added to every export.` + (c.dur > 15 ? ' Tip: channel intros under 5 seconds keep more viewers.' : ''));
-  try { await req((await store('readwrite')).put({blob:file, name:file.name}, 'brand:' + kind)); } catch(e) { setStatus('The clip works for now, but this browser could not save it for next time.'); }
+  setStatus(`${kind === 'intro' ? 'Intro' : 'Outro'} clip saved: it will be added to every export of ${ch ? '“' + ch.name + '”' : 'this channel'}.` + (c.dur > 15 ? ' Tip: channel intros under 5 seconds keep more viewers.' : ''));
+  if(ch){ ch[kind] = {blob:file, name:file.name}; ch['_' + kind] = c; if(!(await saveChannels())) setStatus('The clip works for now, but this browser could not save it for next time.'); }
 }
-async function loadClips(){
-  for(const kind of ['intro','outro']){
-    try { const v = await req((await store()).get('brand:' + kind)); if(v && v.blob) chClips[kind] = await loadClip(v.blob, v.name); } catch(e) {}
+/* ---------- channel profiles ---------- */
+let channels = [], chanT = 0;
+const curChan = () => channels.find(c => c.id === S.channel);
+const newChId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+async function saveChannels(){
+  try { await req((await store('readwrite')).put(channels.map(({_logo, _intro, _outro, _loaded, _migrate, ...c}) => c), 'channels')); return true; } catch(e) { return false; }
+}
+function saveChannelsSoon(){ clearTimeout(chanT); chanT = setTimeout(saveChannels, 600); }
+async function migrateOldStores(){
+  const d = await idb();
+  if(!d.objectStoreNames.contains('projects') || !d.objectStoreNames.contains('index')) return;
+  const get = (name, fn) => new Promise(res => { const tx = d.transaction(name); const q = tx.objectStore(name)[fn](); q.onsuccess = () => res(q.result); q.onerror = () => res([]); });
+  const [pk, pv, ik, iv] = [await get('projects', 'getAllKeys'), await get('projects', 'getAll'), await get('index', 'getAllKeys'), await get('index', 'getAll')];
+  const st = await store('readwrite'), have = new Set((await req(st.getAllKeys())).map(String));
+  pk.forEach((k, i) => { if(!have.has('proj:' + k)) st.put(pv[i], 'proj:' + k); });
+  const st2 = await store('readwrite');
+  ik.forEach((k, i) => { if(!have.has('idx:' + k)) st2.put(iv[i], 'idx:' + k); });
+}
+async function loadChannels(){
+  try { await migrateOldStores(); } catch(e) {}
+  try { channels = (await req((await store()).get('channels'))) || []; } catch(e) { channels = []; }
+  if(!channels.length){
+    const c = {id:newChId(), name:'My channel', brandName:'', brandPos:'tr', bop:85, logo:null, intro:null, outro:null, ytId:'', ytTitle:'', _migrate:true};
+    for(const k of ['intro','outro']){ try { const v = await req((await store()).get('brand:' + k)); if(v && v.blob) c[k] = {blob:v.blob, name:v.name}; } catch(e) {} }
+    channels.push(c);
   }
-  showClips();
 }
+async function ensureLoaded(c){
+  if(c._loaded) return; c._loaded = true;
+  c._logo = c.logo ? await loadMedia(c.logo.blob, c.logo.name) : null;
+  c._intro = c.intro ? await loadClip(c.intro.blob, c.intro.name) : null;
+  c._outro = c.outro ? await loadClip(c.outro.blob, c.outro.name) : null;
+}
+async function applyChannel(c){
+  await ensureLoaded(c);
+  S.channel = c.id; S.brandName = c.brandName || ''; S.brandPos = c.brandPos || 'tr'; S.bop = c.bop ?? 85;
+  logo = c._logo || null; chClips.intro = c._intro || null; chClips.outro = c._outro || null;
+  fillFields(); showNames(); showClips(); renderChanUI();
+}
+async function attachChannel(){
+  if(!channels.length) return;
+  let c = curChan() || channels[0];
+  if(c._migrate){
+    delete c._migrate;
+    c.brandName = S.brandName || ''; c.brandPos = S.brandPos || 'tr'; c.bop = S.bop ?? 85;
+    if(logo && logo.file) c.logo = {blob:logo.file, name:logo.name};
+    await saveChannels();
+  }
+  await applyChannel(c);
+}
+function renderChanUI(){
+  const c = curChan();
+  $('chanSel').innerHTML = channels.map(x => `<option value="${esc(x.id)}" ${x.id === S.channel ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  if(document.activeElement !== $('chanName')) $('chanName').value = c ? c.name : '';
+  const fv = $('projFilter').value;
+  $('projFilter').innerHTML = '<option value="">All channels</option>' + channels.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  $('projFilter').value = channels.some(x => x.id === fv) ? fv : '';
+  $('chanDel').disabled = channels.length < 2;
+  $('chanYt').textContent = !c ? '' : c.ytTitle ? `Uploads from this channel's projects go to the YouTube channel “${c.ytTitle}”.` : 'Not linked to a YouTube channel yet. It links the first time you sign in under 9. YouTube while this channel is selected.';
+  $('ytForget').hidden = !(c && c.ytId);
+}
+$('chanSel').onchange = async () => {
+  const c = channels.find(x => x.id === $('chanSel').value); if(!c) return;
+  await applyChannel(c); changed(); renderProjects();
+  setStatus(`This project now belongs to “${c.name}”.`);
+};
+$('chanNew').onclick = async () => {
+  const c = {id:newChId(), name:`Channel ${channels.length + 1}`, brandName:'', brandPos:'tr', bop:85, logo:null, intro:null, outro:null, ytId:'', ytTitle:''};
+  channels.push(c); await saveChannels(); await applyChannel(c); changed(); renderProjects();
+  $('chanName').focus(); $('chanName').select();
+  setStatus('New channel made and given to this project. Name it, then add its logo and clips.');
+};
+$('chanDel').onclick = async () => {
+  const c = curChan(); if(!c || channels.length < 2) return;
+  if(!confirm(`Delete the channel “${c.name}” with its logo and clips? Its projects are kept and move to “${channels.find(x => x !== c).name}”. This cannot be undone.`)) return;
+  channels = channels.filter(x => x !== c); await saveChannels();
+  await applyChannel(channels[0]); changed(); renderProjects();
+};
+$('chanName').addEventListener('input', () => { const c = curChan(); if(!c) return; c.name = $('chanName').value.trim() || 'Untitled channel'; saveChannelsSoon(); renderChanUI(); renderProjects(); });
+$('projFilter').onchange = () => renderProjects();
+$('ytForget').onclick = async () => {
+  const c = curChan(); if(!c) return;
+  c.ytId = ''; c.ytTitle = ''; await saveChannels(); if(ytToken && ytToken.chan === c.id) ytToken = null; renderChanUI();
+  $('ytWho').textContent = 'Not signed in.';
+  setStatus('Unlinked. Sign in under 9. YouTube and choose the YouTube channel this profile should upload to.');
+};
 $('cinBtn').onclick = () => $('cinFile').click();
 $('coutBtn').onclick = () => $('coutFile').click();
 $('cinFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(f) setClip('intro', f); };
@@ -2022,21 +2139,31 @@ function loadGIS(){
 }
 if($('ytClient').value) loadGIS().catch(() => {});
 $('ytClient').addEventListener('change', () => { if($('ytClient').value.trim()) loadGIS().catch(() => {}); });
-async function ytSignIn(){
+async function ytSignIn(choose){
   const id = $('ytClient').value.trim();
   if(!/\.apps\.googleusercontent\.com$/.test(id)) throw new Error('paste your OAuth client ID first (see One-time setup)');
   await loadGIS();
   await new Promise((res, rej) => {
     const tc = google.accounts.oauth2.initTokenClient({client_id:id,
       scope:'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly',
-      callback: r => { if(r.error) return rej(new Error(r.error_description || r.error)); ytToken = {access_token:r.access_token, exp: Date.now() + (r.expires_in - 60)*1000}; res(); },
+      callback: r => { if(r.error) return rej(new Error(r.error_description || r.error)); ytToken = {access_token:r.access_token, exp: Date.now() + (r.expires_in - 60)*1000, chan: S.channel}; res(); },
       error_callback: e => rej(new Error(e.type === 'popup_closed' ? 'the sign-in window was closed' : e.type === 'popup_failed_to_open' ? 'the sign-in window was blocked; allow pop-ups for this site' : (e.message || e.type)))});
-    tc.requestAccessToken();
+    tc.requestAccessToken(choose ? {prompt:'select_account'} : {});
   });
-  try { const j = await ytApi('channels', {part:'snippet', mine:'true'}); const c = j.items && j.items[0]; $('ytWho').textContent = c ? 'Signed in: ' + c.snippet.title : 'Signed in (this account has no channel yet).'; }
-  catch(e) { $('ytWho').textContent = 'Signed in.'; }
+  let yc = null;
+  try { const j = await ytApi('channels', {part:'snippet', mine:'true'}); yc = j.items && j.items[0]; } catch(e) {}
+  const c = curChan();
+  if(!yc){ $('ytWho').textContent = 'Signed in, but no YouTube channel was found on that account.'; if(c && c.ytId){ ytToken = null; throw new Error(`could not confirm the YouTube channel. Sign in again and choose “${c.ytTitle}”`); } return; }
+  ytToken.ytId = yc.id; ytToken.ytTitle = yc.snippet.title;
+  if(c && c.ytId && c.ytId !== yc.id){
+    ytToken = null; $('ytWho').textContent = 'Not signed in.';
+    throw new Error(`you chose the YouTube channel “${yc.snippet.title}”, but “${c.name}” uploads to “${c.ytTitle}”. Sign in again and choose “${c.ytTitle}”, or press “Link a different YouTube channel” under 4. Channel`);
+  }
+  if(c && !c.ytId){ c.ytId = yc.id; c.ytTitle = yc.snippet.title; await saveChannels(); renderChanUI(); }
+  $('ytWho').textContent = `Signed in: ${yc.snippet.title}` + (c ? ` (for “${c.name}”)` : '');
 }
-$('ytSign').onclick = async () => { try { await ytSignIn(); } catch(e) { $('ytMsg').textContent = 'Sign-in failed: ' + e.message; } };
+const signedForThis = () => tokenOk() && ytToken.chan === S.channel;
+$('ytSign').onclick = async () => { try { await ytSignIn(true); } catch(e) { $('ytMsg').textContent = 'Sign-in failed: ' + e.message; } };
 function ytUpload(blob, meta, onProg){
   return (async () => {
     const r = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {method:'POST',
@@ -2065,7 +2192,9 @@ $('ytUp').onclick = async () => {
   const b = $('ytUp'); b.disabled = true;
   try {
     if(!L) throw new Error('add items first');
-    if(!tokenOk()){ msg('Signing in…'); await ytSignIn(); }
+    if(!signedForThis()){ msg('Signing in…'); await ytSignIn(channels.length > 1); }
+    const ch = curChan();
+    if(ch && ch.ytId && ytToken.ytId !== ch.ytId) throw new Error(`you're signed in to the wrong YouTube channel for “${ch.name}”. Sign in again and choose “${ch.ytTitle}”`);
     if(!S.ytTitle) ytGenerate();
     const jobs = [{label:'Video'}];
     if(S.ytAlsoShort) jobs.push({label:'Short', aspect:'9:16', top: Math.max(2, S.shortTop|0), suffix:`-short-top${S.shortTop|0}`, short:true});
@@ -2075,7 +2204,7 @@ $('ytUp').onclick = async () => {
     const thumb = await makeThumb('image/jpeg', 0.9);
     const links = [];
     for(const r of res){
-      if(!tokenOk()) await ytSignIn();
+      if(!signedForThis()) await ytSignIn(channels.length > 1);
       const snippet = {title: r.job.short ? `${S.ytTitle.slice(0, 90)} #shorts` : S.ytTitle, description: S.ytDesc,
         tags: S.ytTags.split(',').map(s => s.trim()).filter(Boolean), categoryId: S.ytCat};
       const v = await ytUpload(r.blob, {snippet, status:{privacyStatus:S.ytPrivacy, selfDeclaredMadeForKids:!!S.ytKids}},
@@ -2085,7 +2214,7 @@ $('ytUp').onclick = async () => {
       const st = v.status && v.status.uploadStatus ? `, ${v.status.privacyStatus}` : '';
       links.push(`${r.job.label}: <a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener">youtu.be/${esc(v.id)}</a>${st}${note}`);
     }
-    msg('Uploaded. ' + links.join(' · ') + '. YouTube needs a few minutes to process it; check it in <a href="https://studio.youtube.com" target="_blank" rel="noopener">YouTube Studio</a>.');
+    msg(`Uploaded to “${esc(ytToken.ytTitle || '')}”. ` + links.join(' · ') + '. YouTube needs a few minutes to process it; check it in <a href="https://studio.youtube.com" target="_blank" rel="noopener">YouTube Studio</a>.');
   } catch(e) { msg('Upload failed: ' + esc(e.message)); }
   b.disabled = false;
 };
@@ -2133,6 +2262,7 @@ async function boot(){
   initThree(); ready = true;
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 3000))]); await Promise.all(['900 40px Poppins','700 40px Poppins','600 40px Poppins','500 40px Roboto','700 40px Roboto','700 40px Mukta'].map(f => document.fonts.load(f, 'Aaनेपाल'))); } catch(e) {}
   let restored = false;
+  await loadChannels();
   try {
     if(curId) restored = await openProject(curId);
     if(!restored){
@@ -2143,10 +2273,10 @@ async function boot(){
   if(!restored){
     try { const o = JSON.parse(localStorage.getItem('rpvm') || 'null'); if(o){ Object.assign(S, o); } } catch(e) {}
     items = parseList(S.list || SAMPLE); delete S.list;
+    await attachChannel();
     fillFields(); renderList(); setPreviewSize(); rebuild();
   }
-  renderProjects();
-  loadClips();
+  renderChanUI(); renderProjects();
   $('loadnote').textContent = restored ? 'Your last project was restored. Find others under 7. Projects.' : 'Sample list from a most-viewed-songs ranking: replace it with your own, or start from a template.';
   cur = Math.min(S.intro + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
 }
