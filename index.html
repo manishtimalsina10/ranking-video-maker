@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ranking pillars video maker</title>
-<meta name="claude:search" content="A video maker for ranking countdown videos: paste a list of names and numbers, add a picture, YouTube thumbnail or clip for each, and it animates 3D pillars whose heights match the numbers while the camera glides to the winner. Themes, music, per-item sounds, branding, project files, YouTube thumbnail maker and MP4 export for YouTube or Shorts.">
+<meta name="claude:search" content="A video maker for ranking videos: 3D pillar countdowns, bar-chart races over the years and head-to-head comparisons. Paste a list, add pictures or YouTube thumbnails, music, captions, your own voice or an AI voice, and export MP4 for YouTube and Shorts. Includes templates, themes, recent projects and a thumbnail maker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@500;600;700;800&family=Poppins:wght@500;600;700;800;900&family=Roboto:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -14,7 +14,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Poppins,Mukta,
 header{padding:14px 20px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
 header p{margin:0;color:var(--mute);font-size:14px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:calc(100vh - 60px)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 430px;min-height:calc(100vh - 60px)}
 @media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
 .stage{padding:18px;display:flex;flex-direction:column;gap:12px;position:sticky;top:0;align-self:start}
 @media(max-width:980px){.stage{position:static}}
@@ -26,9 +26,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:calc(100v
 aside{background:var(--panel);border-left:1px solid var(--line);padding:6px 18px 30px;overflow:auto}
 details{border-bottom:1px solid var(--line);padding:10px 0}
 summary{font-weight:700;font-size:16px;cursor:pointer;padding:6px 0}
+h3{font-size:14px;margin:16px 0 0;color:var(--ink)}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
-input[type=text],input[type=number],select,textarea{width:100%;background:#16100f;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+input[type=text],input[type=number],input[type=password],select,textarea{width:100%;background:#16100f;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
 textarea{min-height:120px;font-size:14px;resize:vertical}
 input[type=color]{width:56px;height:40px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px}
 input[type=range]{accent-color:var(--pink);width:100%}
@@ -36,6 +37,7 @@ button{background:#3a2a31;border:1px solid #4d3842;border-radius:8px;padding:9px
 button:hover{background:#4a3540}
 button.main{background:var(--pink);border-color:var(--pink);color:#fff}
 button.main:hover{background:#c94566}
+button.rec{background:#8a1f2e;border-color:#b02a3e}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--pink2);outline-offset:2px}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -52,6 +54,7 @@ button:disabled{opacity:.5;cursor:default}
 .it .th{width:52px;height:52px;border-radius:6px;border:1px dashed #5a4550;background:#16100f center/cover no-repeat;cursor:pointer;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:20px}
 .it .th input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .it input[type=text]{padding:7px 8px}
+.it input[readonly]{opacity:.7}
 .it>button{min-height:36px;padding:0;width:36px}
 .it .more[aria-expanded=true]{background:var(--pink);border-color:var(--pink)}
 .det{grid-column:1/-1;background:#1b1417;border:1px solid var(--line);border-radius:8px;padding:4px 12px 12px;margin-bottom:6px}
@@ -64,14 +67,20 @@ button:disabled{opacity:.5;cursor:default}
 .prog i{display:block;height:100%;width:0;background:var(--pink)}
 #status{font-size:14px;margin-top:6px;color:var(--mute)}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);margin-top:10px}
-.chk input{width:20px;height:20px;accent-color:var(--pink)}
+.chk input{width:20px;height:20px;accent-color:var(--pink);flex:none}
 .drop{outline:2px dashed var(--pink);outline-offset:-6px}
 .fname{font-size:13px;color:var(--mute)}
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+#projList{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.pj{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;background:#1b1417;border:1px solid var(--line);border-radius:8px;padding:6px 6px 6px 10px}
+.pj.cur{border-color:var(--pink)}
+.pj b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pj span{font-size:12px;color:var(--mute)}
+.pj button{min-height:36px;padding:2px 10px;font-size:14px}
+.mode-only{display:none}
 </style>
 </head>
 <body>
-<header><h1>Ranking pillars video maker</h1><p>Paste a list, add pictures, press Export: 3D pillars, a gliding camera and the winner last.</p></header>
+<header><h1>Ranking pillars video maker</h1><p>3D pillar countdowns, bar races and head-to-heads. Paste a list, add pictures, press Export.</p></header>
 <main>
 <section class="stage">
   <div class="screen"><canvas id="out" width="1280" height="720"></canvas></div>
@@ -84,8 +93,15 @@ button:disabled{opacity:.5;cursor:default}
 </section>
 <aside>
   <details open>
+    <summary>Start: template & video type</summary>
+    <label for="tpl">Start from a template (opens as a new project; your current one stays in Recent projects)</label>
+    <div class="row2" style="grid-template-columns:minmax(0,1fr) auto"><select id="tpl"></select><button id="tplGo">Use template</button></div>
+    <label for="mode">Video type</label>
+    <select id="mode"><option value="pillars">3D pillars countdown</option><option value="race">Bar race over the years</option><option value="versus">Head-to-head (2–5 items)</option></select>
+  </details>
+  <details open>
     <summary>1. Ranking list</summary>
-    <label for="bulk">Paste one item per line: <b>Name - 403M</b>. You can add a YouTube link at the end: <b>Name - 403M - https://youtu.be/…</b></label>
+    <label for="bulk" id="bulkHelp"></label>
     <textarea id="bulk" spellcheck="false"></textarea>
     <div class="btns">
       <button id="applyBulk">Use this list</button>
@@ -94,7 +110,7 @@ button:disabled{opacity:.5;cursor:default}
       <input id="addMedia" type="file" accept="image/*,video/*" multiple hidden>
       <button id="ytAll">Get YouTube thumbnails</button>
     </div>
-    <p class="note">Pictures are matched to items by file name (e.g. <i>Bairan.jpg</i>), otherwise given out in order. Drop files on the list, click a square for one item, or press ⋯ on a row for its YouTube link and sound. Drag ⋮⋮ to reorder.</p>
+    <p class="note">Pictures are matched to items by file name (e.g. <i>Bairan.jpg</i>), otherwise given out in order. Drop files on the list, click a square for one item, or press ⋯ on a row for its YouTube link, fact line and sound. Drag ⋮⋮ to reorder.</p>
     <div id="warn"></div>
     <label for="order">Order</label>
     <select id="order">
@@ -110,9 +126,10 @@ button:disabled{opacity:.5;cursor:default}
       <div><label for="title">Intro title</label><input id="title" type="text"></div>
       <div><label for="sub">Intro subtitle</label><input id="sub" type="text"></div>
     </div>
-    <div class="row2">
-      <div><label for="unit">Word under the number</label><input id="unit" type="text"></div>
-      <div><label for="numfmt">Numbers</label><select id="numfmt"><option value="short">Short (403M, 1.2B)</option><option value="typed">Exactly as typed</option><option value="full">Full (403,000,000)</option></select></div>
+    <div class="row3">
+      <div><label for="prefix">Before number</label><input id="prefix" type="text" placeholder="e.g. $"></div>
+      <div><label for="unit">Word under it</label><input id="unit" type="text"></div>
+      <div><label for="numfmt">Numbers</label><select id="numfmt"><option value="short">403M</option><option value="typed">As typed</option><option value="full">403,000,000</option></select></div>
     </div>
     <label class="chk"><input id="count" type="checkbox"> Numbers count up as each pillar arrives</label>
     <label class="chk"><input id="rank" type="checkbox"> Show rank badge (#1, #2…)</label>
@@ -123,24 +140,29 @@ button:disabled{opacity:.5;cursor:default}
     <summary>3. Look</summary>
     <label for="theme">Theme</label>
     <select id="theme"></select>
-    <label for="card">Card style</label>
-    <select id="card"><option value="classic">Classic (frame + black name bar)</option><option value="dark">Dark glass panel</option><option value="minimal">Minimal (rounded picture)</option></select>
+    <div class="row2">
+      <div><label for="card">Card style</label><select id="card"><option value="classic">Classic</option><option value="dark">Dark glass</option><option value="minimal">Minimal</option></select></div>
+      <div><label for="pillar">Pillar style</label><select id="pillar"><option value="solid">Solid tiles</option><option value="neon">Neon edges</option><option value="texture">My texture</option></select></div>
+    </div>
+    <div class="btns"><button id="texBtn">Upload pillar texture…</button><input id="texfile" type="file" accept="image/*" hidden><span class="fname" id="texName">No texture.</span></div>
     <div class="row3">
       <div><label for="color">Pillars</label><input id="color" type="color"></div>
       <div><label for="labelc">Name bar</label><input id="labelc" type="color"></div>
       <div><label for="unitc">Accent</label><input id="unitc" type="color"></div>
     </div>
-    <label for="scale">Pillar heights</label>
-    <select id="scale"><option value="linear">True to the numbers</option><option value="sqrt">Softened (square root)</option><option value="rank">Even steps by rank</option></select>
+    <div class="row2">
+      <div><label for="colorMode">Colours</label><select id="colorMode"><option value="single">One colour</option><option value="rainbow">Rainbow</option></select></div>
+      <div><label for="scale">Pillar heights</label><select id="scale"><option value="linear">True to numbers</option><option value="sqrt">Softened</option><option value="rank">Even steps</option></select></div>
+    </div>
     <label for="bg">Background</label>
-    <select id="bg"><option value="desert">Cloudy desert</option><option value="city">City at night</option><option value="space">Space</option><option value="sunset">Sunset sea</option><option value="field">Green field</option><option value="image">My own image</option></select>
+    <select id="bg"><option value="desert">Cloudy desert</option><option value="city">City at night (flat)</option><option value="city3d">3D city at night</option><option value="neon">Neon grid</option><option value="space">Space</option><option value="sunset">Sunset sea</option><option value="field">Green field</option><option value="image">My own image</option></select>
     <div class="btns"><button id="bgBtn">Upload background image…</button><input id="bgfile" type="file" accept="image/*" hidden></div>
     <label for="blur">Background blur: <span id="blurv"></span>px</label><input id="blur" type="range" min="0" max="20" step="1">
     <label for="dim">Darken: <span id="dimv"></span>%</label><input id="dim" type="range" min="0" max="60" step="1">
   </details>
   <details>
     <summary>4. Channel branding</summary>
-    <label for="brandName">Channel name (corner)</label><input id="brandName" type="text" placeholder="e.g. C-Ompare">
+    <label for="brandName">Channel name (corner)</label><input id="brandName" type="text" placeholder="e.g. My Channel">
     <div class="btns"><button id="logoBtn">Upload logo…</button><button id="logoClear">Remove logo</button><input id="logofile" type="file" accept="image/*" hidden><span class="fname" id="logoName">No logo.</span></div>
     <div class="row2">
       <div><label for="brandPos">Corner</label><select id="brandPos"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></div>
@@ -150,10 +172,13 @@ button:disabled{opacity:.5;cursor:default}
   <details>
     <summary>5. Timing & sound</summary>
     <div class="row3">
-      <div><label for="per">Sec per item</label><input id="per" type="number" min="0.8" max="20" step="0.1"></div>
+      <div class="mode-only" data-modes="pillars"><label for="per">Sec per item</label><input id="per" type="number" min="0.8" max="20" step="0.1"></div>
+      <div class="mode-only" data-modes="race"><label for="racePer">Sec per year</label><input id="racePer" type="number" min="0.5" max="20" step="0.1"></div>
+      <div class="mode-only" data-modes="versus"><label for="vsGrow">Growing sec</label><input id="vsGrow" type="number" min="2" max="30" step="0.5"></div>
       <div><label for="intro">Intro sec</label><input id="intro" type="number" min="0" max="15" step="0.1"></div>
       <div><label for="outro">Ending sec</label><input id="outro" type="number" min="1" max="20" step="0.1"></div>
     </div>
+    <div class="mode-only" data-modes="race"><label for="raceTop">Bars on screen</label><input id="raceTop" type="number" min="3" max="20" step="1"></div>
     <label>Background music (MP3, WAV, M4A…)</label>
     <div class="btns" style="margin-top:0"><button id="musicBtn">Choose music…</button><button id="musicClear">No music</button><input id="music" type="file" accept="audio/*,video/*" hidden></div>
     <p class="note" id="musicName">No music chosen.</p>
@@ -161,23 +186,51 @@ button:disabled{opacity:.5;cursor:default}
       <div><label for="mstart">Start music at (sec)</label><input id="mstart" type="number" min="0" step="0.5"></div>
       <div><label for="mvol">Music volume %</label><input id="mvol" type="number" min="0" max="200" step="5"></div>
     </div>
-    <p class="note">Each item can have its own sound (press ⋯ on its row), e.g. a few seconds of that song. It plays while the camera is on that pillar.</p>
+    <p class="note">Each item can have its own sound (press ⋯ on its row), e.g. a few seconds of that song.</p>
     <div class="row2">
       <div><label for="ivol">Item sound volume %</label><input id="ivol" type="number" min="0" max="200" step="5"></div>
-      <div><label for="duck">Music under item sounds %</label><input id="duck" type="number" min="0" max="100" step="5"></div>
+      <div><label for="duck">Music under voice/sounds %</label><input id="duck" type="number" min="0" max="100" step="5"></div>
     </div>
     <label class="chk"><input id="whooshEach" type="checkbox"> Soft whoosh between items</label>
     <label class="chk"><input id="whooshFinal" type="checkbox"> Big whoosh + boom on the winner</label>
     <label for="sfx">Effects volume %</label><input id="sfx" type="number" min="0" max="200" step="5">
   </details>
   <details>
-    <summary>6. Project</summary>
-    <p class="note" style="margin-top:4px">Your work, including pictures and sounds, is kept in this browser automatically. Save a project file to keep a copy, move it to another computer, or reuse it as a template.</p>
-    <div class="btns"><button id="projSave">Save project file</button><button id="projOpen">Open project file…</button><input id="projFile" type="file" accept=".rvm,application/octet-stream" hidden><button id="projNew">Start new</button></div>
+    <summary>6. Voice & captions</summary>
+    <label class="chk"><input id="captions" type="checkbox"> Show a caption for each item (for people watching with sound off)</label>
+    <div class="row2" style="grid-template-columns:minmax(0,1fr) 120px">
+      <div><label for="capText">Caption text</label><input id="capText" type="text"></div>
+      <div><label for="capPos">Position</label><select id="capPos"><option value="bottom">Bottom</option><option value="top">Top</option></select></div>
+    </div>
+    <p class="note">Use {rank}, {name}, {value}, {unit} and {fact} in captions and the AI script.</p>
+    <h3>Your own voice</h3>
+    <div class="btns"><button id="recBtn">● Record my voice</button><button id="narrBtn">Upload voiceover…</button><button id="narrClear">Remove</button><input id="narrfile" type="file" accept="audio/*,video/*" hidden></div>
+    <p class="note" id="narrName">No voiceover. Recording plays the video silently from the start — speak as each pillar appears, then press Stop.</p>
+    <div class="row2">
+      <div><label for="narrStart">Voiceover starts at (sec)</label><input id="narrStart" type="number" min="0" step="0.1"></div>
+      <div><label for="vvol">Voice volume %</label><input id="vvol" type="number" min="0" max="200" step="5"></div>
+    </div>
+    <h3>AI voice (OpenAI)</h3>
+    <label for="apiKey">OpenAI API key — kept only in this browser, never in project files</label>
+    <input id="apiKey" type="password" autocomplete="off" placeholder="sk-…">
+    <div class="row2">
+      <div><label for="voiceName">Voice</label><select id="voiceName"><option>nova</option><option>alloy</option><option>ash</option><option>ballad</option><option>coral</option><option>echo</option><option>fable</option><option>onyx</option><option>sage</option><option>shimmer</option></select></div>
+      <div><label class="chk" style="margin-top:34px"><input id="voiceIntro" type="checkbox"> Also read the title</label></div>
+    </div>
+    <label for="voiceText">What the voice says for each item</label><input id="voiceText" type="text">
+    <div class="btns"><button id="aiGen">Generate AI voice</button><button id="aiClear">Remove AI voice</button></div>
+    <p class="note" id="aiMsg">Costs a fraction of a cent per item on your OpenAI account. Generated once, then saved with the project.</p>
+  </details>
+  <details>
+    <summary>7. Projects</summary>
+    <p class="note" style="margin-top:4px">Every project, with its pictures and sounds, is kept in this browser and saved as you work. Save a project file to move it to another computer.</p>
+    <div class="btns"><button id="projNew">New empty project</button><button id="projDup">Duplicate this one</button><button id="projSave">Save project file</button><button id="projOpen">Open project file…</button><input id="projFile" type="file" accept=".rvm,application/octet-stream" hidden></div>
     <p class="note" id="projMsg"></p>
+    <h3>Recent projects</h3>
+    <div id="projList"></div>
   </details>
   <details open>
-    <summary>7. Export</summary>
+    <summary>8. Export</summary>
     <div class="row2">
       <div><label for="aspect">Shape</label><select id="aspect"><option value="16:9">16:9 YouTube</option><option value="9:16">9:16 Shorts/Reels</option><option value="1:1">1:1 Square</option></select></div>
       <div><label for="res">Resolution</label><select id="res"><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K</option></select></div>
@@ -186,9 +239,13 @@ button:disabled{opacity:.5;cursor:default}
       <div><label for="fps">Frame rate</label><select id="fps"><option value="30">30 fps</option><option value="60">60 fps</option></select></div>
       <div><label for="quality">File size</label><select id="quality"><option value="standard">Standard (smaller)</option><option value="high">High</option><option value="max">Maximum</option></select></div>
     </div>
-    <div class="btns"><button id="export" class="main">Export MP4</button><button id="thumb">Make YouTube thumbnail</button><button id="cancel" hidden>Cancel</button></div>
+    <div class="btns"><button id="export" class="main">Export MP4</button><button id="draft">Quick draft</button><button id="thumb">YouTube thumbnail</button><button id="cancel" hidden>Cancel</button></div>
+    <div class="row2" style="grid-template-columns:minmax(0,1fr) 90px;align-items:end">
+      <button id="batch" style="margin-top:10px">Export video + 9:16 Short of the top</button>
+      <div><label for="shortTop">Top</label><input id="shortTop" type="number" min="2" max="20" step="1"></div>
+    </div>
     <div class="prog"><i id="bar"></i></div>
-    <div id="status">Export renders frame by frame, so it is smooth even on a slow computer. Use Chrome or Edge.</div>
+    <div id="status">Quick draft makes a small, fast 360p video to check timing. Use Chrome or Edge.</div>
   </details>
 </aside>
 </main>
@@ -230,56 +287,105 @@ Bairan - 403M
 Shararat - 1B`;
 
 const THEMES = {
-  pink:   {label:'Pink desert (original look)', bg:'desert', color:'#e0587a', labelc:'#000000', unitc:'#f7b98f', card:'classic'},
-  gold:   {label:'Gold city night', bg:'city', color:'#d6a23e', labelc:'#161616', unitc:'#ffe2a0', card:'dark'},
-  space:  {label:'Blue space', bg:'space', color:'#3f6fd8', labelc:'#0b1230', unitc:'#9fd0ff', card:'classic'},
-  sunset: {label:'Orange sunset', bg:'sunset', color:'#ef7440', labelc:'#2a0f1c', unitc:'#ffd29a', card:'classic'},
-  field:  {label:'Green field', bg:'field', color:'#38a169', labelc:'#0f2a1a', unitc:'#e2ffd0', card:'minimal'},
+  pink:   {label:'Pink desert (original look)', bg:'desert', color:'#e0587a', labelc:'#000000', unitc:'#f7b98f', card:'classic', pillar:'solid'},
+  gold:   {label:'Gold city night', bg:'city', color:'#d6a23e', labelc:'#161616', unitc:'#ffe2a0', card:'dark', pillar:'solid'},
+  city3d: {label:'3D city at night', bg:'city3d', color:'#5b6cff', labelc:'#0d1030', unitc:'#ffd27a', card:'dark', pillar:'solid'},
+  neon:   {label:'Neon night', bg:'neon', color:'#ff2bd6', labelc:'#0a0014', unitc:'#3cf2ff', card:'dark', pillar:'neon'},
+  space:  {label:'Blue space', bg:'space', color:'#3f6fd8', labelc:'#0b1230', unitc:'#9fd0ff', card:'classic', pillar:'solid'},
+  sunset: {label:'Orange sunset', bg:'sunset', color:'#ef7440', labelc:'#2a0f1c', unitc:'#ffd29a', card:'classic', pillar:'solid'},
+  field:  {label:'Green field', bg:'field', color:'#38a169', labelc:'#0f2a1a', unitc:'#e2ffd0', card:'minimal', pillar:'solid'},
 };
 $('theme').innerHTML = Object.entries(THEMES).map(([k,t]) => `<option value="${k}">${esc(t.label)}</option>`).join('') + '<option value="custom">Custom</option>';
 
-const DEF = {title:'MOST VIEWED SONG', sub:'2026', unit:'Views', numfmt:'short', rank:false, count:true,
+const TEMPLATES = {
+  songs:   {label:'Most viewed songs', mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views', prefix:'', theme:'pink', per:3.5, numfmt:'short', list:SAMPLE},
+  rich:    {label:'Richest people (sample numbers)', mode:'pillars', title:'RICHEST PEOPLE', sub:'2026', unit:'Net worth', prefix:'$', theme:'gold', per:4, numfmt:'short',
+            list:['98B','104B','112B','121B','135B','150B','168B','190B','215B','260B'].map((v,i)=>`Person ${10-i} - ${v}`).join('\n')},
+  countries:{label:'Country comparison (population, approx. 2024)', mode:'pillars', title:'MOST POPULATED COUNTRIES', sub:'2024', unit:'People', prefix:'', theme:'space', per:3.5, numfmt:'short',
+            list:`Japan - 124M\nMexico - 131M\nEthiopia - 132M\nRussia - 144M\nBangladesh - 174M\nBrazil - 212M\nNigeria - 229M\nPakistan - 251M\nIndonesia - 283M\nUnited States - 345M\nChina - 1.42B\nIndia - 1.45B`},
+  cricket: {label:'Cricket stats (sample numbers)', mode:'pillars', title:'MOST RUNS', sub:'ALL TIME', unit:'Runs', prefix:'', theme:'field', per:3.5, numfmt:'full',
+            list:[9265,10122,10927,11814,12400,13289,13378,15921].map((v,i)=>`Player ${8-i} - ${v}`).join('\n')},
+  subs:    {label:'Channel growth — bar race (sample numbers)', mode:'race', title:'MOST SUBSCRIBED CHANNELS', sub:'2020 → 2026', unit:'Subscribers', prefix:'', theme:'neon', racePer:2.5, numfmt:'short',
+            list:`Name, 2020, 2021, 2022, 2023, 2024, 2025, 2026\nChannel A, 150M, 190M, 220M, 245M, 265M, 290M, 310M\nChannel B, 110M, 120M, 150M, 200M, 270M, 330M, 400M\nChannel C, 130M, 160M, 180M, 195M, 205M, 215M, 222M\nChannel D, 90M, 130M, 170M, 200M, 220M, 240M, 250M\nChannel E, 70M, 85M, 110M, 160M, 190M, 210M, 230M\nChannel F, 100M, 105M, 108M, 112M, 115M, 118M, 120M\nChannel G, 40M, 60M, 95M, 125M, 150M, 175M, 205M\nChannel H, 80M, 90M, 100M, 110M, 120M, 128M, 135M`},
+  versus:  {label:'X vs Y — head-to-head (sample numbers)', mode:'versus', title:'SONG A VS SONG B', sub:'2026', unit:'Views', prefix:'', theme:'city3d', vsGrow:6, numfmt:'short',
+            list:`Song A - 320M\nSong B - 410M`},
+};
+$('tpl').innerHTML = Object.entries(TEMPLATES).map(([k,t]) => `<option value="${k}">${esc(t.label)}</option>`).join('');
+
+const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views', prefix:'', numfmt:'short', rank:false, count:true,
   endText:'Which one is your favourite? Comment below!', subscribe:true,
-  theme:'pink', card:'classic', color:'#e0587a', labelc:'#000000', unitc:'#f7b98f', scale:'linear', bg:'desert', blur:6, dim:18,
+  theme:'pink', card:'classic', pillar:'solid', color:'#e0587a', labelc:'#000000', unitc:'#f7b98f', colorMode:'single', scale:'linear', bg:'desert', blur:6, dim:18,
   brandName:'', brandPos:'tr', bop:85,
-  per:3.5, intro:3, outro:5, mstart:0, mvol:100, ivol:100, duck:30, whooshEach:true, whooshFinal:true, sfx:70,
-  aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc'};
+  per:3.5, racePer:2.5, raceTop:10, vsGrow:6, intro:3, outro:5, mstart:0, mvol:100, ivol:100, duck:30, whooshEach:true, whooshFinal:true, sfx:70,
+  captions:false, capText:'#{rank}  {name}  ·  {value} {unit}', capPos:'bottom',
+  narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
+  aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5};
 let S = {...DEF};
-let items = [];            // {name, raw, value, yt, media, audio, aStart}
-let bgMedia = null, logo = null, music = null;
+let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
+let raceLabels = [];
+let bgMedia = null, logo = null, music = null, narr = null, introVoice = null, pillarTex = null;
+let limitTop = 0;          // used while exporting a Short
 
 /* ---------- numbers & parsing ---------- */
 function parseNum(str){
-  const m = String(str).trim().toLowerCase().replace(/,/g,'').match(/^([\d.]+)\s*(k|m|b|t|thousand|million|billion|trillion|mn|bn|cr|crore|lakh)?/);
+  const m = String(str).trim().toLowerCase().replace(/[,$€£₹]/g,'').match(/^([\d.]+)\s*(k|m|b|t|thousand|million|billion|trillion|mn|bn|cr|crore|lakh)?/);
   if(!m) return NaN;
   const f = {k:1e3,thousand:1e3,m:1e6,mn:1e6,million:1e6,b:1e9,bn:1e9,billion:1e9,t:1e12,trillion:1e12,cr:1e7,crore:1e7,lakh:1e5}[m[2]||''] || 1;
   return parseFloat(m[1]) * f;
 }
 function short(v){
-  for(const [d,s] of [[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']]) if(Math.abs(v) >= d){ const x = v/d; return (x >= 100 ? Math.round(x) : x >= 10 ? Math.round(x*10)/10 : Math.round(x*100)/100).toString().replace(/\.0+$/,'') + s; }
-  return (Math.round(v*100)/100).toString();
+  const U = [[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K'],[1,'']];
+  for(let u = 0; u < U.length; u++){ const [d,s] = U[u]; if(Math.abs(v) >= d || d === 1){ const x = v/d, r = x >= 100 ? Math.round(x) : x >= 10 ? Math.round(x*10)/10 : Math.round(x*100)/100;
+    if(r >= 1000 && u > 0) return short(r*d); return r.toString().replace(/\.0+$/,'') + s; } }
+  return '0';
 }
+function fmtV(v){ return S.prefix + (S.numfmt === 'full' ? Math.round(v).toLocaleString('en-US') : short(v)); }
 function shown(it, p = 1){
-  if(p < 1){ const v = it.value*p; return S.numfmt === 'full' ? Math.round(v).toLocaleString('en-US') : short(v); }
-  return S.numfmt === 'typed' ? it.raw : S.numfmt === 'full' ? Math.round(it.value).toLocaleString('en-US') : short(it.value);
+  if(p < 0.999) return fmtV(it.value*p);
+  return S.numfmt === 'typed' ? S.prefix + it.raw : fmtV(it.value);
+}
+function spoken(v){
+  for(const [d,w] of [[1e12,'trillion'],[1e9,'billion'],[1e6,'million']]) if(v >= d){ const x = v/d; return S.prefix + (x >= 100 ? Math.round(x) : Math.round(x*10)/10) + ' ' + w; }
+  return S.prefix + Math.round(v).toLocaleString('en-US');
 }
 const ytId = u => { const m = String(u||'').match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/); return m ? m[1] : null; };
+const newItem = o => ({name:'', raw:'', value:0, yt:'', fact:'', series:null, media:null, audio:null, voice:null, aStart:0, ...o});
 function parseList(text){
   const out = [];
   for(let line of text.split(/\r?\n/)){
     line = line.trim(); if(!line) continue;
-    let yt = '';
+    let yt = '', fact = '';
+    const fm = line.match(/\[([^\]]*)\]\s*$/); if(fm){ fact = fm[1].trim(); line = line.slice(0, fm.index).trim(); }
     const um = line.match(/https?:\/\/\S+/); if(um){ yt = um[0]; line = line.replace(um[0], '').replace(/[\s\-–—,|;:\t]+$/, '').trim(); }
     line = line.replace(/^#?\d+\s*[.)]\s+/, '');
-    const m = line.match(/^(.*?)\s*(?:\s[-–—]\s|[,\t:|;]|\s{2,})\s*([\d.,]+\s*[a-z]*)\s*([a-z ]*)$/i) || line.match(/^(.*\D)\s+([\d.,]+\s*[kmbt]?)$/i);
+    const m = line.match(/^(.*?)\s*(?:\s[-–—]\s|[,\t:|;]|\s{2,})\s*([$€£₹]?[\d.,]+\s*[a-z]*)\s*([a-z ]*)$/i) || line.match(/^(.*\D)\s+([$€£₹]?[\d.,]+\s*[kmbt]?)$/i);
     if(!m) continue;
     const value = parseNum(m[2]);
     if(!isFinite(value)) continue;
-    out.push({name: m[1].trim(), raw: m[2].trim().replace(/\s+/g,''), value, yt, media:null, audio:null, aStart:0});
+    out.push(newItem({name: m[1].trim(), raw: m[2].trim().replace(/\s+/g,'').replace(/^[$€£₹]/,''), value, yt, fact}));
   }
   return out;
 }
-const listText = () => items.map(i => `${i.name} - ${i.raw}${i.yt ? ' - ' + i.yt : ''}`).join('\n');
+function parseRace(text){
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const sep = text.includes('\t') ? /\t/ : /\s*[,;|]\s*/;
+  const rows = lines.map(l => l.split(sep).map(c => c.trim()));
+  if(rows.length < 2) return {labels:[], items:[]};
+  const labels = rows[0].slice(1).filter(Boolean);
+  const out = rows.slice(1).filter(r => r[0]).map(r => {
+    const series = labels.map((_, j) => { const v = parseNum(r[j+1] || ''); return isFinite(v) ? v : 0; });
+    const value = series[series.length-1] || 0;
+    return newItem({name:r[0], series, value, raw:short(value)});
+  });
+  return {labels, items: out};
+}
+function listText(){
+  if(S.mode === 'race') return [['Name', ...raceLabels].join(', '), ...items.map(i => [i.name, ...(i.series || [i.value]).map(short)].join(', '))].join('\n');
+  return items.map(i => `${i.name} - ${i.raw}${i.yt ? ' - ' + i.yt : ''}${i.fact ? ` [${i.fact}]` : ''}`).join('\n');
+}
+function fill(tpl, it, rank){
+  return String(tpl).replace(/\{(\w+)\}/g, (m, k) => k === 'rank' ? rank : k === 'name' ? it.name : k === 'value' ? shown(it) : k === 'unit' ? S.unit : k === 'fact' ? (it.fact || '') : m).replace(/\s+·\s*$/,'').trim();
+}
 
 /* ---------- media ---------- */
 function loadMedia(file, name){
@@ -301,8 +407,8 @@ function loadMedia(file, name){
 let actx = null;
 const audioCtx = () => actx || (actx = new (window.AudioContext || window.webkitAudioContext)());
 async function loadSound(file, name){
-  try { const buf = await audioCtx().decodeAudioData(await file.arrayBuffer()); return {file, name: name || file.name, buf, id:++uid}; }
-  catch(e){ setStatus('Could not read that sound file: ' + (file.name || '')); return null; }
+  try { const buf = await audioCtx().decodeAudioData(await file.arrayBuffer()); return {file, name: name || file.name || 'sound', buf, id:++uid}; }
+  catch(e){ setStatus('Could not read that sound file: ' + (name || file.name || '')); return null; }
 }
 const norm = s => String(s).toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[^a-z0-9ऀ-ॿ]+/g,'');
 async function addFiles(files){
@@ -318,8 +424,6 @@ async function addFiles(files){
   items.forEach(i => delete i._taken);
   changed(true);
 }
-
-/* YouTube thumbnails: tries the sharpest size first and trims black bars */
 async function fetchThumb(id){
   for(const q of ['maxresdefault','sddefault','hqdefault']){
     try {
@@ -345,7 +449,7 @@ async function ytTitle(url){
 }
 $('ytAll').onclick = async () => {
   const todo = items.filter(i => ytId(i.yt));
-  if(!todo.length){ setStatus('No YouTube links yet. Add them at the end of a line in the list, or with ⋯ on a row.'); $('status').scrollIntoView({block:'nearest'}); return; }
+  if(!todo.length){ setStatus('No YouTube links yet. Add them at the end of a line in the list, or with ⋯ on a row.'); return; }
   let ok = 0;
   for(const [k, it] of todo.entries()){
     setStatus(`Getting YouTube thumbnail ${k+1} of ${todo.length}…`);
@@ -357,24 +461,32 @@ $('ytAll').onclick = async () => {
 
 /* ---------- list UI ---------- */
 function sortedItems(){
-  const a = items.filter(i => i.value > 0 && i.name);
+  let a = items.filter(i => i.value > 0 && i.name);
+  if(limitTop){ const keep = new Set([...a].sort((x,y) => y.value - x.value).slice(0, limitTop)); a = a.filter(i => keep.has(i)); }
   if(S.order === 'asc') return [...a].sort((x,y) => x.value - y.value);
   if(S.order === 'desc') return [...a].sort((x,y) => y.value - x.value);
   return a;
 }
+function modeItems(){
+  const a = sortedItems();
+  if(S.mode === 'versus'){ if(a.length <= 5) return a; const keep = new Set([...a].sort((x,y) => y.value - x.value).slice(0,5)); return a.filter(i => keep.has(i)); }
+  return a;
+}
 function renderList(){
+  const race = S.mode === 'race';
   const rankOf = new Map(); [...items].filter(i=>i.value>0).sort((x,y)=>y.value-x.value).forEach((it,k)=>rankOf.set(it,k+1));
   $('list').innerHTML = items.map((it, k) => `<div class="it" data-k="${k}">
     <span class="n" draggable="true" title="Drag to reorder"><b>⋮⋮</b>#${rankOf.get(it)||'–'}</span>
     <span class="th" title="Set picture or clip" style="${it.media && it.media.kind==='img' ? `background-image:url('${it.media.url}')` : ''}">${it.media ? (it.media.kind==='video' ? '🎬' : '') : '+'}<input type="file" accept="image/*,video/*" aria-label="Picture for ${esc(it.name)}"></span>
     <input type="text" class="nm" value="${esc(it.name)}" aria-label="Name">
-    <input type="text" class="vl" value="${esc(it.raw)}" aria-label="Number">
-    <button class="more" aria-expanded="${!!it._open}" aria-label="More for ${esc(it.name)}" title="YouTube link and sound">⋯</button>
+    <input type="text" class="vl" value="${esc(race ? short(it.value) : it.raw)}" aria-label="Number" ${race ? 'readonly title="Edit the years in the table above"' : ''}>
+    <button class="more" aria-expanded="${!!it._open}" aria-label="More for ${esc(it.name)}" title="YouTube link, fact and sound">⋯</button>
     <button class="del" aria-label="Remove ${esc(it.name)}">✕</button>
     ${it._open ? `<div class="det">
       <label>YouTube link</label>
       <div class="yt"><input type="text" class="ytl" value="${esc(it.yt||'')}" placeholder="https://youtu.be/…" aria-label="YouTube link"><button class="ytget">Get thumbnail</button></div>
       <div class="ytmsg">${it._ytt ? `Video title: ${esc(it._ytt)} <button class="usett">Use as name</button>` : ''}</div>
+      <label>Fact line under the number (optional)</label><input type="text" class="fct" value="${esc(it.fact||'')}" placeholder="e.g. Released March 2026">
       <label>Sound for this item</label>
       <div class="btns" style="margin-top:0"><button class="snd">Choose sound…</button><input type="file" class="sndf" accept="audio/*,video/*" hidden>${it.audio ? `<button class="sndx">Remove sound</button>` : ''}<span class="fname">${it.audio ? esc(it.audio.name) : 'None'}</span></div>
       <div class="row2"><div><label>Start the sound at (sec)</label><input type="number" class="ast" min="0" step="0.5" value="${it.aStart||0}"></div>
@@ -391,6 +503,7 @@ $('list').addEventListener('input', e => {
   if(cl.contains('nm')) it.name = e.target.value;
   else if(cl.contains('vl')){ it.raw = e.target.value.trim(); it.value = parseNum(it.raw) || 0; }
   else if(cl.contains('ytl')) it.yt = e.target.value.trim();
+  else if(cl.contains('fct')) it.fact = e.target.value;
   else if(cl.contains('ast')){ it.aStart = parseFloat(e.target.value) || 0; mixKey = ''; }
   $('bulk').value = listText(); checkTitle(); changed();
 });
@@ -421,9 +534,8 @@ $('list').addEventListener('click', async e => {
     if(!md) setStatus('Could not get that thumbnail.');
   }
 });
-/* drag to reorder */
 let dragK = null;
-$('list').addEventListener('dragstart', e => { const n = e.target.closest('.n'); if(!n){ return; } dragK = +n.closest('.it').dataset.k; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'row'); });
+$('list').addEventListener('dragstart', e => { const n = e.target.closest('.n'); if(!n) return; dragK = +n.closest('.it').dataset.k; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'row'); });
 $('list').addEventListener('dragover', e => { if(dragK === null) return; e.preventDefault(); const row = e.target.closest('.it'); document.querySelectorAll('.it.over').forEach(r => r.classList.remove('over')); if(row) row.classList.add('over'); });
 $('list').addEventListener('drop', e => {
   if(dragK === null) return;
@@ -443,15 +555,17 @@ function checkTitle(){
     const t = $('trim'); if(t) t.onclick = () => { const keep = new Set([...items].filter(i=>i.value>0).sort((a,b)=>b.value-a.value).slice(0, want)); items = items.filter(i => keep.has(i)); changed(true); };
   } else w.style.display = 'none';
 }
-
-$('applyBulk').onclick = () => {
+function applyText(text){
   const old = new Map(items.map(i => [norm(i.name), i]));
-  items = parseList($('bulk').value);
-  items.forEach(i => { const o = old.get(norm(i.name)); if(o){ i.media = o.media; i.audio = o.audio; i.aStart = o.aStart; if(!i.yt) i.yt = o.yt; } });
-  changed(true);
-  setStatus(items.length ? `${items.length} items loaded.` : 'No lines could be read. Use the form “Name - 403M”.');
+  if(S.mode === 'race'){ const r = parseRace(text); raceLabels = r.labels; items = r.items; }
+  else items = parseList(text);
+  items.forEach(i => { const o = old.get(norm(i.name)); if(o){ i.media = o.media; i.audio = o.audio; i.voice = o.voice; i.aStart = o.aStart; if(!i.yt) i.yt = o.yt; if(!i.fact) i.fact = o.fact; } });
+}
+$('applyBulk').onclick = () => {
+  applyText($('bulk').value); changed(true);
+  setStatus(items.length ? `${items.length} items loaded.` : S.mode === 'race' ? 'No rows could be read. First row: Name, 2020, 2021… then one row per item.' : 'No lines could be read. Use the form “Name - 403M”.');
 };
-$('addRow').onclick = () => { items.push({name:'New item', raw:'1M', value:1e6, yt:'', media:null, audio:null, aStart:0}); changed(true); };
+$('addRow').onclick = () => { items.push(newItem({name:'New item', raw:'1M', value:1e6, series: S.mode === 'race' ? raceLabels.map(() => 1e6) : null})); changed(true); };
 $('addMediaBtn').onclick = () => $('addMedia').click();
 $('addMedia').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 const listBox = $('list').parentElement;
@@ -460,39 +574,61 @@ listBox.addEventListener('dragleave', () => listBox.classList.remove('drop'));
 listBox.addEventListener('drop', e => { listBox.classList.remove('drop'); if(dragK !== null) return; e.preventDefault(); if(e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
 
 /* ---------- settings UI ---------- */
-const FIELDS = ['title','sub','unit','numfmt','endText','theme','card','color','labelc','unitc','scale','bg','blur','dim','brandName','brandPos','bop','per','intro','outro','mstart','mvol','ivol','duck','sfx','aspect','res','fps','quality','order'];
-const CHECKS = ['rank','count','subscribe','whooshEach','whooshFinal'];
-const AUDIO_KEYS = ['per','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order'];
+const FIELDS = ['mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
+  'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop'];
+const CHECKS = ['rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro'];
+const AUDIO_KEYS = ['mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
   CHECKS.forEach(f => { $(f).checked = !!S[f]; });
   $('blurv').textContent = S.blur; $('dimv').textContent = S.dim;
+  document.querySelectorAll('.mode-only').forEach(el => el.style.display = el.dataset.modes.split(' ').includes(S.mode) ? '' : 'none');
+  $('bulkHelp').innerHTML = S.mode === 'race'
+    ? 'Paste a table. First row: <b>Name, 2020, 2021, …</b> then one row per item: <b>Channel A, 150M, 190M, …</b> (no thousands commas; or paste from a spreadsheet)'
+    : 'Paste one item per line: <b>Name - 403M</b>. Optional: a YouTube link and a [fact] at the end: <b>Name - 403M - https://youtu.be/… [Released 2026]</b>';
+  $('order').disabled = S.mode === 'race';
 }
 FIELDS.concat(CHECKS).forEach(f => $(f).addEventListener('input', () => {
   const el = $(f);
   S[f] = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range') ? (parseFloat(el.value) || 0) : el.value;
-  if(f === 'theme' && THEMES[S.theme]) Object.assign(S, (({bg,color,labelc,unitc,card}) => ({bg,color,labelc,unitc,card}))(THEMES[S.theme]));
+  if(f === 'theme' && THEMES[S.theme]) Object.assign(S, (({bg,color,labelc,unitc,card,pillar}) => ({bg,color,labelc,unitc,card,pillar}))(THEMES[S.theme]));
   if(['color','labelc','unitc'].includes(f)) S.theme = 'custom';
-  if(f === 'bg' && S.bg === 'image' && !bgMedia){ $('bgfile').click(); }
+  if(f === 'bg' && S.bg === 'image' && !bgMedia) $('bgfile').click();
+  if(f === 'pillar' && S.pillar === 'texture' && !pillarTex) $('texfile').click();
+  if(f === 'mode'){
+    if(S.mode === 'race' && !items.some(i => i.series)){ raceLabels = ['Now']; items.forEach(i => i.series = [i.value]); }
+    renderList();
+  }
   fillFields();
   if(['blur','bg','theme'].includes(f)) plateKey = '';
   if(['aspect','res'].includes(f)) setPreviewSize();
   if(AUDIO_KEYS.includes(f)) mixKey = '';
-  if(f === 'order' || f === 'title') renderList();
-  changed(false, true);
+  if(f === 'order' || f === 'title' || f === 'prefix' || f === 'numfmt') renderList();
+  changed();
 }));
 $('bgBtn').onclick = () => $('bgfile').click();
-$('bgfile').onchange = async e => { const md = e.target.files[0] && await loadMedia(e.target.files[0]); if(md && md.kind==='img'){ bgMedia = md; S.bg = 'image'; fillFields(); plateKey=''; changed(false, true); } };
+$('bgfile').onchange = async e => { const md = e.target.files[0] && await loadMedia(e.target.files[0]); if(md && md.kind==='img'){ bgMedia = md; S.bg = 'image'; fillFields(); plateKey=''; changed(); } };
+$('texBtn').onclick = () => $('texfile').click();
+$('texfile').onchange = async e => { const md = e.target.files[0] && await loadMedia(e.target.files[0]); if(md && md.kind==='img'){ pillarTex = md; S.pillar = 'texture'; fillFields(); showNames(); changed(); } };
 $('logoBtn').onclick = () => $('logofile').click();
-$('logofile').onchange = async e => { const md = e.target.files[0] && await loadMedia(e.target.files[0]); if(md && md.kind==='img'){ logo = md; showNames(); changed(false, true); } };
-$('logoClear').onclick = () => { logo = null; showNames(); changed(false, true); };
+$('logofile').onchange = async e => { const md = e.target.files[0] && await loadMedia(e.target.files[0]); if(md && md.kind==='img'){ logo = md; showNames(); changed(); } };
+$('logoClear').onclick = () => { logo = null; showNames(); changed(); };
 $('musicBtn').onclick = () => $('music').click();
 $('music').onchange = async e => { const f = e.target.files[0]; if(!f) return; const s = await loadSound(f); if(s){ music = s; mixKey = ''; showNames(); changed(); } };
 $('musicClear').onclick = () => { music = null; mixKey = ''; showNames(); changed(); };
+$('narrBtn').onclick = () => $('narrfile').click();
+$('narrfile').onchange = async e => { const f = e.target.files[0]; if(!f) return; const s = await loadSound(f); if(s){ narr = s; mixKey = ''; showNames(); changed(); } };
+$('narrClear').onclick = () => { narr = null; mixKey = ''; showNames(); changed(); };
 function showNames(){
   $('musicName').textContent = music ? 'Music: ' + music.name : 'No music chosen.';
   $('logoName').textContent = logo ? logo.name : 'No logo.';
+  $('texName').textContent = pillarTex ? pillarTex.name : 'No texture.';
+  $('narrName').textContent = narr ? `Voiceover: ${narr.name} (${narr.buf.duration.toFixed(1)} s)` : 'No voiceover. Recording plays the video silently from the start — speak as each pillar appears, then press Stop.';
+  const nv = items.filter(i => i.voice).length;
+  if(nv || introVoice) $('aiMsg').textContent = `AI voice ready for ${nv} item${nv === 1 ? '' : 's'}${introVoice ? ' and the title' : ''}. Generate again after changing names or numbers.`;
 }
+try { $('apiKey').value = localStorage.getItem('rpvm-key') || ''; } catch(e) {}
+$('apiKey').addEventListener('input', () => { try { localStorage.setItem('rpvm-key', $('apiKey').value.trim()); } catch(e) {} });
 
 /* ---------- canvas helpers ---------- */
 function mkCanvas(w,h){ const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -509,7 +645,8 @@ function fitFont(ctx, text, weight, maxSize, maxW, fam = FAM){
   while(ctx.measureText(text).width > maxW && s > 10){ s -= Math.max(1, s*0.05); ctx.font = `${weight} ${s}px ${fam}`; }
   return s;
 }
-function rrect(g, x, y, w, h, r){ g.beginPath(); if(g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+function rrect(g, x, y, w, h, r){ g.beginPath(); if(g.roundRect) g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w/2, h/2))); else g.rect(x, y, w, h); }
+const itemColor = (it, k, n) => S.mode === 'race' ? `hsl(${Math.round((k*137.508 + 10) % 360)}, 68%, 56%)` : S.colorMode === 'rainbow' ? `hsl(${Math.round(k/Math.max(1,n)*300)}, 72%, 56%)` : S.color;
 
 /* ---------- backgrounds ---------- */
 function paintBg(g, W, H, kind){
@@ -518,6 +655,7 @@ function paintBg(g, W, H, kind){
   const blob = (x, y, r, col) => { const rg = g.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0,col); rg.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x-r,y-r,2*r,2*r); };
   const grass = (n, cols, top) => { for(let k=0;k<n;k++){ const y = top + Math.pow(R(),0.8)*(H-top), d=(y-top)/(H-top), x=R()*W, l=(0.5+d*2.5)*H/1080*2;
       g.strokeStyle = cols[Math.floor(R()*cols.length)]; g.lineWidth = l*0.6; g.beginPath(); g.moveTo(x,y); g.lineTo(x+(R()-.5)*l*3, y-l*(2+R()*4)); g.stroke(); } };
+  const stars = (n, maxY) => { for(let k=0;k<n;k++){ const s = R(); g.fillStyle = `rgba(255,255,255,${0.3+R()*0.7})`; const r = (s > 0.985 ? 2.2 : s > 0.9 ? 1.3 : 0.7)*H/1080*1.4; g.fillRect(R()*W, R()*maxY, r, r); } };
   if(kind === 'city'){
     g.fillStyle = grad(0, H, [[0,'#090c1f'],[.45,'#1f1d44'],[.62,'#4b2f55'],[1,'#120f1c']]); g.fillRect(0,0,W,H);
     for(let k=0;k<40;k++) blob(R()*W, R()*H*0.45, (0.05+R()*0.15)*H, `rgba(120,110,200,${R()*0.08})`);
@@ -526,11 +664,25 @@ function paintBg(g, W, H, kind){
       x += bw + R()*W*0.005; }
     g.fillStyle = grad(H*0.64, H, [[0,'#16131f'],[1,'#07060b']]); g.fillRect(0,H*0.64,W,H);
     for(let k=0;k<180;k++){ const hue = R() < 0.6 ? `255,${170+R()*60|0},90` : `120,${170+R()*60|0},255`; blob(R()*W, H*0.5+R()*H*0.5, (0.01+R()*0.04)*H, `rgba(${hue},${0.25+R()*0.35})`); }
+  } else if(kind === 'city3d'){
+    g.fillStyle = grad(0, H, [[0,'#050817'],[.5,'#141a3a'],[.8,'#2b2550'],[1,'#0a0a16']]); g.fillRect(0,0,W,H);
+    stars(900, H*0.6);
+    blob(W*0.78, H*0.16, H*0.16, 'rgba(255,240,200,.25)'); g.fillStyle = '#fff4d6'; g.beginPath(); g.arc(W*0.78, H*0.16, H*0.035, 0, 7); g.fill();
+    for(let k=0;k<60;k++) blob(R()*W, H*0.7+R()*H*0.3, (0.03+R()*0.08)*H, `rgba(255,190,110,${0.08+R()*0.12})`);
+  } else if(kind === 'neon'){
+    g.fillStyle = grad(0, H, [[0,'#06010e'],[.5,'#1a0633'],[.6,'#3a0a4d'],[.62,'#120022'],[1,'#05000a']]); g.fillRect(0,0,W,H);
+    stars(500, H*0.5);
+    blob(W*0.5, H*0.6, H*0.5, 'rgba(255,43,214,.25)');
+    const hz2 = H*0.6; g.strokeStyle = 'rgba(255,43,214,.55)'; g.lineWidth = Math.max(1, H/600);
+    for(let k=1;k<18;k++){ const y = hz2 + Math.pow(k/18, 2.2)*(H-hz2); g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.stroke(); }
+    g.strokeStyle = 'rgba(60,242,255,.45)';
+    for(let k=-30;k<=30;k++){ g.beginPath(); g.moveTo(W/2 + k*W*0.02, hz2); g.lineTo(W/2 + k*W*0.22, H); g.stroke(); }
+    g.fillStyle = 'rgba(255,90,220,.9)'; g.fillRect(0, hz2-1, W, Math.max(2, H/400));
   } else if(kind === 'space'){
     g.fillStyle = grad(0, H, [[0,'#05040f'],[.5,'#0e0b2a'],[1,'#050411']]); g.fillRect(0,0,W,H);
     const neb = ['rgba(140,60,200,.22)','rgba(40,110,220,.22)','rgba(220,70,140,.16)','rgba(60,200,220,.12)'];
     for(let k=0;k<26;k++) blob(R()*W, R()*H, (0.15+R()*0.35)*H, neb[k%4]);
-    for(let k=0;k<2600;k++){ const s = R(); g.fillStyle = `rgba(255,255,255,${0.3+R()*0.7})`; const r = s > 0.985 ? 2.2 : s > 0.9 ? 1.3 : 0.7; g.fillRect(R()*W, R()*H, r*H/1080*1.4, r*H/1080*1.4); }
+    stars(2600, H);
     blob(W*0.8, H*0.9, H*0.55, 'rgba(70,120,255,.25)');
   } else if(kind === 'sunset'){
     g.fillStyle = grad(0, hz, [[0,'#2b1b4a'],[.45,'#a23e6e'],[.8,'#f08a56'],[1,'#ffcf8a']]); g.fillRect(0,0,W,hz+2);
@@ -563,14 +715,15 @@ function makePlate(W, H){
   if(key === plateKey) return plate;
   const PW = Math.round(W*1.18), c = mkCanvas(PW, H), g = c.getContext('2d');
   if(kind === 'image') cover(g, bgMedia.el, 0, 0, PW, H); else paintBg(g, PW, H, kind);
-  if(S.blur > 0){ const b = mkCanvas(PW,H), bg = b.getContext('2d'); bg.filter = `blur(${S.blur*H/1080}px)`; bg.drawImage(c,0,0); bg.filter='none'; plate = b; }
+  const blur = kind === 'neon' || kind === 'space' ? Math.min(S.blur, 2) : S.blur;
+  if(blur > 0){ const b = mkCanvas(PW,H), bg = b.getContext('2d'); bg.filter = `blur(${blur*H/1080}px)`; bg.drawImage(c,0,0); bg.filter='none'; plate = b; }
   else plate = c;
   plateKey = key; return plate;
 }
 
 /* ---------- 3D scene ---------- */
-const SP = 4.3, PW3 = 2.7, CW = PW3*0.84, CH = CW*1.42;
-let renderer, scene, camera, group, L = null, ready = false, tileImg;
+const SP = 4.3, PW3 = 2.7, CW = PW3*0.84, CH = CW*1.52, VSP = 3.8;
+let renderer, scene, camera, group, L = null, ready = false, tileImg, winImg;
 function tileCanvas(){
   const c = mkCanvas(128,128), g = c.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0,0,128,128);
@@ -579,17 +732,31 @@ function tileCanvas(){
   for(let k=0;k<=128;k+=32){ g.beginPath(); g.moveTo(k,0); g.lineTo(k,128); g.stroke(); g.beginPath(); g.moveTo(0,k); g.lineTo(128,k); g.stroke(); }
   return c;
 }
+function windowCanvas(){
+  const c = mkCanvas(128,256), g = c.getContext('2d'), R = rng(5);
+  g.fillStyle = '#0e1020'; g.fillRect(0,0,128,256);
+  for(let y=6;y<256;y+=14) for(let x=6;x<128;x+=14){ const on = R() < 0.42; g.fillStyle = on ? `rgb(255,${200+R()*40|0},${120+R()*60|0})` : '#1a1e36'; g.fillRect(x, y, 8, 8); }
+  return c;
+}
+const renderers = {};
+function useRenderer(big){
+  const k = big ? 'big' : 'aa';
+  if(!renderers[k]){
+    const r = new THREE.WebGLRenderer({antialias:!big, alpha:true, preserveDrawingBuffer:true});
+    r.setPixelRatio(1); r.setClearColor(0x000000, 0); r.outputEncoding = THREE.sRGBEncoding;
+    renderers[k] = r;
+  }
+  renderer = renderers[k];
+}
 function initThree(){
-  renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
-  renderer.setPixelRatio(1); renderer.setClearColor(0x000000, 0);
-  renderer.outputEncoding = THREE.sRGBEncoding;
+  useRenderer(false);
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(30, 16/9, 0.1, 2000);
+  camera = new THREE.PerspectiveCamera(30, 16/9, 0.1, 3000);
   scene.add(new THREE.AmbientLight(0xffffff, 0.55));
   scene.add(new THREE.HemisphereLight(0xdfe6ea, 0x6b5638, 0.35));
   const d = new THREE.DirectionalLight(0xffffff, 0.75); d.position.set(-6, 10, 12); scene.add(d);
   scene.userData.sun = d; scene.add(d.target);
-  tileImg = tileCanvas();
+  tileImg = tileCanvas(); winImg = windowCanvas();
 }
 function placeholder(g, name, x, y, w, h){
   const hue = hashStr(name) % 360;
@@ -605,7 +772,7 @@ function drawCard(card){
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const fx = W*0.06, fy = W*0.03, fw = W*0.88;
   let ix = fx + W*0.018, iy = fy + W*0.018, iw = fw - W*0.036;
-  if(style === 'dark'){ g.fillStyle = 'rgba(8,8,12,.62)'; rrect(g, W*0.02, 0, W*0.96, H*0.985, W*0.04); g.fill(); }
+  if(style === 'dark'){ g.fillStyle = 'rgba(8,8,12,.62)'; rrect(g, W*0.02, 0, W*0.96, H*0.99, W*0.04); g.fill(); }
   if(style === 'minimal'){ ix = W*0.08; iy = W*0.05; iw = W*0.84; g.save(); rrect(g, ix, iy, iw, iw, W*0.06); g.clip(); }
   else {
     if(style === 'classic'){ g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(fx-8, fy-8, fw+16, fw+16); }
@@ -627,44 +794,106 @@ function drawCard(card){
   g.lineJoin = 'round'; g.lineWidth = W*0.022; g.strokeStyle = style === 'dark' ? '#000' : '#3b3436'; g.strokeText(val, W/2, vy);
   g.fillStyle = style === 'dark' ? S.unitc : '#eef0f2'; g.fillText(val, W/2, vy);
   g.font = `600 ${W*0.07}px ${FAM}`; g.fillStyle = style === 'dark' ? '#fff' : S.unitc; g.fillText(S.unit, W/2, vy + W*0.12);
+  if(it.fact){ g.globalAlpha = 0.92; fitFont(g, it.fact, 600, W*0.058, W*0.9); g.fillStyle = '#fff'; g.fillText(it.fact, W/2, vy + W*0.215); g.globalAlpha = 1; }
   card.tex.needsUpdate = true;
 }
 function heights(arr){
   const max = Math.max(...arr.map(i=>i.value)), H = clamp(arr.length*3.75, 10, 90), base = 6;
   return arr.map((it,k) => S.scale === 'rank' ? base + k*(H/Math.max(1,arr.length-1))*0.35 : base + (S.scale === 'sqrt' ? Math.sqrt(it.value/max) : it.value/max) * H);
 }
+function disposeGroup(){
+  if(!group) return;
+  group.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material){ if(o.material.map) o.material.map.dispose(); if(o.material.emissiveMap && o.material.emissiveMap !== o.material.map) o.material.emissiveMap.dispose(); o.material.dispose(); } });
+  scene.remove(group); group = null;
+}
+function makePillar(x, z, color, bottom){
+  const P = {bottom, x, z};
+  let tex;
+  if(S.pillar === 'texture' && pillarTex){ tex = new THREE.Texture(pillarTex.el); tex.needsUpdate = true; P.tile = 2.7; }
+  else { tex = new THREE.CanvasTexture(tileImg); P.tile = 0.55; }
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+  const neon = S.pillar === 'neon';
+  const mat = new THREE.MeshStandardMaterial({color: neon ? new THREE.Color('#14121c') : (S.pillar === 'texture' && pillarTex ? new THREE.Color('#ffffff') : color), map:tex, roughness: neon ? 0.35 : 0.6, metalness: neon ? 0.3 : 0});
+  P.tex = tex;
+  P.box = new THREE.Mesh(new THREE.BoxGeometry(PW3, 1, PW3), mat); P.box.position.set(x, 0, z); group.add(P.box);
+  P.edges = [];
+  if(neon){
+    const emat = new THREE.MeshBasicMaterial({color});
+    for(const [dx,dz] of [[-1,1],[1,1],[-1,-1],[1,-1]]){ const e = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1, 0.07), emat); e.position.set(x + dx*PW3/2, 0, z + dz*PW3/2); group.add(e); P.edges.push(e); }
+    P.rim = new THREE.Group();
+    for(const [w,d,dx,dz] of [[PW3,0.07,0,PW3/2],[PW3,0.07,0,-PW3/2],[0.07,PW3,PW3/2,0],[0.07,PW3,-PW3/2,0]]){ const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, d), emat); r.position.set(dx, 0, dz); P.rim.add(r); }
+    P.rim.position.set(x, 0, z); group.add(P.rim);
+  }
+  const c = mkCanvas(600, Math.round(600*CH/CW)), g = c.getContext('2d');
+  const ctex = new THREE.CanvasTexture(c); ctex.encoding = THREE.sRGBEncoding; ctex.anisotropy = 8;
+  P.plane = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshBasicMaterial({map:ctex, transparent:true, color:0xe9e6e7}));
+  P.plane.position.set(x, 0, z + PW3/2 + 0.012); group.add(P.plane);
+  P.card = {c, g, tex:ctex, p:-1};
+  return P;
+}
+function setPillarTop(P, top){
+  const h = Math.max(0.01, top - P.bottom), y = P.bottom + h/2;
+  P.box.scale.y = h; P.box.position.y = y;
+  P.tex.repeat.set(PW3/P.tile, h/P.tile);
+  P.edges.forEach(e => { e.scale.y = h; e.position.y = y; });
+  if(P.rim) P.rim.position.y = top;
+  P.plane.position.y = top - 0.18 - CH/2;
+  P.top = top;
+}
+function addCity(x0, x1, bottom, maxTop, far){
+  const R = rng(21);
+  for(let k=0;k<(far ? 50 : 90);k++){
+    const w = 3 + R()*6, d = 3 + R()*6, h = (maxTop - bottom) * (far ? 0.5 + R()*0.5 : 0.35 + R()*0.9) + (far ? 0 : 20);
+    const tex = new THREE.CanvasTexture(winImg); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(w/5, h/10); tex.encoding = THREE.sRGBEncoding;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({color:'#ffffff', map:tex, emissive:'#ffffff', emissiveMap:tex, emissiveIntensity: far ? 0.55 : 0.85, roughness:0.8}));
+    m.position.set(x0 - (far ? 60 : 30) + R()*(x1 - x0 + (far ? 120 : 60)), bottom + h/2, far ? -45 - R()*70 : -22 - R()*55); group.add(m);
+  }
+}
 function rebuild(){
   if(!ready) return;
-  if(group){ group.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material){ if(o.material.map) o.material.map.dispose(); o.material.dispose(); } }); scene.remove(group); }
-  group = new THREE.Group(); scene.add(group);
-  const arr = sortedItems();
+  disposeGroup();
+  const arr = S.mode === 'race' ? items.filter(i => i.name) : modeItems();
   if(!arr.length){ L = null; updateTimeline(); draw(cur); return; }
-  const tops = heights(arr);
+  if(S.mode === 'race'){
+    arr.forEach(i => { if(!i.series || i.series.length !== raceLabels.length) i.series = raceLabels.map(() => i.value); });
+    L = {mode:'race', arr, n:arr.length};
+    mixKey = ''; updateTimeline(); draw(cur); return;
+  }
+  group = new THREE.Group(); scene.add(group);
   const ranks = new Map([...arr].sort((a,b)=>b.value-a.value).map((it,k)=>[it,k+1]));
-  const bottom = Math.min(...tops) - 70, R = rng(11);
-  const color = new THREE.Color(S.color).convertSRGBToLinear();
-  const pz = arr.map((_,k) => k === arr.length-1 ? 0 : (R()-0.5)*2.6);
-  const cards = [];
-  arr.forEach((it, k) => {
-    const h = tops[k] - bottom, x = k*SP, z = pz[k];
-    const tex = new THREE.CanvasTexture(tileImg); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(PW3/0.55, h/0.55); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
-    const box = new THREE.Mesh(new THREE.BoxGeometry(PW3, h, PW3), new THREE.MeshStandardMaterial({color, map:tex, roughness:0.6, metalness:0}));
-    box.position.set(x, bottom + h/2, z); group.add(box);
-    const c = mkCanvas(600, Math.round(600*CH/CW)), g = c.getContext('2d');
-    const ctex = new THREE.CanvasTexture(c); ctex.encoding = THREE.sRGBEncoding; ctex.anisotropy = 8;
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshBasicMaterial({map:ctex, transparent:true, color:0xe9e6e7}));
-    plane.position.set(x, tops[k] - 0.18 - CH/2, z + PW3/2 + 0.012); group.add(plane);
-    cards.push({c, g, tex:ctex, it, rank: S.rank ? ranks.get(it) : 0, k, p:-1});
-  });
-  L = {arr, tops, pz, cards, n: arr.length};
+  const n = arr.length, R = rng(11);
+  const colorOf = k => new THREE.Color(itemColor(arr[k], k, n)).convertSRGBToLinear();
+  const pillars = [];
+  if(S.mode === 'versus'){
+    const max = Math.max(...arr.map(i => i.value)), minTop = CH + 0.9, G = 7, bottom = -40;
+    arr.forEach((it, k) => {
+      const P = makePillar((k - (n-1)/2)*VSP, 0, colorOf(k), bottom);
+      P.final = minTop + it.value/max*G; P.frac = it.value/max; P.it = it; P.k = k;
+      P.card.it = it; P.card.rank = S.rank ? ranks.get(it) : 0; P.card.k = k;
+      setPillarTop(P, minTop); pillars.push(P);
+    });
+    L = {mode:'versus', arr, n, pillars, cards: pillars.map(P => P.card), vs:{minTop, G, max}, winner: pillars.reduce((a,b) => b.it.value > a.it.value ? b : a)};
+    if(S.bg === 'city3d') addCity(-12, 12, bottom, minTop + G, true);
+  } else {
+    const tops = heights(arr), bottom = Math.min(...tops) - 70;
+    const pz = arr.map((_,k) => k === n-1 ? 0 : (R()-0.5)*2.6);
+    arr.forEach((it, k) => {
+      const P = makePillar(k*SP, pz[k], colorOf(k), bottom);
+      P.card.it = it; P.card.rank = S.rank ? ranks.get(it) : 0; P.card.k = k; P.it = it;
+      setPillarTop(P, tops[k]); pillars.push(P);
+    });
+    L = {mode:'pillars', arr, tops, pz, n, pillars, cards: pillars.map(P => P.card)};
+    if(S.bg === 'city3d') addCity(0, (n-1)*SP, bottom, Math.max(...tops), true);
+  }
   mixKey = '';
-  updateTimeline(); updateCards(cur, true); draw(cur);
+  updateTimeline(); updateScene(cur, true); draw(cur);
 }
 let rbT; const rebuildSoon = () => { clearTimeout(rbT); rbT = setTimeout(rebuild, 250); };
 
 /* ---------- timeline & camera ---------- */
-const mainDur = () => L ? Math.max(0.001, (L.n-1)*S.per) : 1;
-const total = () => L ? S.intro + Math.max(0, L.n-1)*S.per + S.outro : 1;
+const mainDur = () => !L ? 1 : L.mode === 'race' ? Math.max(0.001, (raceLabels.length-1)*S.racePer) : L.mode === 'versus' ? 0.3 + S.vsGrow : Math.max(0.001, (L.n-1)*S.per);
+const endStart = () => S.intro + mainDur();
+const total = () => L ? endStart() + S.outro : 1;
 function travel(u, a){
   u = clamp(u,0,1); const k = 1/(1-a);
   if(u < a) return k*u*u/(2*a);
@@ -672,23 +901,41 @@ function travel(u, a){
   return k*(u - a/2);
 }
 function sAt(t){ const n = L.n; if(n < 2) return 0; return travel((t - S.intro)/mainDur(), Math.min(0.45, 0.6/(n-1)))*(n-1); }
-function timeAtItem(k){ let lo = S.intro, hi = S.intro + mainDur(); if(k <= 0) return lo; for(let i=0;i<40;i++){ const m = (lo+hi)/2; if(sAt(m) < k) lo = m; else hi = m; } return hi; }
+function timeAtItem(k){ let lo = S.intro, hi = endStart(); if(k <= 0) return lo; for(let i=0;i<40;i++){ const m = (lo+hi)/2; if(sAt(m) < k) lo = m; else hi = m; } return hi; }
+const growAt = t => sstep((t - S.intro - 0.3)/S.vsGrow);
+function timeVsStop(frac){ let lo = S.intro + 0.3, hi = endStart(); for(let i=0;i<40;i++){ const m = (lo+hi)/2; if(growAt(m) < frac) lo = m; else hi = m; } return hi; }
 function camAt(t, aspect, shift = 0){
+  const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const end = clamp((t - endStart())/Math.max(0.5,S.outro), 0, 1);
+  const sway = Math.sin(t*0.6)*0.12;
+  if(L.mode === 'versus'){
+    const curTop = Math.max(...L.pillars.map(P => P.top));
+    const w = L.n*VSP + 0.8, h = curTop + 2.1 - 0.2, cy = 0.2 + h/2;
+    let dist = Math.max(w/(aspect*2*tan), h/(2*tan)) * (1 - 0.08*sstep(end));
+    return {pos:[sway, cy + 0.4, PW3/2 + dist], look:[0, cy, 0]};
+  }
   const n = L.n, s = sAt(t);
   const i = Math.max(0, Math.min(n-2, Math.floor(s))), f = s - i;
   const top = n > 1 ? L.tops[i] + (L.tops[i+1]-L.tops[i])*sstep(f) : L.tops[0];
   const zz = n > 1 ? L.pz[i] + (L.pz[i+1]-L.pz[i])*sstep(f) : L.pz[0];
   const fx = s*SP + shift, ty = top - 0.18 - CH*0.55;
   const want = aspect >= 1.4 ? SP*2.55 : aspect >= 0.9 ? SP*1.75 : SP*1.12;
-  const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-  let dist = want/(aspect*2*tan);
-  const end = clamp((t - S.intro - mainDur())/Math.max(0.5,S.outro), 0, 1);
-  dist *= 1 - 0.14*sstep(end);
-  const sway = Math.sin(t*0.6)*0.12;
+  let dist = want/(aspect*2*tan) * (1 - 0.14*sstep(end));
   return {pos:[fx - 0.55 + sway, ty + 0.55, zz + PW3/2 + dist], look:[fx + 0.1, ty + 0.25, zz]};
 }
-function updateCards(t, all){
-  if(!L) return; const s = sAt(t);
+function updateScene(t, all){
+  if(!L || L.mode === 'race') return;
+  if(L.mode === 'versus'){
+    const g = growAt(t);
+    for(const P of L.pillars){
+      const fr = clamp(g / P.frac, 0, 1);
+      setPillarTop(P, L.vs.minTop + (P.final - L.vs.minTop)*fr);
+      const p = S.count ? fr : 1;
+      if(all || Math.abs(p - P.card.p) > 0.0005 || (P.it.media && P.it.media.kind === 'video')){ P.card.p = p; drawCard(P.card); }
+    }
+    return;
+  }
+  const s = sAt(t);
   for(const c of L.cards){
     const p = S.count ? sstep((s - (c.k - 1.3))/1.0) : 1;
     const vid = c.it.media && c.it.media.kind === 'video' && Math.abs(c.k - s) < 3.2;
@@ -696,15 +943,55 @@ function updateCards(t, all){
   }
 }
 
+/* ---------- bar race ---------- */
+function raceVals(t){
+  const m = raceLabels.length, tp = clamp((t - S.intro)/S.racePer, 0, Math.max(0, m-1));
+  const i = Math.max(0, Math.min(m-2, Math.floor(tp))), f = m > 1 ? tp - i : 0;
+  return {tp, vals: L.arr.map(it => m > 1 ? it.series[i] + (it.series[i+1]-it.series[i])*f : it.series[0])};
+}
+function ranksAt(t){ const {vals} = raceVals(t); const idx = vals.map((_,i) => i).sort((a,b) => vals[b]-vals[a]); const r = new Array(vals.length); idx.forEach((i,k) => r[i] = k); return r; }
+function drawRace(g, W, H, t){
+  const {tp, vals} = raceVals(t), N = Math.min(S.raceTop, L.n), J = 9;
+  const pos = new Array(L.n).fill(0);
+  for(let j = 0; j < J; j++){ const r = ranksAt(t - j*0.04); r.forEach((v,i) => pos[i] += Math.min(v, N) / J); }
+  const maxV = Math.max(...vals) || 1, portrait = W/H < 1;
+  const top = H*(portrait ? 0.2 : 0.17), bot = H*(portrait ? 0.8 : 0.93), slot = (bot - top)/N, bh = slot*0.76;
+  const labelW = W*(portrait ? 0.27 : 0.19), x0 = W*0.03 + labelW + W*0.012;
+  const maxLen = W*0.97 - x0 - bh*1.2 - W*(portrait ? 0.17 : 0.1);
+  const year = raceLabels[Math.round(tp)] ?? '';
+  g.textBaseline = 'middle';
+  if(year){ g.textAlign = 'right'; fitFont(g, year, 900, H*(portrait ? 0.09 : 0.15), W*0.5); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillText(year, W*0.96, portrait ? H*0.88 : H*0.86); }
+  g.textAlign = 'left'; g.fillStyle = '#fff'; fitFont(g, S.title, 800, H*0.05, W*0.9); g.fillText(S.title, W*0.03, H*0.065);
+  if(S.sub){ g.fillStyle = S.unitc; fitFont(g, S.sub, 600, H*0.032, W*0.9); g.fillText(S.sub, W*0.03, H*0.115); }
+  const order = L.arr.map((_,i) => i).sort((a,b) => pos[b] - pos[a]);
+  for(const i of order){
+    if(pos[i] > N - 0.02) continue;
+    const it = L.arr[i], y = top + pos[i]*slot + (slot - bh)/2, a = clamp(N - pos[i], 0, 1);
+    const len = Math.max(bh*0.3, vals[i]/maxV*maxLen);
+    g.globalAlpha = a;
+    g.fillStyle = itemColor(it, i, L.n); rrect(g, x0, y, len, bh, bh*0.18); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.18)'; rrect(g, x0, y, len, bh*0.45, bh*0.18); g.fill();
+    g.textAlign = 'right'; g.fillStyle = '#fff'; fitFont(g, it.name, 700, bh*0.42, labelW); g.fillText(it.name, x0 - W*0.01, y + bh/2);
+    const cx = x0 + len + bh*0.08 + bh/2, cy = y + bh/2;
+    g.save(); g.beginPath(); g.arc(cx, cy, bh*0.5, 0, 7); g.clip();
+    if(it.media) cover(g, it.media.el, cx - bh/2, cy - bh/2, bh, bh); else placeholder(g, it.name, cx - bh/2, cy - bh/2, bh, bh);
+    g.restore(); g.lineWidth = Math.max(2, bh*0.05); g.strokeStyle = '#fff'; g.beginPath(); g.arc(cx, cy, bh*0.5, 0, 7); g.stroke();
+    g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `700 ${bh*0.4}px ${FAM}`; g.fillText(fmtV(vals[i]), cx + bh*0.62, cy);
+  }
+  g.globalAlpha = 1;
+}
+
+/* ---------- compositing ---------- */
 const out = $('out'), octx = out.getContext('2d');
 function setSize(W, H){
   out.width = W; out.height = H;
+  useRenderer(Math.min(W, H) >= 2000);
   renderer.setSize(W, H, false);
   camera.aspect = W/H; camera.fov = W/H >= 1.4 ? 30 : W/H >= 0.9 ? 34 : 42; camera.updateProjectionMatrix();
 }
-function exportDims(){
-  const r = +S.res; const [a,b] = S.aspect.split(':').map(Number);
-  let W, H; if(a >= b){ H = r; W = Math.round(r*a/b); } else { W = r; H = Math.round(r*b/a); }
+function exportDims(aspect = S.aspect, res = +S.res){
+  const [a,b] = aspect.split(':').map(Number);
+  let W, H; if(a >= b){ H = res; W = Math.round(res*a/b); } else { W = res; H = Math.round(res*b/a); }
   return [W & ~1, H & ~1];
 }
 function setPreviewSize(){
@@ -712,7 +999,6 @@ function setPreviewSize(){
   const [W,H] = exportDims(); const k = Math.min(1, 1280/Math.max(W,H));
   setSize(Math.round(W*k) & ~1, Math.round(H*k) & ~1); plateKey = ''; draw(cur);
 }
-
 function drawBrand(g, W, H, a){
   if(a <= 0 || (!logo && !S.brandName)) return;
   g.save(); g.globalAlpha = a*S.bop/100;
@@ -733,7 +1019,7 @@ function drawEnding(g, W, H, e){
   g.fillStyle = band; g.fillRect(0, H*0.62, W, H*0.38);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const u = Math.min(W,H);
-  let y = S.subscribe ? H*0.845 : H*0.9;
+  const y = S.subscribe ? H*0.845 : H*0.9;
   if(S.endText){ fitFont(g, S.endText, 800, u*0.05, W*0.9); g.lineWidth = u*0.008; g.strokeStyle = '#000'; g.lineJoin = 'round'; g.strokeText(S.endText, W/2, y); g.fillStyle = '#fff'; g.fillText(S.endText, W/2, y); }
   if(S.subscribe){
     const pop = 0.85 + 0.15*sstep(e*1.5), fs = u*0.034*pop, label = 'SUBSCRIBE';
@@ -745,23 +1031,64 @@ function drawEnding(g, W, H, e){
   }
   g.restore();
 }
+function drawCaption(g, W, H, t){
+  if(!S.captions || L.mode !== 'pillars' || t < S.intro || t > endStart() + 0.2) return;
+  const s = sAt(t), k = Math.round(s), d = Math.abs(s - k), a = 1 - sstep((d - 0.22)/0.16);
+  if(a <= 0) return;
+  const it = L.arr[k], rank = [...L.arr].sort((x,y) => y.value - x.value).indexOf(it) + 1;
+  const text = fill(S.capText, it, rank); if(!text) return;
+  const u = Math.min(W,H), fs = fitFont(g, text, 800, u*0.058, W*0.86);
+  const tw = g.measureText(text).width, ph = fs*1.7, pw = tw + fs*1.4;
+  const y = S.capPos === 'top' ? H*0.2 : H*(W/H < 1 ? 0.8 : 0.86);
+  g.save(); g.globalAlpha = a;
+  g.fillStyle = 'rgba(0,0,0,.72)'; rrect(g, W/2 - pw/2, y - ph/2, pw, ph, ph*0.25); g.fill();
+  g.fillStyle = S.unitc; g.fillRect(W/2 - pw/2, y - ph/2, Math.max(4, fs*0.18), ph);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W/2, y + 1);
+  g.restore();
+}
+function drawWinner(g, W, H, t){
+  if(L.mode !== 'versus') return;
+  const a = sstep((t - endStart() + 0.1)/0.5); if(a <= 0) return;
+  const P = L.winner, v = new THREE.Vector3(P.x, P.top + 0.55, P.z + PW3/2).project(camera);
+  const sx = (v.x + 1)/2*W, sy = (1 - v.y)/2*H, u = Math.min(W,H), fs = u*0.045*(0.8 + 0.2*a);
+  g.save(); g.globalAlpha = a; g.font = `900 ${fs}px ${FAM}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const tw = g.measureText('WINNER').width;
+  g.fillStyle = S.unitc; rrect(g, sx - tw/2 - fs*0.6, sy - fs*0.8, tw + fs*1.2, fs*1.6, fs*0.4); g.fill();
+  g.fillStyle = S.labelc; g.fillText('WINNER', sx, sy + 1);
+  g.restore();
+}
+let vigC = null, vigKey = '';
+function vignette(W, H){
+  const key = `${W}x${H}|${S.dim}`;
+  if(key !== vigKey){
+    vigC = mkCanvas(W, H); const g = vigC.getContext('2d');
+    const vg = g.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,Math.hypot(W,H)*0.6);
+    vg.addColorStop(0,`rgba(0,0,0,${S.dim/300})`); vg.addColorStop(1,`rgba(0,0,0,${Math.min(0.85,S.dim/100*1.6)})`);
+    g.fillStyle = vg; g.fillRect(0,0,W,H); vigKey = key;
+  }
+  return vigC;
+}
 function draw(t, o = {}){
   const W = out.width, H = out.height, g = octx;
   g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0,0,W,H);
   if(!L){ g.fillStyle='#fff'; g.font=`600 ${H*0.04}px ${FAM}`; g.textAlign='center'; g.fillText('Add items to the list', W/2, H/2); return; }
-  const T = total(), main = mainDur();
+  const T = total();
   const showIn = o.thumb ? 1 : S.intro > 0 ? sstep((t - (S.intro - 0.45))/0.9) : 1;
   if(showIn > 0){
-    const cp = camAt(t, W/H, o.shift || 0);
-    camera.position.set(...cp.pos); camera.lookAt(...cp.look);
-    const sun = scene.userData.sun; sun.position.set(cp.look[0]-6, cp.look[1]+10, cp.look[2]+12); sun.target.position.set(...cp.look);
-    renderer.render(scene, camera);
-    const p = makePlate(W, H), prog = clamp((t - S.intro)/(main + S.outro), 0, 1);
+    const p = makePlate(W, H), prog = clamp((t - S.intro)/(mainDur() + S.outro), 0, 1);
     g.drawImage(p, -prog*(p.width - W), 0);
-    g.drawImage(renderer.domElement, 0, 0, W, H);
-    const vg = g.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,Math.hypot(W,H)*0.6);
-    vg.addColorStop(0,`rgba(0,0,0,${S.dim/300})`); vg.addColorStop(1,`rgba(0,0,0,${Math.min(0.85,S.dim/100*1.6)})`);
-    g.fillStyle = vg; g.fillRect(0,0,W,H);
+    if(L.mode === 'race'){
+      g.fillStyle = `rgba(0,0,0,${0.3 + S.dim/200})`; g.fillRect(0,0,W,H);
+      drawRace(g, W, H, t);
+    } else {
+      const cp = camAt(t, W/H, o.shift || 0);
+      camera.position.set(...cp.pos); camera.lookAt(...cp.look);
+      const sun = scene.userData.sun; sun.position.set(cp.look[0]-6, cp.look[1]+10, cp.look[2]+12); sun.target.position.set(...cp.look);
+      renderer.render(scene, camera);
+      g.drawImage(renderer.domElement, 0, 0, W, H);
+      g.drawImage(vignette(W, H), 0, 0);
+      if(!o.thumb) drawWinner(g, W, H, t);
+    }
     if(o.thumb) return;
     g.fillStyle = `rgba(0,0,0,${1-showIn})`; g.fillRect(0,0,W,H);
   }
@@ -774,14 +1101,15 @@ function draw(t, o = {}){
       g.globalAlpha = 1;
     }
   }
+  drawCaption(g, W, H, t);
   drawBrand(g, W, H, showIn);
-  drawEnding(g, W, H, clamp((t - S.intro - main - 0.4)/0.7, 0, 1));
+  drawEnding(g, W, H, clamp((t - endStart() - 0.4)/0.7, 0, 1));
   const fo = clamp((t - (T - 1))/1, 0, 1);
   if(fo > 0){ g.fillStyle = `rgba(0,0,0,${sstep(fo)})`; g.fillRect(0,0,W,H); }
 }
-
 function activeVideos(t){
-  if(!L) return [];
+  if(!L || L.mode === 'race') return L ? L.arr.filter(i => i.media && i.media.kind === 'video').map(i => ({it:i})) : [];
+  if(L.mode === 'versus') return L.cards.filter(c => c.it.media && c.it.media.kind === 'video');
   const s = sAt(t);
   return L.cards.filter(c => c.it.media && c.it.media.kind === 'video' && Math.abs(c.k - s) < 3.2);
 }
@@ -794,33 +1122,53 @@ function seekTo(v, time){
   });
 }
 
-/* ---------- sound mix (music + item sounds + effects) ---------- */
+/* ---------- sound mix ---------- */
 let mixBuf = null, mixKey = '', mixRate = 0;
 function noiseBuffer(ctx){ const len = ctx.sampleRate*2, b = ctx.createBuffer(2, len, ctx.sampleRate); for(let ch=0; ch<2; ch++){ const d = b.getChannelData(ch); for(let i=0;i<len;i++) d[i] = Math.random()*2-1; } return b; }
-function hasSound(){ return !!(L && (music || S.whooshEach || S.whooshFinal || L.arr.some(i => i.audio))); }
+function voiceSlots(){
+  const slots = [];
+  if(introVoice && S.voiceIntro) slots.push({buf: introVoice.buf, at: 0.4});
+  if(!L || L.mode === 'race') return slots;
+  if(L.mode === 'versus') L.pillars.forEach(P => { if(P.it.voice) slots.push({buf: P.it.voice.buf, at: timeVsStop(P.frac) - 0.2}); });
+  else L.arr.forEach((it, k) => { if(it.voice) slots.push({buf: it.voice.buf, at: Math.max(S.intro, timeAtItem(k) - 0.35)}); });
+  return slots;
+}
+function speechWindows(buf, offset){
+  const d = buf.getChannelData(0), step = Math.floor(buf.sampleRate*0.1), wins = [];
+  for(let i = 0; i < d.length; i += step){ let s = 0; for(let j = i; j < Math.min(d.length, i+step); j += 4) s += d[j]*d[j]; const rms = Math.sqrt(s/(step/4));
+    if(rms > 0.02){ const a = offset + i/buf.sampleRate, b = a + 0.1; const l = wins[wins.length-1]; if(l && a - l[1] < 0.6) l[1] = b; else wins.push([a, b]); } }
+  return wins;
+}
+function hasSound(){ return !!(L && (music || narr || S.whooshEach || S.whooshFinal || introVoice || items.some(i => i.audio || i.voice))); }
 async function buildMix(rate){
-  const T = total(), n = L.n, len = Math.ceil(T*rate);
+  const T = total(), len = Math.ceil(T*rate);
   const off = new OfflineAudioContext(2, len, rate);
   const master = off.createGain(); master.connect(off.destination);
   master.gain.setValueAtTime(1, 0); master.gain.setValueAtTime(1, Math.max(0, T-1.5)); master.gain.linearRampToValueAtTime(0, T);
-  const times = L.arr.map((_, k) => timeAtItem(k));
-  const wins = L.arr.map((_, k) => [k ? (times[k-1]+times[k])/2 : Math.max(0, S.intro - 0.3), k < n-1 ? (times[k]+times[k+1])/2 : T]);
-  const clips = L.arr.map((it, k) => it.audio ? wins[k] : null).filter(Boolean);
+  const ducks = [];
+  const pillarsMode = L.mode === 'pillars', n = L.n;
+  const times = pillarsMode ? L.arr.map((_, k) => timeAtItem(k)) : [];
+  if(pillarsMode){
+    const wins = L.arr.map((_, k) => [k ? (times[k-1]+times[k])/2 : Math.max(0, S.intro - 0.3), k < n-1 ? (times[k]+times[k+1])/2 : T]);
+    L.arr.forEach((it, k) => {
+      if(!it.audio) return;
+      const [a, b] = wins[k], src = off.createBufferSource(), gn = off.createGain(), v = S.ivol/100;
+      src.buffer = it.audio.buf; ducks.push([a, b]);
+      gn.gain.setValueAtTime(0, a); gn.gain.linearRampToValueAtTime(v, a+0.2); gn.gain.setValueAtTime(v, Math.max(a+0.2, b-0.1)); gn.gain.linearRampToValueAtTime(0, b+0.3);
+      src.connect(gn).connect(master); src.start(a, Math.min(it.aStart||0, Math.max(0, it.audio.buf.duration-0.05)), b - a + 0.35);
+    });
+  }
+  const vv = S.vvol/100;
+  for(const sl of voiceSlots()){ const src = off.createBufferSource(), gn = off.createGain(); src.buffer = sl.buf; gn.gain.value = vv*1.1; src.connect(gn).connect(master); src.start(Math.max(0, sl.at)); ducks.push([sl.at, sl.at + sl.buf.duration]); }
+  if(narr){ const src = off.createBufferSource(), gn = off.createGain(); src.buffer = narr.buf; gn.gain.value = vv; src.connect(gn).connect(master); src.start(Math.max(0, S.narrStart)); ducks.push(...speechWindows(narr.buf, S.narrStart)); }
   if(music){
     const src = off.createBufferSource(); src.buffer = music.buf; src.loop = true;
     const gn = off.createGain(), v = S.mvol/100, dv = v*S.duck/100;
     gn.gain.setValueAtTime(v, 0);
-    const merged = []; clips.forEach(([a,b]) => { const l = merged[merged.length-1]; if(l && a - l[1] < 0.05) l[1] = b; else merged.push([a,b]); });
-    merged.forEach(([a,b]) => { gn.gain.setValueAtTime(v, Math.max(0,a-0.05)); gn.gain.linearRampToValueAtTime(dv, a+0.3); gn.gain.setValueAtTime(dv, Math.max(a+0.3, b-0.2)); gn.gain.linearRampToValueAtTime(v, b+0.3); });
+    const merged = []; ducks.sort((a,b) => a[0]-b[0]).forEach(([a,b]) => { const l = merged[merged.length-1]; if(l && a - l[1] < 0.4) l[1] = Math.max(l[1], b); else merged.push([a,b]); });
+    merged.forEach(([a,b]) => { gn.gain.setValueAtTime(v, Math.max(0,a-0.25)); gn.gain.linearRampToValueAtTime(dv, a+0.05); gn.gain.setValueAtTime(dv, Math.max(a+0.05, b)); gn.gain.linearRampToValueAtTime(v, b+0.4); });
     src.connect(gn).connect(master); src.start(0, Math.min(S.mstart||0, Math.max(0, music.buf.duration-0.05)));
   }
-  L.arr.forEach((it, k) => {
-    if(!it.audio) return;
-    const [a, b] = wins[k], src = off.createBufferSource(), gn = off.createGain(), v = S.ivol/100;
-    src.buffer = it.audio.buf;
-    gn.gain.setValueAtTime(0, a); gn.gain.linearRampToValueAtTime(v, a+0.2); gn.gain.setValueAtTime(v, Math.max(a+0.2, b-0.1)); gn.gain.linearRampToValueAtTime(0, b+0.3);
-    src.connect(gn).connect(master); src.start(a, Math.min(it.aStart||0, Math.max(0, it.audio.buf.duration-0.05)), b - a + 0.35);
-  });
   const noise = noiseBuffer(off), fx = S.sfx/100;
   const whoosh = (t0, d, vol) => {
     if(t0 < 0 || t0 > T) return;
@@ -830,32 +1178,34 @@ async function buildMix(rate){
     const gn = off.createGain(); gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(vol, t0 + d*0.55); gn.gain.linearRampToValueAtTime(0, t0 + d);
     src.connect(bp).connect(gn).connect(master); src.start(t0, 0, Math.min(2, d));
   };
-  if(S.whooshEach) for(let k = 1; k < n - (S.whooshFinal ? 1 : 0); k++) whoosh(times[k] - Math.min(0.7, S.per*0.6), Math.min(0.9, S.per*0.7), 0.22*fx);
-  if(S.whooshFinal && n > 1){
-    const a = times[n-2] + (times[n-1]-times[n-2])*0.15, d = Math.min(2, (times[n-1]-a)*0.95);
-    whoosh(a, d, 0.55*fx);
-    const o = off.createOscillator(), gn = off.createGain(), tb = times[n-1] - 0.05;
+  const boom = tb => { const o = off.createOscillator(), gn = off.createGain();
     o.frequency.setValueAtTime(90, tb); o.frequency.exponentialRampToValueAtTime(32, tb + 0.9);
     gn.gain.setValueAtTime(0, tb); gn.gain.linearRampToValueAtTime(0.9*fx, tb + 0.02); gn.gain.exponentialRampToValueAtTime(0.001, tb + 1.1);
-    o.connect(gn).connect(master); o.start(tb); o.stop(tb + 1.2);
-  }
+    o.connect(gn).connect(master); o.start(tb); o.stop(tb + 1.2); };
+  if(pillarsMode){
+    if(S.whooshEach) for(let k = 1; k < n - (S.whooshFinal ? 1 : 0); k++) whoosh(times[k] - Math.min(0.7, S.per*0.6), Math.min(0.9, S.per*0.7), 0.22*fx);
+    if(S.whooshFinal && n > 1){ const a = times[n-2] + (times[n-1]-times[n-2])*0.15; whoosh(a, Math.min(2, (times[n-1]-a)*0.95), 0.55*fx); boom(times[n-1] - 0.05); }
+  } else if(L.mode === 'versus'){
+    if(S.whooshEach) whoosh(S.intro + 0.3, Math.min(2, S.vsGrow*0.5), 0.35*fx);
+    if(S.whooshFinal) boom(endStart() - 0.05);
+  } else if(S.whooshFinal) boom(endStart() - 0.05);
   return off.startRendering();
 }
 async function getMix(rate){
-  const key = [total(), rate, music ? music.id : 0, L.arr.map(i => (i.audio ? i.audio.id : 0) + ':' + (i.aStart||0)).join(','), ...AUDIO_KEYS.map(k => S[k])].join('|');
+  const key = [total(), rate, music ? music.id : 0, narr ? narr.id : 0, introVoice ? introVoice.id : 0, L.mode, L.arr.map(i => (i.audio ? i.audio.id : 0) + ':' + (i.voice ? i.voice.id : 0) + ':' + (i.aStart||0)).join(','), ...AUDIO_KEYS.map(k => S[k])].join('|');
   if(key !== mixKey || !mixBuf || mixRate !== rate){ mixBuf = await buildMix(rate); mixKey = key; mixRate = rate; }
   return mixBuf;
 }
 
-/* ---------- preview playback ---------- */
-let cur = 0, playing = false, t0 = 0, raf = 0, srcNode = null;
+/* ---------- preview playback & voice recording ---------- */
+let cur = 0, playing = false, t0 = 0, raf = 0, srcNode = null, recorder = null, silent = false;
 function fmtT(x){ x = Math.max(0, x); return `${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`; }
 function updateTimeline(){ const T = total(); $('scrub').max = T.toFixed(2); cur = Math.min(cur, T); $('scrub').value = cur; $('time').textContent = `${fmtT(cur)} / ${fmtT(T)}`; }
 function stopSound(){ if(srcNode){ try { srcNode.stop(); } catch(e){} srcNode = null; } }
 async function startSound(){
-  stopSound(); if(!hasSound()) return;
+  stopSound(); if(silent || !hasSound()) return;
   const ctx = audioCtx(); await ctx.resume();
-  const buf = await getMix(ctx.sampleRate); if(!playing) return;
+  const buf = await getMix(ctx.sampleRate); if(!playing || silent) return;
   srcNode = ctx.createBufferSource(); srcNode.buffer = buf; srcNode.connect(ctx.destination);
   cur = performance.now()/1000 - t0; srcNode.start(0, clamp(cur, 0, buf.duration));
 }
@@ -865,59 +1215,165 @@ function play(){
   playing = true; t0 = performance.now()/1000 - cur;
   $('play').textContent = '❚❚ Pause';
   startSound();
-  L.cards.forEach(c => { if(c.it.media && c.it.media.kind==='video') c.it.media.el.play().catch(()=>{}); });
+  items.forEach(i => { if(i.media && i.media.kind==='video') i.media.el.play().catch(()=>{}); });
   loop();
 }
 function pause(){
   playing = false; $('play').textContent = '▶ Play'; cancelAnimationFrame(raf); stopSound();
-  if(L) L.cards.forEach(c => { if(c.it.media && c.it.media.kind==='video') c.it.media.el.pause(); });
+  items.forEach(i => { if(i.media && i.media.kind==='video') i.media.el.pause(); });
+  if(recorder && recorder.state === 'recording') recorder.stop();
 }
 function loop(){
   if(!playing) return;
   cur = performance.now()/1000 - t0;
   const T = total();
-  if(cur >= T){ cur = T; updateCards(cur); draw(cur); updateTimeline(); pause(); return; }
-  updateCards(cur); draw(cur); $('scrub').value = cur; $('time').textContent = `${fmtT(cur)} / ${fmtT(T)}`;
+  if(cur >= T){ cur = T; updateScene(cur); draw(cur); updateTimeline(); pause(); return; }
+  updateScene(cur); draw(cur); $('scrub').value = cur; $('time').textContent = `${fmtT(cur)} / ${fmtT(T)}`;
   raf = requestAnimationFrame(loop);
 }
 $('play').onclick = () => playing ? pause() : play();
 $('scrub').addEventListener('input', () => {
   cur = parseFloat($('scrub').value); t0 = performance.now()/1000 - cur;
   if(playing) startSound();
-  else { updateCards(cur); draw(cur); $('time').textContent = `${fmtT(cur)} / ${fmtT(total())}`; }
+  else { updateScene(cur); draw(cur); $('time').textContent = `${fmtT(cur)} / ${fmtT(total())}`; }
 });
+$('recBtn').onclick = async () => {
+  if(recorder && recorder.state === 'recording'){ pause(); return; }
+  if(!L) return;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}}); }
+  catch(e){ setStatus('Microphone not available: ' + (e.message || e)); return; }
+  const chunks = []; recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstop = async () => {
+    stream.getTracks().forEach(tr => tr.stop());
+    silent = false; $('recBtn').textContent = '● Record my voice'; $('recBtn').classList.remove('rec');
+    const blob = new Blob(chunks, {type: recorder.mimeType || 'audio/webm'});
+    const s = await loadSound(blob, 'my-voice.' + ((recorder.mimeType||'').includes('mp4') ? 'm4a' : 'webm'));
+    if(s){ narr = s; S.narrStart = 0; fillFields(); mixKey = ''; showNames(); changed(); setStatus('Voice recorded. Press Play to hear it with the video.'); }
+  };
+  silent = true; cur = 0; $('recBtn').textContent = '■ Stop recording'; $('recBtn').classList.add('rec');
+  recorder.start(); play();
+};
 
-/* ---------- saving: browser autosave + project files ---------- */
+/* ---------- AI voice ---------- */
+async function tts(text){
+  const key = $('apiKey').value.trim();
+  for(const model of ['gpt-4o-mini-tts','tts-1']){
+    const r = await fetch('https://api.openai.com/v1/audio/speech', {method:'POST', headers:{'Authorization':'Bearer ' + key, 'Content-Type':'application/json'}, body: JSON.stringify({model, voice:S.voiceName, input:text, response_format:'mp3'})});
+    if(r.ok){ const blob = await r.blob(); return loadSound(new File([blob], 'voice.mp3', {type:'audio/mpeg'}), 'AI voice'); }
+    const err = await r.json().catch(() => ({})); const msg = (err.error && err.error.message) || ('error ' + r.status);
+    if(r.status === 401) throw new Error('the API key was not accepted');
+    if(!/model/i.test(msg)) throw new Error(msg);
+  }
+  throw new Error('no speech model available on this account');
+}
+$('aiGen').onclick = async () => {
+  if(!$('apiKey').value.trim()){ $('aiMsg').textContent = 'Paste your OpenAI API key first (platform.openai.com → API keys).'; return; }
+  if(!L){ return; }
+  const b = $('aiGen'); b.disabled = true;
+  try {
+    const ranks = new Map([...L.arr].sort((a,c) => c.value - a.value).map((it,k) => [it, k+1]));
+    const say = it => fill(S.voiceText, {...it, raw: it.raw}, ranks.get(it)).replace(shown(it), spoken(it.value));
+    const list = L.mode === 'race' ? [] : L.arr;
+    if(S.voiceIntro){ $('aiMsg').textContent = 'Generating the title…'; introVoice = await tts(`${S.title.toLowerCase()} ${S.sub}`.trim()); }
+    for(const [k, it] of list.entries()){ $('aiMsg').textContent = `Generating ${k+1} of ${list.length}…`; it.voice = await tts(say(it)); }
+    mixKey = ''; showNames(); changed(); setStatus('AI voice ready. Press Play to hear it.');
+  } catch(e){ $('aiMsg').textContent = 'AI voice failed: ' + e.message; }
+  b.disabled = false;
+};
+$('aiClear').onclick = () => { introVoice = null; items.forEach(i => i.voice = null); mixKey = ''; $('aiMsg').textContent = 'AI voice removed.'; changed(); };
+
+/* ---------- projects ---------- */
 const setStatus = s => { $('status').textContent = s; };
+const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+let curId = null;
+try { curId = localStorage.getItem('rpvm-cur'); } catch(e) {}
 function snapshot(){
   const blobs = [], add = m => m ? (blobs.push(m.file), blobs.length - 1) : -1;
-  const meta = {v:1, S, music: music ? {i:add(music), name:music.name} : null, bg: bgMedia ? {i:add(bgMedia), name:bgMedia.name} : null, logo: logo ? {i:add(logo), name:logo.name} : null,
-    items: items.map(it => ({name:it.name, raw:it.raw, value:it.value, yt:it.yt||'', aStart:it.aStart||0,
-      media: it.media ? {i:add(it.media), name:it.media.name} : null, audio: it.audio ? {i:add(it.audio), name:it.audio.name} : null}))};
+  const ref = m => m ? {i:add(m), name:m.name} : null;
+  const meta = {v:2, S, raceLabels, music:ref(music), bg:ref(bgMedia), logo:ref(logo), narr:ref(narr), introVoice:ref(introVoice), tex:ref(pillarTex),
+    items: items.map(it => ({name:it.name, raw:it.raw, value:it.value, yt:it.yt||'', fact:it.fact||'', series:it.series||null, aStart:it.aStart||0,
+      media:ref(it.media), audio:ref(it.audio), voice:ref(it.voice)}))};
   return {meta, blobs};
 }
 async function restore({meta, blobs}){
   pause();
   S = {...DEF, ...(meta.S || {})};
-  const blob = (r, type) => r && blobs[r.i] ? blobs[r.i] : null;
-  music = meta.music && blob(meta.music) ? await loadSound(blob(meta.music), meta.music.name) : null;
-  bgMedia = meta.bg && blob(meta.bg) ? await loadMedia(blob(meta.bg), meta.bg.name) : null;
-  logo = meta.logo && blob(meta.logo) ? await loadMedia(blob(meta.logo), meta.logo.name) : null;
-  items = await Promise.all((meta.items || []).map(async r => ({name:r.name, raw:r.raw, value:r.value, yt:r.yt||'', aStart:r.aStart||0,
-    media: r.media && blob(r.media) ? await loadMedia(blob(r.media), r.media.name) : null,
-    audio: r.audio && blob(r.audio) ? await loadSound(blob(r.audio), r.audio.name) : null})));
+  raceLabels = meta.raceLabels || [];
+  const blob = r => r && blobs[r.i] ? blobs[r.i] : null;
+  const media = r => blob(r) ? loadMedia(blob(r), r.name) : null, sound = r => blob(r) ? loadSound(blob(r), r.name) : null;
+  [music, bgMedia, logo, narr, introVoice, pillarTex] = await Promise.all([sound(meta.music), media(meta.bg), media(meta.logo), sound(meta.narr), sound(meta.introVoice), media(meta.tex)]);
+  items = await Promise.all((meta.items || []).map(async r => newItem({name:r.name, raw:r.raw, value:r.value, yt:r.yt||'', fact:r.fact||'', series:r.series||null, aStart:r.aStart||0,
+    media: await media(r.media), audio: await sound(r.audio), voice: await sound(r.voice)})));
   fillFields(); showNames(); renderList(); plateKey = ''; mixKey = ''; setPreviewSize(); rebuild();
 }
 let db = null;
 function idb(){
   if(db) return Promise.resolve(db);
-  return new Promise((res, rej) => { const r = indexedDB.open('rpvm', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(db = r.result); r.onerror = () => rej(r.error); });
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('rpvm', 2);
+    r.onupgradeneeded = () => { const d = r.result; if(!d.objectStoreNames.contains('p')) d.createObjectStore('p'); if(!d.objectStoreNames.contains('projects')) d.createObjectStore('projects'); if(!d.objectStoreNames.contains('index')) d.createObjectStore('index'); };
+    r.onsuccess = () => res(db = r.result); r.onerror = () => rej(r.error);
+  });
 }
-async function idbPut(v){ const d = await idb(); return new Promise((res, rej) => { const tx = d.transaction('p','readwrite'); tx.objectStore('p').put(v, 'current'); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
-async function idbGet(){ const d = await idb(); return new Promise((res, rej) => { const r = d.transaction('p').objectStore('p').get('current'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function store(name, mode = 'readonly'){ return (await idb()).transaction(name, mode).objectStore(name); }
+async function saveProject(){
+  if(!curId){ curId = newId(); try { localStorage.setItem('rpvm-cur', curId); } catch(e) {} }
+  const snap = snapshot();
+  await req((await store('projects','readwrite')).put(snap, curId));
+  await req((await store('index','readwrite')).put({id:curId, name:`${S.title} ${S.sub}`.trim() || 'Untitled', updated:Date.now(), count:items.length, mode:S.mode}, curId));
+  renderProjects();
+}
+async function openProject(id){
+  const v = await req((await store('projects')).get(id)); if(!v) return false;
+  curId = id; try { localStorage.setItem('rpvm-cur', id); } catch(e) {}
+  await restore(v); renderProjects(); return true;
+}
+async function renderProjects(){
+  try {
+    const list = (await req((await store('index')).getAll())).sort((a,b) => b.updated - a.updated).slice(0, 30);
+    const kind = {pillars:'pillars', race:'bar race', versus:'head-to-head'};
+    $('projList').innerHTML = list.length ? list.map(p => `<div class="pj ${p.id === curId ? 'cur' : ''}" data-id="${esc(p.id)}"><div><b>${esc(p.name)}</b><span>${esc(kind[p.mode] || '')} · ${p.count} items · ${new Date(p.updated).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}${p.id === curId ? ' · open now' : ''}</span></div>
+      <button class="pjo" ${p.id === curId ? 'disabled' : ''}>Open</button><button class="pjd" aria-label="Delete ${esc(p.name)}">Delete</button></div>`).join('') : '<p class="note">No saved projects yet.</p>';
+  } catch(e) { $('projList').innerHTML = '<p class="note">This browser does not allow saving projects.</p>'; }
+}
+$('projList').addEventListener('click', async e => {
+  const row = e.target.closest('.pj'); if(!row) return; const id = row.dataset.id;
+  if(e.target.closest('.pjo')){ await saveProject(); await openProject(id); $('projMsg').textContent = 'Project opened.'; }
+  else if(e.target.closest('.pjd')){
+    if(!confirm('Delete this project from this browser? This cannot be undone.')) return;
+    await req((await store('projects','readwrite')).delete(id)); await req((await store('index','readwrite')).delete(id));
+    if(id === curId){ curId = null; await startFresh({}); }
+    renderProjects();
+  }
+});
+async function startFresh(over, list = ''){
+  curId = newId(); try { localStorage.setItem('rpvm-cur', curId); } catch(e) {}
+  const keepLook = {brandName:S.brandName, brandPos:S.brandPos, bop:S.bop, aspect:S.aspect, res:S.res, fps:S.fps, quality:S.quality};
+  const meta = {S:{...DEF, ...keepLook, ...over}, items:[], raceLabels:[], logo: null};
+  const lg = logo;
+  await restore({meta, blobs:[]});
+  logo = lg; showNames();
+  if(list){ applyText(list); renderList(); rebuild(); }
+  await saveProject();
+}
+$('projNew').onclick = async () => { await saveProject(); await startFresh({title:'TOP 10', sub:'2026'}); $('projMsg').textContent = 'New project started. Your previous one is in Recent projects.'; };
+$('projDup').onclick = async () => { await saveProject(); curId = newId(); try { localStorage.setItem('rpvm-cur', curId); } catch(e) {} S.title = S.title + ' (copy)'; fillFields(); await saveProject(); $('projMsg').textContent = 'Copy made — you are now editing the copy.'; };
+$('tplGo').onclick = async () => {
+  const t = TEMPLATES[$('tpl').value]; if(!t) return;
+  await saveProject();
+  const {label, list, ...over} = t;
+  if(THEMES[over.theme]) Object.assign(over, (({bg,color,labelc,unitc,card,pillar}) => ({bg,color,labelc,unitc,card,pillar}))(THEMES[over.theme]));
+  await startFresh(over, list);
+  cur = Math.min(S.intro + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
+  $('projMsg').textContent = `Started “${label}”. Your previous project is in Recent projects.`;
+  setStatus(`Template loaded: ${label}. Replace the sample list with your own.`);
+};
 let saveT;
-function autosave(){ clearTimeout(saveT); saveT = setTimeout(() => { idbPut(snapshot()).catch(() => { try { localStorage.setItem('rpvm', JSON.stringify({...S, list: listText()})); } catch(e){} }); }, 1200); }
-function changed(relist, looks){ if(relist) renderList(); autosave(); rebuildSoon(); }
+function autosave(){ clearTimeout(saveT); saveT = setTimeout(() => saveProject().catch(() => {}), 1200); }
+function changed(relist){ if(relist) renderList(); autosave(); rebuildSoon(); }
 
 async function saveBlob(blob, name){
   try {
@@ -930,7 +1386,7 @@ async function saveBlob(blob, name){
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   return true;
 }
-const baseName = () => (S.title + ' ' + S.sub).trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-').toLowerCase() || 'ranking';
+const baseName = () => (S.title + ' ' + S.sub).trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-').replace(/-+/g,'-').toLowerCase() || 'ranking';
 $('projSave').onclick = async () => {
   const {meta, blobs} = snapshot();
   meta.sizes = blobs.map(b => b.size); meta.types = blobs.map(b => b.type);
@@ -947,96 +1403,111 @@ $('projFile').onchange = async e => {
     if(new TextDecoder().decode(buf.slice(0,4)) !== 'RVM1') throw new Error('not a project file');
     const hl = new Uint32Array(buf.slice(4,8))[0], meta = JSON.parse(new TextDecoder().decode(buf.slice(8, 8+hl)));
     let o = 8 + hl; const blobs = meta.sizes.map((s, i) => { const b = new Blob([buf.slice(o, o+s)], {type: meta.types[i]}); o += s; return b; });
-    await restore({meta, blobs}); autosave();
-    $('projMsg').textContent = `Opened ${f.name}.`;
+    await saveProject(); curId = newId(); try { localStorage.setItem('rpvm-cur', curId); } catch(e) {}
+    await restore({meta, blobs}); await saveProject();
+    $('projMsg').textContent = `Opened ${f.name} as a new project.`;
   } catch(err) { $('projMsg').textContent = 'Could not open that file: ' + err.message; }
-};
-$('projNew').onclick = () => {
-  if(!confirm('Start a new empty project? Save a project file first if you want to keep this one.')) return;
-  restore({meta:{S:{...S, title:'TOP 10', sub:'2026'}, items:[]}, blobs:[]}).then(autosave);
 };
 
 /* ---------- export ---------- */
-let cancelled = false;
+let cancelled = false, busy = false;
 $('cancel').onclick = () => { cancelled = true; };
-async function pickCodec(W, H, fps){
-  const bpp = {standard:0.045, high:0.09, max:0.16}[S.quality] || 0.045;
+async function pickCodec(W, H, fps, draft){
+  const bpp = draft ? 0.03 : ({standard:0.045, high:0.09, max:0.16}[S.quality] || 0.045);
   const bitrate = Math.round(W*H*fps*bpp*(fps > 30 ? 0.7 : 1));
-  for(const codec of ['avc1.640034','avc1.640033','avc1.64002A','avc1.4d0034','avc1.42003e']){
-    const cfg = {codec, width:W, height:H, bitrate, framerate:fps, avc:{format:'avc'}};
+  for(const hw of ['prefer-hardware', 'no-preference']) for(const codec of ['avc1.640034','avc1.640033','avc1.64002A','avc1.4d0034','avc1.42003e']){
+    const cfg = {codec, width:W, height:H, bitrate, framerate:fps, avc:{format:'avc'}, hardwareAcceleration:hw};
     try { const r = await VideoEncoder.isConfigSupported(cfg); if(r.supported) return cfg; } catch(e) {}
   }
   return null;
 }
-$('export').onclick = async () => {
+function lock(on){ busy = on; ['export','thumb','draft','batch','tplGo'].forEach(id => $(id).disabled = on); $('cancel').hidden = !on; }
+async function exportVideo({W, H, fps, draft = false, name}){
+  const T = total(), N = Math.ceil(T*fps);
+  const cfg = await pickCodec(W, H, fps, draft);
+  if(!cfg) return exportRealtime();
+  setStatus('Preparing sound…');
+  let audio = null, acfg = null;
+  if(hasSound()){
+    audio = await buildMix(48000);
+    for(const codec of ['mp4a.40.2','opus']){
+      const c = {codec, sampleRate:48000, numberOfChannels:2, bitrate: draft ? 96000 : 192000};
+      try { if((await AudioEncoder.isConfigSupported(c)).supported){ acfg = c; break; } } catch(e) {}
+    }
+  }
+  const muxer = new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(), fastStart:'in-memory', firstTimestampBehavior:'offset',
+    video:{codec:'avc', width:W, height:H, frameRate:fps}, audio: acfg ? {codec: acfg.codec === 'opus' ? 'opus' : 'aac', sampleRate:48000, numberOfChannels:2} : undefined});
+  let err = null;
+  const ve = new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m), error:e=>{ err = e; }});
+  ve.configure(cfg);
+  setSize(W, H); plateKey = '';
+  items.forEach(i => { if(i.media && i.media.kind==='video') i.media.el.pause(); });
+  const started = performance.now();
+  for(let f = 0; f < N; f++){
+    if(cancelled || err) break;
+    const t = f/fps;
+    for(const c of activeVideos(t)){ const v = c.it.media.el; await seekTo(v, t % Math.max(0.1, v.duration||1)); }
+    updateScene(t); draw(t);
+    const vf = new VideoFrame(out, {timestamp: Math.round(f*1e6/fps), duration: Math.round(1e6/fps)});
+    ve.encode(vf, {keyFrame: f % (fps*2) === 0}); vf.close();
+    if(ve.encodeQueueSize > 12) await new Promise(r => { const chk = () => ve.encodeQueueSize > 4 ? setTimeout(chk, 1) : r(); chk(); });
+    if(f % 15 === 0){
+      $('bar').style.width = (f/N*100).toFixed(1)+'%';
+      const el = (performance.now()-started)/1000, eta = el/(f+1)*(N-f-1);
+      setStatus(`${name ? name + ': ' : ''}frame ${f+1} of ${N} — about ${fmtT(eta)} left`);
+      await new Promise(r => setTimeout(r, 0));
+    }
+  }
+  if(err) throw err;
+  if(cancelled){ try { ve.close(); } catch(e) {} return null; }
+  await ve.flush(); ve.close();
+  if(audio && acfg){
+    setStatus('Adding sound…');
+    const ae = new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m), error:e=>{ err = e; }});
+    ae.configure(acfg);
+    const c0 = audio.getChannelData(0), c1 = audio.getChannelData(1), step = 1024;
+    for(let i = 0; i < audio.length; i += step){
+      const n = Math.min(step, audio.length - i), data = new Float32Array(n*2);
+      data.set(c0.subarray(i, i+n), 0); data.set(c1.subarray(i, i+n), n);
+      const ad = new AudioData({format:'f32-planar', sampleRate:48000, numberOfFrames:n, numberOfChannels:2, timestamp: Math.round(i*1e6/48000), data});
+      ae.encode(ad); ad.close();
+    }
+    await ae.flush(); ae.close();
+    if(err) throw err;
+  }
+  muxer.finalize();
+  $('bar').style.width = '100%';
+  return {blob: new Blob([muxer.target.buffer], {type:'video/mp4'}), secs: (performance.now()-started)/1000, T, silent: !!(audio && !acfg)};
+}
+async function runExport(jobs){
   if(!L){ setStatus('Add items first.'); return; }
+  if(busy) return;
   pause();
   if(typeof VideoEncoder === 'undefined' || typeof Mp4Muxer === 'undefined') return exportRealtime();
-  const [W, H] = exportDims(), fps = +S.fps, T = total(), N = Math.ceil(T*fps);
-  const cfg = await pickCodec(W, H, fps);
-  if(!cfg) return exportRealtime();
-  cancelled = false; $('export').disabled = true; $('thumb').disabled = true; $('cancel').hidden = false;
+  cancelled = false; lock(true);
+  const saved = {aspect:S.aspect}, done = [];
   try {
-    setStatus('Preparing sound…');
-    let audio = null, acfg = null;
-    if(hasSound()){
-      audio = await buildMix(48000);
-      for(const codec of ['mp4a.40.2','opus']){
-        const c = {codec, sampleRate:48000, numberOfChannels:2, bitrate:192000};
-        try { if((await AudioEncoder.isConfigSupported(c)).supported){ acfg = c; break; } } catch(e) {}
-      }
+    for(const job of jobs){
+      if(cancelled) break;
+      if(job.aspect && job.aspect !== S.aspect) S.aspect = job.aspect;
+      limitTop = job.top || 0;
+      if(job.aspect || job.top) rebuild();
+      const [W, H] = job.draft ? exportDims(S.aspect, 360) : exportDims(S.aspect, +S.res);
+      const r = await exportVideo({W, H, fps: job.draft ? 15 : +S.fps, draft: job.draft, name: job.label});
+      if(!r) break;
+      const fname = `${baseName()}${job.suffix || ''}-${S.aspect.replace(':','x')}-${Math.min(W,H)}p.mp4`;
+      if(await saveBlob(r.blob, fname)) done.push(`${fname} (${(r.blob.size/1048576).toFixed(1)} MB, ${fmtT(r.T)} long, made in ${Math.round(r.secs)} s)${r.silent ? ' — no sound: this browser could not encode it' : ''}`);
     }
-    const muxer = new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(), fastStart:'in-memory', firstTimestampBehavior:'offset',
-      video:{codec:'avc', width:W, height:H, frameRate:fps}, audio: acfg ? {codec: acfg.codec === 'opus' ? 'opus' : 'aac', sampleRate:48000, numberOfChannels:2} : undefined});
-    let err = null;
-    const ve = new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m), error:e=>{ err = e; }});
-    ve.configure(cfg);
-    setSize(W, H); plateKey = '';
-    L.cards.forEach(c => { if(c.it.media && c.it.media.kind==='video') c.it.media.el.pause(); });
-    const started = performance.now();
-    for(let f = 0; f < N; f++){
-      if(cancelled || err) break;
-      const t = f/fps;
-      for(const c of activeVideos(t)){ const v = c.it.media.el; await seekTo(v, t % Math.max(0.1, v.duration||1)); }
-      updateCards(t); draw(t);
-      const vf = new VideoFrame(out, {timestamp: Math.round(f*1e6/fps), duration: Math.round(1e6/fps)});
-      ve.encode(vf, {keyFrame: f % (fps*2) === 0}); vf.close();
-      while(ve.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 1));
-      if(f % 10 === 0){
-        $('bar').style.width = (f/N*100).toFixed(1)+'%';
-        const el = (performance.now()-started)/1000, eta = el/(f+1)*(N-f-1);
-        setStatus(`Rendering frame ${f+1} of ${N} — about ${fmtT(eta)} left`);
-        await new Promise(r => setTimeout(r, 0));
-      }
-    }
-    if(err) throw err;
-    if(cancelled){ setStatus('Cancelled.'); return; }
-    await ve.flush(); ve.close();
-    if(audio && acfg){
-      setStatus('Adding sound…');
-      const ae = new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m), error:e=>{ err = e; }});
-      ae.configure(acfg);
-      const c0 = audio.getChannelData(0), c1 = audio.getChannelData(1), step = 1024;
-      for(let i = 0; i < audio.length; i += step){
-        const n = Math.min(step, audio.length - i), data = new Float32Array(n*2);
-        data.set(c0.subarray(i, i+n), 0); data.set(c1.subarray(i, i+n), n);
-        const ad = new AudioData({format:'f32-planar', sampleRate:48000, numberOfFrames:n, numberOfChannels:2, timestamp: Math.round(i*1e6/48000), data});
-        ae.encode(ad); ad.close();
-      }
-      await ae.flush(); ae.close();
-      if(err) throw err;
-    }
-    muxer.finalize();
-    const blob = new Blob([muxer.target.buffer], {type:'video/mp4'});
-    $('bar').style.width = '100%';
-    const ok = await saveBlob(blob, `${baseName()}-${S.aspect.replace(':','x')}-${H}p.mp4`);
-    if(ok) setStatus(`Done: ${(blob.size/1048576).toFixed(1)} MB, ${fmtT(T)} long — saved to your Downloads folder.${audio && !acfg ? ' This browser could not encode sound, so the video is silent.' : ''}`);
+    setStatus(cancelled ? 'Cancelled.' + (done.length ? ' Saved: ' + done.join('; ') : '') : 'Saved to your Downloads folder: ' + done.join('; '));
   } catch(e) {
     setStatus('Export failed: ' + (e.message || e));
   } finally {
-    $('export').disabled = false; $('thumb').disabled = false; $('cancel').hidden = true; setPreviewSize(); updateCards(cur, true); draw(cur);
+    limitTop = 0; S.aspect = saved.aspect; lock(false); rebuild(); setPreviewSize(); updateScene(cur, true); draw(cur);
   }
-};
+}
+$('export').onclick = () => runExport([{label:'Video'}]);
+$('draft').onclick = () => runExport([{label:'Draft', draft:true, suffix:'-draft'}]);
+$('batch').onclick = () => runExport([{label:'Full video'}, {label:`Short (top ${S.shortTop})`, aspect:'9:16', top: Math.max(2, S.shortTop|0), suffix:`-short-top${S.shortTop|0}`}]);
 async function exportRealtime(){
   if(!out.captureStream || typeof MediaRecorder === 'undefined'){ setStatus('This browser cannot record video. Please use Chrome or Edge.'); return; }
   const [W, H] = exportDims(), fps = +S.fps, T = total();
@@ -1051,52 +1522,56 @@ async function exportRealtime(){
   const type = ['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm'].find(t => MediaRecorder.isTypeSupported(t));
   const rec = new MediaRecorder(stream, {mimeType:type, videoBitsPerSecond: Math.round(W*H*fps*0.06)}), parts = [];
   rec.ondataavailable = e => parts.push(e.data);
-  cancelled = false; $('export').disabled = true; $('cancel').hidden = false;
+  cancelled = false; lock(true);
   setStatus('Recording in real time — keep this tab visible.');
   const start = performance.now();
   rec.start(500);
-  L.cards.forEach(c => { if(c.it.media && c.it.media.kind==='video'){ c.it.media.el.currentTime = 0; c.it.media.el.play().catch(()=>{}); } });
+  items.forEach(i => { if(i.media && i.media.kind==='video'){ i.media.el.currentTime = 0; i.media.el.play().catch(()=>{}); } });
   await new Promise(res => {
     const step = () => {
       const t = (performance.now()-start)/1000;
       if(t >= T || cancelled) return res();
-      updateCards(t); draw(t);
+      updateScene(t); draw(t);
       $('bar').style.width = (t/T*100).toFixed(1)+'%';
       requestAnimationFrame(step);
     };
     step();
   });
   rec.stop(); await new Promise(r => rec.onstop = r); if(ac) ac.close();
-  $('export').disabled = false; $('cancel').hidden = true; setPreviewSize();
+  lock(false); setPreviewSize();
   if(cancelled){ setStatus('Cancelled.'); return; }
   const blob = new Blob(parts, {type});
   await saveBlob(blob, `${baseName()}.${type.includes('mp4') ? 'mp4' : 'webm'}`);
   setStatus('Done — saved to your Downloads folder.');
 }
 
-/* YouTube thumbnail: the winner's pillar on the right, the title big on the left */
+/* YouTube thumbnail */
 $('thumb').onclick = async () => {
-  if(!L){ setStatus('Add items first.'); return; }
+  if(!L || busy){ if(!L) setStatus('Add items first.'); return; }
   pause();
-  const W = 1280, H = 720, t = S.intro + mainDur() + 0.01;
+  const W = 1280, H = 720, t = endStart() + 0.01;
   setSize(W, H); plateKey = '';
-  updateCards(t, true);
-  draw(t, {thumb:true, shift:-SP*0.62});
+  updateScene(t, true);
+  draw(t, {thumb:true, shift: L.mode === 'pillars' ? -SP*0.62 : 0});
   const g = octx;
-  const sh = g.createLinearGradient(0, 0, W*0.7, 0); sh.addColorStop(0, 'rgba(0,0,0,.75)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = sh; g.fillRect(0, 0, W*0.7, H);
-  const words = String(S.title).toUpperCase().split(/\s+/).filter(Boolean), lines = [];
-  for(const w of words){ const l = lines[lines.length-1]; if(l && (l + ' ' + w).length <= 12) lines[lines.length-1] = l + ' ' + w; else lines.push(w); }
-  const maxW = W*0.56, n = Math.min(lines.length, 4), lh = Math.min(H*0.2, H*0.62/Math.max(1, n));
-  g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  let y = H*0.5 - (n*lh + (S.sub ? lh*0.9 : 0))/2 + lh/2;
-  lines.slice(0, 4).forEach(l => { fitFont(g, l, 900, lh*0.92, maxW); g.lineWidth = lh*0.12; g.strokeStyle = '#000'; g.strokeText(l, W*0.05, y); g.fillStyle = '#fff'; g.fillText(l, W*0.05, y); y += lh; });
-  if(S.sub){ fitFont(g, S.sub, 900, lh*0.85, maxW); g.lineWidth = lh*0.12; g.strokeStyle = '#000'; g.strokeText(S.sub, W*0.05, y); g.fillStyle = S.unitc; g.fillText(S.sub, W*0.05, y); }
+  if(L.mode !== 'race'){
+    const sh = g.createLinearGradient(0, 0, W*0.7, 0); sh.addColorStop(0, 'rgba(0,0,0,.75)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = sh; g.fillRect(0, 0, W*0.7, H);
+    const words = String(S.title).toUpperCase().split(/\s+/).filter(Boolean), lines = [];
+    for(const w of words){ const l = lines[lines.length-1]; if(l && (l + ' ' + w).length <= 12) lines[lines.length-1] = l + ' ' + w; else lines.push(w); }
+    const maxW = L.mode === 'versus' ? W*0.9 : W*0.56, n = Math.min(lines.length, 4), lh = Math.min(H*0.2, H*0.62/Math.max(1, n));
+    g.textAlign = L.mode === 'versus' ? 'center' : 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const x = L.mode === 'versus' ? W/2 : W*0.05;
+    let y = L.mode === 'versus' ? H*0.14 : H*0.5 - (n*lh + (S.sub ? lh*0.9 : 0))/2 + lh/2;
+    const shown2 = L.mode === 'versus' ? [lines.join(' ')] : lines.slice(0, 4);
+    shown2.forEach(l => { fitFont(g, l, 900, lh*0.92, maxW); g.lineWidth = lh*0.12; g.strokeStyle = '#000'; g.strokeText(l, x, y); g.fillStyle = '#fff'; g.fillText(l, x, y); y += lh; });
+    if(S.sub && L.mode !== 'versus'){ fitFont(g, S.sub, 900, lh*0.85, maxW); g.lineWidth = lh*0.12; g.strokeStyle = '#000'; g.strokeText(S.sub, x, y); g.fillStyle = S.unitc; g.fillText(S.sub, x, y); }
+  }
   drawBrand(g, W, H, 1);
   const blob = await new Promise(r => out.toBlob(r, 'image/png'));
   await saveBlob(blob, `${baseName()}-thumbnail.png`);
   setStatus('Thumbnail saved to your Downloads folder (1280×720).');
-  setTimeout(() => { setPreviewSize(); updateCards(cur, true); draw(cur); }, 1500);
+  setTimeout(() => { setPreviewSize(); updateScene(cur, true); draw(cur); }, 1500);
 };
 
 /* ---------- start ---------- */
@@ -1106,14 +1581,21 @@ async function boot(){
   initThree(); ready = true;
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 3000))]); await Promise.all(['900 40px Poppins','700 40px Poppins','600 40px Poppins','500 40px Roboto','700 40px Roboto','700 40px Mukta'].map(f => document.fonts.load(f, 'Aaनेपाल'))); } catch(e) {}
   let restored = false;
-  try { const v = await idbGet(); if(v && v.meta){ await restore(v); restored = true; } } catch(e) {}
+  try {
+    if(curId) restored = await openProject(curId);
+    if(!restored){
+      const old = await req((await store('p')).get('current'));
+      if(old && old.meta){ curId = newId(); try { localStorage.setItem('rpvm-cur', curId); } catch(e) {} await restore(old); await saveProject(); restored = true; }
+    }
+  } catch(e) {}
   if(!restored){
     try { const o = JSON.parse(localStorage.getItem('rpvm') || 'null'); if(o){ Object.assign(S, o); } } catch(e) {}
     items = parseList(S.list || SAMPLE); delete S.list;
     fillFields(); renderList(); setPreviewSize(); rebuild();
   }
-  $('loadnote').textContent = restored ? 'Your last project was restored. Use Project → Start new for a fresh one.' : 'Sample list from a most-viewed-songs ranking: replace it with your own and add pictures.';
-  cur = Math.min(S.intro + 0.8, total()); updateTimeline(); updateCards(cur, true); draw(cur);
+  renderProjects();
+  $('loadnote').textContent = restored ? 'Your last project was restored. Find others under 7. Projects.' : 'Sample list from a most-viewed-songs ranking: replace it with your own, or start from a template.';
+  cur = Math.min(S.intro + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
 }
 boot();
 document.addEventListener('keydown', e => { if(e.code === 'Space' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)){ e.preventDefault(); playing ? pause() : play(); } });

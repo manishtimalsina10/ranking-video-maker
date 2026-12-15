@@ -1,16 +1,19 @@
 # Ranking pillars video maker
 
-Make "most viewed / top 10" ranking videos with 3D pillars, a gliding camera and the winner last.
+Make ranking videos in your browser: 3D pillar countdowns, bar races over the years, and head-to-head comparisons.
 
 **Use it:** https://manishtimalsina10.github.io/ranking-video-maker/ (Chrome or Edge)
 
-- Paste a list (`Name - 403M`, optionally `- https://youtu.be/…` at the end)
+- Templates: most viewed songs, richest people, country comparison, cricket stats, channel bar race, X vs Y
+- Three video types: 3D pillars countdown, bar race (paste a table of yearly numbers), head-to-head (2–5 items)
+- Paste a list (`Name - 403M`, optional YouTube link and `[fact line]` at the end)
 - Pictures, video clips, or YouTube thumbnails fetched automatically
-- Themes, card styles, Nepali (Devanagari) text, rank badges, count-up numbers
-- Music, a sound per item, whoosh and boom effects
+- Themes including neon and a 3D night city, card styles, your own pillar texture, rainbow colours
+- Captions per item; your own recorded or uploaded voiceover; AI voice (OpenAI, your own key, kept only in your browser)
+- Music, a sound per item, whoosh and boom effects, music dips under voices
 - Channel name/logo, ending text and Subscribe button
-- Autosave in the browser, plus project files (.rvm) you can reopen anywhere
-- MP4 export: 16:9, 9:16 or 1:1, 720p to 4K, 30/60 fps, with file size choice
+- Recent projects list (saved in your browser), plus project files (.rvm) you can reopen anywhere
+- MP4 export: 16:9, 9:16 or 1:1, 720p to 4K, 30/60 fps; quick 360p draft; full video + 9:16 Short of the top N in one go
 - YouTube thumbnail (1280×720 PNG)
 
-Everything runs in your browser — nothing is uploaded.
+Everything runs in your browser. Nothing is uploaded, except the item texts sent to OpenAI when you generate an AI voice.
