@@ -212,11 +212,11 @@ button:disabled{opacity:.5;cursor:default}
     <div class="mode-only" data-modes="race">
       <h3>Bar race look</h3>
       <div class="row2">
-        <div><label for="raceStyle">Style</label><select id="raceStyle"><option value="clean">Clean infographic (light)</option><option value="classic">Classic (uses the background above)</option></select></div>
-        <div><label for="raceAccent">Accent colour (clean style)</label><input id="raceAccent" type="color"></div>
+        <div><label for="raceStyle">Style</label><select id="raceStyle"><option value="theme">Match my theme (same look as my other videos)</option><option value="clean">Light infographic</option></select></div>
+        <div><label for="raceAccent">Accent colour (light style only)</label><input id="raceAccent" type="color"></div>
       </div>
       <label class="chk"><input id="raceFlags" type="checkbox"> Country flags, added automatically when an item has no picture</label>
-      <label class="chk"><input id="racePanel" type="checkbox"> Side panel: #1 right now, total and key moments (clean style)</label>
+      <label class="chk"><input id="racePanel" type="checkbox"> Side panel: #1 right now, total and key moments</label>
       <label for="raceTotal">Name of the total in the panel (leave empty to hide it)</label><input id="raceTotal" type="text" placeholder="e.g. World total">
       <label for="raceEvents">Key moments: one per line, starting with its year (or column name)</label><textarea id="raceEvents" rows="3" spellcheck="false" placeholder="1973 Oil crisis&#10;2008 Financial crisis"></textarea>
       <label class="chk"><input id="raceAuto" type="checkbox"> Also add “X passes Y” and “X takes #1” moments automatically</label>
@@ -433,7 +433,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   captions:false, capText:'#{rank}  {name}  ·  {value} {unit}', capPos:'bottom',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5,
-  raceStyle:'clean', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null,
+  raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null,
   channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
@@ -1256,7 +1256,40 @@ function drawPic(g, el, x, y, w, h, line){
 
 /* ---------- race data: ranks, leaders, moments, climbers ---------- */
 const RACE_PAL = ['#4a74b9','#e8679a','#efb43f','#43aedb','#8b6cc9','#59bd6d','#c73a6b','#e5553f','#2f9a76','#f08a3a','#5b8bd6','#d4a017','#9c4fb0','#3fa7a0','#e0735a','#6f9a3a','#b85c8a','#4f6fa8','#d97b2b','#7a7fd1'];
-const raceColor = i => S.raceStyle === 'clean' ? (RACE_PAL[i] || `hsl(${Math.round((i*137.508 + 10) % 360)}, 60%, 58%)`) : itemColor(L.arr[i], i, L.n);
+const raceColor = i => S.raceStyle === 'clean' ? (RACE_PAL[i] || `hsl(${Math.round((i*137.508 + 10) % 360)}, 60%, 58%)`) : S.colorMode === 'rainbow' ? `hsl(${Math.round(i/Math.max(1, L.n)*300)}, 72%, 56%)` : S.color;
+let tilePat = null, tilePatSrc = null;
+function themeBar(g, x, y, w, h, col){
+  const r = Math.min(w, h)*0.14;
+  if(S.pillar === 'neon'){
+    g.fillStyle = 'rgba(10,0,20,.6)'; rrect(g, x, y, w, h, r); g.fill();
+    g.save(); g.shadowColor = col; g.shadowBlur = Math.min(w, h)*0.5; g.strokeStyle = col; g.lineWidth = Math.max(2, Math.min(w, h)*0.08); rrect(g, x, y, w, h, r); g.stroke(); g.restore(); return;
+  }
+  g.fillStyle = col; rrect(g, x, y, w, h, r); g.fill();
+  const src = S.pillar === 'texture' && pillarTex ? pillarTex.el : tileImg;
+  if(src){
+    if(tilePatSrc !== src){ tilePat = g.createPattern(src, 'repeat'); tilePatSrc = src; }
+    const k = Math.min(w, h)/(src === tileImg ? 40 : (src.naturalHeight || src.videoHeight || 256)*0.6);
+    g.save(); rrect(g, x, y, w, h, r); g.clip(); g.globalCompositeOperation = src === tileImg ? 'multiply' : 'overlay';
+    g.translate(x, y); g.scale(k, k); g.fillStyle = tilePat; g.fillRect(0, 0, w/k, h/k); g.restore();
+  }
+  const vert = h > w, gr = vert ? g.createLinearGradient(x, 0, x + w, 0) : g.createLinearGradient(0, y, 0, y + h);
+  gr.addColorStop(0, 'rgba(255,255,255,.26)'); gr.addColorStop(0.45, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.3)');
+  g.fillStyle = gr; rrect(g, x, y, w, h, r); g.fill();
+}
+function themeValue(g, text, x, y, fs, align){
+  g.font = `900 ${fs}px ${FAM}`; g.textAlign = align; g.lineJoin = 'round'; g.lineWidth = fs*0.14;
+  g.strokeStyle = S.card === 'dark' ? '#000' : '#3b3436'; g.strokeText(text, x, y);
+  g.fillStyle = S.card === 'dark' ? S.unitc : '#eef0f2'; g.fillText(text, x, y);
+}
+function themeName(g, name, xR, y, maxW, fs){
+  g.font = `700 ${fs}px ${FAM}`; let w = g.measureText(name).width; if(w > maxW - fs){ fs *= (maxW - fs)/w; g.font = `700 ${fs}px ${FAM}`; w = g.measureText(name).width; }
+  const bh = fs*1.55, bw = w + fs*1.1;
+  if(S.card === 'classic'){ g.fillStyle = S.labelc; g.fillRect(xR - bw, y - bh/2, bw, bh); }
+  else if(S.card === 'dark'){ g.fillStyle = 'rgba(8,8,12,.62)'; rrect(g, xR - bw, y - bh/2, bw, bh, bh*0.25); g.fill(); }
+  g.fillStyle = '#fff'; g.textAlign = 'right';
+  if(S.card === 'minimal'){ g.save(); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = fs*0.4; g.fillText(name, xR - fs*0.55, y + 1); g.restore(); }
+  else g.fillText(name, xR - fs*0.55, y + 1);
+}
 const yearsLike = () => raceLabels.length > 1 && raceLabels.every(l => /^\d{4}$/.test(String(l).trim()));
 const stepWord = () => yearsLike() ? 'years' : 'rounds';
 function raceStats(arr){
@@ -1312,7 +1345,7 @@ function totalAt(tp){
 function racePal(){
   return S.raceStyle === 'clean'
     ? {ink:'#23211d', sub:'#857e72', faint:'rgba(35,33,29,.08)', card:'#fffdf8', line:'rgba(35,33,29,.07)', accent:S.raceAccent, bg:'#f5efe3', flagLine:'rgba(0,0,0,.12)'}
-    : {ink:'#ffffff', sub:'rgba(255,255,255,.72)', faint:'rgba(255,255,255,.13)', card:'rgba(0,0,0,.42)', line:'rgba(255,255,255,.14)', accent:S.unitc, bg:null, flagLine:'rgba(255,255,255,.5)'};
+    : {ink:'#ffffff', sub:'rgba(255,255,255,.78)', faint:'rgba(255,255,255,.16)', card:'rgba(8,8,12,.6)', line:'rgba(255,255,255,.18)', accent:S.unitc, bg:null, flagLine:'#f3eef0', theme:true};
 }
 function niceStep(x){ const p = Math.pow(10, Math.floor(Math.log10(x))), f = x/p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10)*p; }
 function racePos(t, N){ const pos = new Array(L.n).fill(0), J = 9; for(let j = 0; j < J; j++){ const r = ranksAt(t - j*0.04); r.forEach((v, i) => pos[i] += Math.min(v, N)/J); } return pos; }
@@ -1332,7 +1365,7 @@ function card(g, P, x, y, w, h, u){
   g.fillStyle = P.card; rrect(g, x, y, w, h, u*0.016); g.fill(); g.restore();
   g.lineWidth = Math.max(1, u*0.0015); g.strokeStyle = P.line; rrect(g, x, y, w, h, u*0.016); g.stroke();
 }
-function label(g, P, text, x, y, fs){ g.textAlign = 'left'; g.fillStyle = P.sub; g.font = `700 ${fs}px ${FAM}`; if('letterSpacing' in g) g.letterSpacing = (fs*0.08) + 'px'; g.fillText(text.toUpperCase(), x, y); if('letterSpacing' in g) g.letterSpacing = '0px'; }
+function label(g, P, text, x, y, fs){ g.textAlign = 'left'; g.fillStyle = P.theme ? P.accent : P.sub; g.font = `700 ${fs}px ${FAM}`; if('letterSpacing' in g) g.letterSpacing = (fs*0.08) + 'px'; g.fillText(text.toUpperCase(), x, y); if('letterSpacing' in g) g.letterSpacing = '0px'; }
 
 /* ---------- clean bar race ---------- */
 function drawRaceClean(g, W, H, t, A){
@@ -1342,11 +1375,16 @@ function drawRaceClean(g, W, H, t, A){
   const top = H*(port ? 0.2 : 0.215), bot = H*(port ? (panel ? 0.68 : 0.9) : 0.885), slot = (bot - top)/N, bh = slot*0.68;
   const jr = clamp(Math.round(tp), 0, m - 1);
   g.save(); g.globalAlpha = A; g.textBaseline = 'middle';
-  g.textAlign = 'left'; g.fillStyle = P.ink; fitFont(g, S.title, 800, H*(port ? 0.032 : 0.05), port ? W*0.6 : W*0.62); g.fillText(S.title, cL, H*(port ? 0.055 : 0.075));
-  if(S.sub){ g.fillStyle = P.sub; fitFont(g, S.sub, 500, H*(port ? 0.016 : 0.026), port ? W*0.6 : W*0.62); g.fillText(S.sub, cL, H*(port ? 0.09 : 0.12)); }
+  g.textAlign = 'left'; g.fillStyle = P.ink;
+  if(P.theme){ g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = u*0.012; }
+  fitFont(g, S.title, 800, H*(port ? 0.032 : 0.05), port ? W*0.6 : W*0.62, P.theme ? FAM_T : FAM); g.fillText(S.title, cL, H*(port ? 0.055 : 0.075));
+  if(P.theme) g.restore();
+  if(S.sub){ g.fillStyle = P.theme ? P.accent : P.sub; fitFont(g, S.sub, 500, H*(port ? 0.016 : 0.026), port ? W*0.6 : W*0.62); g.fillText(S.sub, cL, H*(port ? 0.09 : 0.12)); }
   const year = String(raceLabels[jr] ?? '');
   const bTR = (logo || S.brandName) && S.brandPos === 'tr';
-  g.textAlign = 'right'; g.fillStyle = P.ink; fitFont(g, year, 900, H*(port ? 0.06 : bTR ? 0.1 : 0.15), port ? W*0.36 : W*0.26); g.fillText(year, W*0.965, H*(port ? (bTR ? 0.13 : 0.075) : bTR ? 0.165 : 0.13));
+  const ys = H*(port ? 0.06 : bTR ? 0.1 : 0.15), yy = H*(port ? (bTR ? 0.13 : 0.075) : bTR ? 0.165 : 0.13);
+  if(P.theme){ fitFont(g, year, 900, ys, port ? W*0.36 : W*0.26); themeValue(g, year, W*0.965, yy, parseFloat(g.font.match(/(\d+(?:\.\d+)?)px/)[1]), 'right'); }
+  else { g.textAlign = 'right'; g.fillStyle = P.ink; fitFont(g, year, 900, ys, port ? W*0.36 : W*0.26); g.fillText(year, W*0.965, yy); }
   const nameR = cL + W*(port ? 0.25 : 0.125), x0 = nameR + W*0.012;
   const ph = bh*0.8, pw = ph*1.45, valW = W*(port ? 0.17 : 0.075);
   const maxLen = Math.max(W*0.1, cR - x0 - pw - bh*0.5 - valW);
@@ -1364,12 +1402,18 @@ function drawRaceClean(g, W, H, t, A){
     if(pos[i] > N - 0.02) continue;
     const it = L.arr[i], y = top + pos[i]*slot + (slot - bh)/2, a = clamp(N - pos[i], 0, 1), len = Math.max(bh*0.6, vals[i]*k);
     g.globalAlpha = A*a;
-    g.fillStyle = raceColor(i); rrect(g, x0, y, len, bh, bh/2); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.18)'; rrect(g, x0 + bh*0.2, y + bh*0.12, Math.max(0, len - bh*0.4), bh*0.22, bh*0.11); g.fill();
-    g.textAlign = 'right'; g.fillStyle = P.ink; fitFont(g, it.name, 700, bh*0.52, nameR - cL - bh*1.3); g.fillText(it.name, nameR, y + bh/2);
+    if(P.theme){
+      themeBar(g, x0, y, len, bh, raceColor(i));
+      themeName(g, it.name, nameR, y + bh/2, nameR - cL - bh*0.9, bh*0.46);
+    } else {
+      g.fillStyle = raceColor(i); rrect(g, x0, y, len, bh, bh/2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.18)'; rrect(g, x0 + bh*0.2, y + bh*0.12, Math.max(0, len - bh*0.4), bh*0.22, bh*0.11); g.fill();
+      g.textAlign = 'right'; g.fillStyle = P.ink; fitFont(g, it.name, 700, bh*0.52, nameR - cL - bh*1.3); g.fillText(it.name, nameR, y + bh/2);
+    }
     let x = x0 + len + bh*0.25; const pic = racePic(it);
     if(pic){ drawPic(g, pic, x, y + bh/2 - ph/2, pw, ph, P.flagLine); x += pw + bh*0.22; }
-    g.textAlign = 'left'; g.fillStyle = P.ink; g.font = `700 ${bh*0.5}px ${FAM}`; g.fillText(fmtV(vals[i]), x, y + bh/2 + 1);
+    if(P.theme) themeValue(g, fmtV(vals[i]), x, y + bh/2 + 1, bh*0.56, 'left');
+    else { g.textAlign = 'left'; g.fillStyle = P.ink; g.font = `700 ${bh*0.5}px ${FAM}`; g.fillText(fmtV(vals[i]), x, y + bh/2 + 1); }
   }
   g.globalAlpha = A;
   // timeline and data credit
@@ -1484,7 +1528,7 @@ function drawThenNow(g, W, H, s, A){
     const kr = right.indexOf(i), p = clamp((s - 1.1 - k*0.13)/1.1, 0, 1); if(p <= 0) return;
     const xa = LR, ya = yOf(k);
     g.globalAlpha = A;
-    if(kr >= 0){ const xb = RL, yb = yOf(kr); g.strokeStyle = raceColor(i); g.lineWidth = Math.max(2, u*0.005); g.beginPath(); g.moveTo(xa, ya); g.lineTo(xa + (xb - xa)*p, ya + (yb - ya)*p); g.stroke(); }
+    if(kr >= 0){ const xb = RL, yb = yOf(kr); g.strokeStyle = P.theme && S.colorMode !== 'rainbow' ? (kr < k ? P.accent : kr > k ? S.color : '#ffffff') : raceColor(i); g.lineWidth = Math.max(2, u*0.005); g.beginPath(); g.moveTo(xa, ya); g.lineTo(xa + (xb - xa)*p, ya + (yb - ya)*p); g.stroke(); }
     else { g.strokeStyle = P.sub; g.lineWidth = Math.max(1, u*0.002); g.setLineDash([u*0.008, u*0.008]); g.beginPath(); g.moveTo(xa, ya); g.lineTo(xa + (W/2 - xa)*p, ya + (H*0.915 - ya)*p); g.stroke(); g.setLineDash([]); }
   });
   const out = left.filter(i => !right.includes(i)).length;
@@ -1501,7 +1545,7 @@ function drawClimbers(g, W, H, s, A){
     const p = clamp((s - 0.3 - k*0.35)/0.5, 0, 1); if(p <= 0) return;
     const it = L.arr[c.i], y = y0 + k*(rh + gap), dx = (1 - sstep(p))*W*0.04;
     g.globalAlpha = A*p; card(g, P, x0 + dx, y, x1 - x0, rh, u);
-    g.fillStyle = raceColor(c.i); rrect(g, x0 + dx, y, u*0.008, rh, u*0.004); g.fill();
+    g.fillStyle = P.theme ? P.accent : raceColor(c.i); rrect(g, x0 + dx, y, u*0.008, rh, u*0.004); g.fill();
     let x = x0 + dx + rh*0.35; const pic = racePic(it), cy = y + rh/2;
     if(pic){ drawPic(g, pic, x, cy - fs*0.55, fs*1.6, fs*1.1, P.flagLine); x += fs*2; }
     g.fillStyle = P.ink; g.textAlign = 'left'; fitFont(g, it.name, 800, fs*1.05, (x1 - x0)*0.32); g.fillText(it.name, x, cy);
@@ -1509,7 +1553,7 @@ function drawClimbers(g, W, H, s, A){
     g.font = `800 ${fs*0.95}px ${FAM}`; g.fillStyle = P.sub; g.textAlign = 'right'; g.fillText(`#${c.a}  →  #${c.b}`, mid - fs*0.8, cy);
     g.font = `800 ${fs*0.8}px ${FAM}`; const pwid = g.measureText(pill).width + fs*1.2;
     g.fillStyle = '#2f9e5b'; rrect(g, mid, cy - fs*0.65, pwid, fs*1.3, fs*0.65); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(pill, mid + pwid/2, cy + 1);
-    if(c.x > 0){ g.fillStyle = raceColor(c.i); g.textAlign = 'right'; g.font = `800 ${fs*0.95}px ${FAM}`; g.fillText('×' + short(c.x), x1 + dx - rh*0.35, cy); }
+    if(c.x > 0){ g.fillStyle = P.theme ? P.accent : raceColor(c.i); g.textAlign = 'right'; g.font = `800 ${fs*0.95}px ${FAM}`; g.fillText('×' + short(c.x), x1 + dx - rh*0.35, cy); }
   });
   if(L.st.mostN > 1 && m > 2){
     const a = clamp((s - 0.6 - list.length*0.35)/0.5, 0, 1), it = L.arr[L.st.most];
@@ -1525,25 +1569,27 @@ function drawPodium(g, W, H, s, A){
   const top3 = L.arr.map((_, i) => i).filter(i => L.arr[i].series[m-1] > 0).sort((a, b) => L.arr[b].series[m-1] - L.arr[a].series[m-1]).slice(0, 3);
   g.save(); g.globalAlpha = A;
   sceneTitle(g, P, W, H, [['Final ranking · ', 0], [String(raceLabels[m-1]), 1]]);
-  const base = H*(port ? 0.68 : 0.72), bw = W*(port ? 0.26 : 0.13), hs = [H*0.34, H*0.26, H*0.2], xs = port ? [0.5, 0.2, 0.8] : [0.5, 0.35, 0.65];
+  const base = H*(P.theme ? (port ? 0.6 : 0.62) : port ? 0.68 : 0.72), bw = W*(port ? 0.26 : 0.13), hs = [H*0.34, H*0.26, H*0.2], xs = port ? [0.5, 0.2, 0.8] : [0.5, 0.35, 0.65];
   [1, 0, 2].forEach(k => {
     const i = top3[k]; if(i == null) return;
     const it = L.arr[i], p = sstep(clamp((s - 0.2 - [0.5, 0.25, 0][k])/0.7, 0, 1)), h = hs[k]*p, cx = W*xs[k];
     if(p <= 0) return;
-    g.fillStyle = raceColor(i); rrect(g, cx - bw/2, base - h, bw, h, u*0.012); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(cx - bw/2 + u*0.006, base - h + u*0.014, bw - u*0.012, Math.min(h*0.12, u*0.02));
+    if(P.theme) themeBar(g, cx - bw/2, base - h, bw, h, raceColor(i));
+    else { g.fillStyle = raceColor(i); rrect(g, cx - bw/2, base - h, bw, h, u*0.012); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(cx - bw/2 + u*0.006, base - h + u*0.014, bw - u*0.012, Math.min(h*0.12, u*0.02)); }
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${Math.min(bw*0.4, u*0.08)}px ${FAM}`; g.globalAlpha = A*p; g.fillText(String(k + 1), cx, base - h + Math.min(hs[2]*0.35, u*0.07));
     const pic = racePic(it), fw = Math.min(bw*0.45, u*0.09), fh = fw/1.45;
     if(pic) drawPic(g, pic, cx - fw/2, base - h - fh - u*0.02, fw, fh, P.flagLine);
-    g.fillStyle = P.ink; fitFont(g, it.name, 800, u*0.032, bw*1.15); g.fillText(it.name, cx, base + H*0.04);
-    g.fillStyle = P.sub; g.font = `600 ${u*0.022}px ${FAM}`; g.fillText(fmtV(it.series[m-1]), cx, base + H*0.08);
+    if(P.theme){ g.font = `700 ${u*0.03}px ${FAM}`; const nw = Math.min(g.measureText(it.name).width, bw*1.15) + u*0.035;
+      themeName(g, it.name, cx + nw/2, base + H*0.04, nw + u*0.03, u*0.03); themeValue(g, fmtV(it.series[m-1]), cx, base + H*0.1, u*0.042, 'center'); }
+    else { g.fillStyle = P.ink; fitFont(g, it.name, 800, u*0.032, bw*1.15); g.fillText(it.name, cx, base + H*0.04);
+      g.fillStyle = P.sub; g.font = `600 ${u*0.022}px ${FAM}`; g.fillText(fmtV(it.series[m-1]), cx, base + H*0.08); }
     g.globalAlpha = A;
   });
   g.restore();
 }
 function drawRaceAll(g, W, H, t, backdrop){
-  const clean = S.raceStyle === 'clean';
-  const segs = [{at: -1e9, f: A => clean ? drawRaceClean(g, W, H, t, A) : drawRace(g, W, H, t, A)}];
+  const segs = [{at: -1e9, f: A => drawRaceClean(g, W, H, t, A)}];
   let s = mainStart() + raceYearsDur() + RACE_HOLD; const sl = sceneLen();
   for(const k of raceScenes()){ const at = s; segs.push({at, f: A => k === 'then' ? drawThenNow(g, W, H, t - at, A) : drawClimbers(g, W, H, t - at, A)}); s += sl; }
   if(S.racePodium && raceLabels.length > 1){ const at = endStart(); segs.push({at, f: A => drawPodium(g, W, H, t - at, A)}); }
@@ -1719,7 +1765,7 @@ function draw(t, o = {}){
   if(showIn > 0){
     const p = makePlate(W, H), prog = clamp((t - S.intro)/Math.max(1, T - S.intro), 0, 1);
     const back = () => { if(cleanRace){ g.fillStyle = '#f5efe3'; g.fillRect(0,0,W,H); return; }
-      g.drawImage(p, -prog*(p.width - W), 0); if(L.mode === 'race'){ g.fillStyle = `rgba(0,0,0,${0.3 + S.dim/200})`; g.fillRect(0,0,W,H); } };
+      g.drawImage(p, -prog*(p.width - W), 0); if(L.mode === 'race'){ g.fillStyle = `rgba(0,0,0,${0.3 + S.dim/200})`; g.fillRect(0,0,W,H); g.drawImage(vignette(W, H), 0, 0); } };
     back();
     if(L.mode === 'race'){
       drawRaceAll(g, W, H, t, back);
