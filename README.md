@@ -15,6 +15,8 @@ Make ranking videos in your browser: 3D pillar countdowns, bar races over the ye
 - Channel name/logo, ending text and Subscribe button
 - Bar race in a clean infographic style: country flags, rank numbers, value scale, timeline, data credit, side panel (#1 right now, total and share, key moments with automatic "X passes Y")
 - Scenes after a bar race: then vs now, biggest climbers, final podium; YouTube chapters by decade
+- Get any table from Wikipedia (cricket records, most-subscribed channels, box office…): pick the table and columns, pictures from each item's page; year columns become a bar race
+- Rank YouTube channels (subscribers, views, videos) or the most viewed videos of a channel or a search, with today's numbers and pictures
 - Get real data from the World Bank (GDP, population, GDP per person, military spending, exports, life expectancy) in one click
 - Several channels: each has its own name, logo, intro/outro clips and linked YouTube channel; projects belong to a channel
 - Channel intro and outro clips: upload once per channel, added to every export (optional for Shorts)

@@ -135,6 +135,22 @@ button:disabled{opacity:.5;cursor:default}
       <input id="importFile" type="file" accept=".csv,.tsv,.txt,.xlsx" hidden>
     </div>
     <p class="note" id="listMsg"></p>
+    <h3>Get a table from Wikipedia</h3>
+    <p class="note">Cricket records, most-subscribed channels, box office, billionaires, football… Paste a Wikipedia page link (any language), or type what you're looking for. Tables with a column per year become a bar race. From Wikipedia (CC BY-SA 4.0).</p>
+    <div class="row2" style="grid-template-columns:minmax(0,1fr) auto"><input id="wkUrl" type="text" placeholder="e.g. List of Test cricket records, or a wikipedia.org link" aria-label="Wikipedia link or search"><button id="wkFind">Find tables</button></div>
+    <div id="wkPageRow" hidden><label for="wkPage">Page</label><select id="wkPage"></select></div>
+    <div id="wkPick" hidden>
+      <label for="wkTable">Table</label><select id="wkTable"></select>
+      <div class="row3">
+        <div><label for="wkName">Name column</label><select id="wkName"></select></div>
+        <div><label for="wkNum">Number column</label><select id="wkNum"></select></div>
+        <div><label for="wkTop">Keep top</label><input id="wkTop" type="number" min="2" max="60" value="10"></div>
+      </div>
+      <label for="wkScale">Numbers in the table are in</label><select id="wkScale"><option value="0">Worked out from the column name</option><option value="1">Units, as written</option><option value="1000">Thousands</option><option value="1000000">Millions</option><option value="1000000000">Billions</option></select>
+      <label class="chk"><input id="wkPics" type="checkbox" checked> Also get each item's picture from its Wikipedia page</label>
+      <div class="btns"><button id="wkUse">Use this table</button></div>
+    </div>
+    <p class="note" id="wkMsg"></p>
     <div class="mode-only" data-modes="race">
       <h3>Get real data from the World Bank</h3>
       <p class="note">Fills the table above with a number for every year and country, keeping the countries that were ever near the top. Free, no key needed. From World Bank Open Data (CC BY 4.0); check the numbers before publishing.</p>
@@ -157,6 +173,17 @@ button:disabled{opacity:.5;cursor:default}
     <label class="chk"><input id="ytShort" type="checkbox"> Shorten video titles (drop “Official Video”, “| Movie name” and so on)</label>
     <div class="btns"><button id="ytFill">Get from YouTube</button></div>
     <p class="note" id="ytFillMsg"></p>
+    <h3>Rank YouTube channels or videos</h3>
+    <p class="note">Gets today's numbers using the API key above (or your sign-in under 9.) and fills the list, with pictures.</p>
+    <label for="ysKind">What to rank</label>
+    <select id="ysKind"><option value="chSubs">Channels by subscribers</option><option value="chViews">Channels by total views</option><option value="chVids">Channels by number of videos</option><option value="top">Most viewed videos of one channel</option><option value="search">Most viewed videos for a search</option></select>
+    <label for="ysIn" id="ysInLabel">Channels: one per line (link, @handle or name)</label><textarea id="ysIn" rows="3" spellcheck="false"></textarea>
+    <div class="row2">
+      <div><label for="ysTop">Keep top</label><input id="ysTop" type="number" min="2" max="50" value="10"></div>
+      <div id="ysSinceRow" hidden><label for="ysSince">Only videos from (optional)</label><input id="ysSince" type="date"></div>
+    </div>
+    <div class="btns"><button id="ysGo">Get YouTube stats</button></div>
+    <p class="note" id="ysMsg"></p>
     </div>
     <p class="note"><b>Pictures:</b> click an item's square in the list below to choose a file or paste a link or copied picture, or drag a picture (even from another browser tab) onto its row. Pictures that a site won't hand over directly are fetched through free services (images.weserv.nl, r.jina.ai, microlink.io). Dropping several pictures at once on the list matches them by file name (e.g. <i>Bairan.jpg</i> → Bairan). Press ⋯ on a row for its YouTube link, fact line and sound. Drag ⋮⋮ to reorder.</p>
     <div id="warn"></div>
@@ -434,7 +461,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5,
   raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null,
-  channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
+  credit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
@@ -2673,7 +2700,7 @@ function ytGenerate(){
   const seen = new Set(), tags = []; let len = 0;
   for(const t0 of raw){ const t = String(t0 || '').toLowerCase().replace(/[<>,"]/g, '').replace(/\s+/g, ' ').trim(); if(!t || seen.has(t) || t.length > 60) continue; if(len + t.length + 2 > 480) break; seen.add(t); tags.push(t); len += t.length + 2; }
   const hash = [tc(S.title).replace(/[^\p{L}\p{N}]+/gu, ''), S.sub.replace(/[^\p{L}\p{N}]+/gu, ''), L.mode === 'race' ? 'BarChartRace' : 'Ranking'].filter(Boolean).map(h => '#' + h);
-  const desc = [lead, '', 'Timestamps', ...chapterList().map(([t, l], i) => `${fmtT(i ? t + clipOffset() : 0)} ${l}`), '', S.endText,
+  const desc = [lead, '', S.credit ? S.credit.replace(/^Data:/, 'Source:') : '', S.credit ? '' : null, 'Timestamps', ...chapterList().map(([t, l], i) => `${fmtT(i ? t + clipOffset() : 0)} ${l}`), '', S.endText,
     S.brandName ? `Subscribe to ${S.brandName} for more rankings.` : 'Subscribe for more rankings.', '', hash.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n').trim();
   S.ytTitle = title; S.ytDesc = desc.slice(0, 4900); S.ytTags = tags.join(', ');
   fillFields(); autosave(); recordHist();
@@ -2833,6 +2860,281 @@ document.addEventListener('keydown', e => {
 
 
 /* ---------- start ---------- */
+/* ---------- shared: put fetched rows into the list ---------- */
+async function mapLimit(list, n, fn){ let i = 0; await Promise.all(Array.from({length: Math.min(n, list.length)}, async () => { while(i < list.length){ const k = i++; try { await fn(list[k], k); } catch(e) {} } })); }
+function useRows(newItems, o = {}){
+  if(o.labels){ raceLabels = o.labels; }
+  items = newItems;
+  if(o.title != null) S.title = o.title;
+  if(o.sub != null) S.sub = o.sub;
+  if(o.unit != null) S.unit = o.unit;
+  if(o.prefix != null) S.prefix = o.prefix;
+  if(o.credit != null){ S.credit = o.credit; if(S.mode === 'race') S.raceSource = o.credit; }
+  const vals = items.flatMap(i => i.series || [i.value]);
+  S.numfmt = vals.every(v => Number.isInteger(v) && v < 100000) ? 'full' : 'short';
+  if(S.mode === 'race') S.raceTotalVals = null;
+  $('bulk').value = listText(); fillFields(); changed(true);
+}
+const rawOf = v => Number.isInteger(v) ? String(v) : String(+v.toFixed(2));
+
+/* ---------- Wikipedia tables ---------- */
+let wk = {lang:'en', title:'', tables:[]};
+const wkMsg = t => { $('wkMsg').textContent = t; };
+function wkClean(cell){
+  const c = cell.cloneNode(true);
+  c.querySelectorAll('sup, .sortkey, style, script, [style*="display:none"], [style*="display: none"], .reference, .mw-ref').forEach(e => e.remove());
+  return c.textContent.replace(/\s+/g, ' ').replace(/[*†‡§#^]+\s*$/, '').trim();
+}
+function wkLink(cell){
+  for(const a of cell.querySelectorAll('a[href]')){
+    const h = a.getAttribute('href'); if(!/^\.\/|^\/wiki\//.test(h)) continue;
+    const t = decodeURIComponent(h.replace(/^\.\/|^\/wiki\//, '').split('#')[0]);
+    if(/^(File|Image|Special|Help|Category|Template|Wikipedia):/i.test(t)) continue;
+    return t;
+  }
+  return '';
+}
+function wkGrid(table){
+  const rows = [...table.querySelectorAll('tr')].filter(tr => tr.closest('table') === table), grid = [];
+  rows.forEach((tr, r) => {
+    grid[r] = grid[r] || []; let c = 0;
+    for(const cell of tr.children){
+      if(!/^T[HD]$/.test(cell.tagName)) continue;
+      while(grid[r][c]) c++;
+      const rs = Math.min(parseInt(cell.getAttribute('rowspan')) || 1, 300), cs = Math.min(parseInt(cell.getAttribute('colspan')) || 1, 30);
+      const bb = cell.querySelector('b, strong'), txt = wkClean(cell);
+      const v = {text: txt, th: cell.tagName === 'TH', link: wkLink(cell), img: !!cell.querySelector('img'), bold: !!bb && txt && bb.textContent.replace(/\s+/g, ' ').trim() === txt};
+      for(let i = 0; i < rs; i++) for(let j = 0; j < cs; j++){ grid[r+i] = grid[r+i] || []; grid[r+i][c+j] = v; }
+      c += cs;
+    }
+  });
+  let hr = 0; while(hr < grid.length && grid[hr] && grid[hr].every(x => !x || x.th)) hr++;
+  if(!hr && grid[0] && grid[0].every(x => !x || x.th || x.bold) && grid[0].filter(x => x && isFinite(wkNum(x.text))).length <= grid[0].length/3) hr = 1;
+  const width = Math.max(0, ...grid.map(r => r ? r.length : 0));
+  const heads = Array.from({length: width}, (_, c) => [...new Set(grid.slice(0, hr).map(r => r && r[c] ? r[c].text : '').filter(Boolean))].join(' – ') || `Column ${c + 1}`);
+  const data = grid.slice(hr).filter(r => r && r.some(x => x && !x.th) && r.length >= width*0.6);
+  return {heads, data, width};
+}
+function wkMult(head){
+  const h = head.toLowerCase();
+  return /trillion/.test(h) ? 1e12 : /billion|\bbn\b/.test(h) ? 1e9 : /million|\bmn\b|\(m\)/.test(h) ? 1e6 : /thousand|\(k\)|\('000\)/.test(h) ? 1e3 : /crore/.test(h) ? 1e7 : /lakh/.test(h) ? 1e5 : 1;
+}
+function wkNum(s, mult = 1){
+  s = String(s || '').replace(/\[[^\]]*\]/g, '').replace(/[−]/g, '-');
+  const m = s.match(/-?\d[\d,  ]*(?:\.\d+)?/); if(!m) return NaN;
+  const v = parseFloat(m[0].replace(/[,  ]/g, '')); if(!isFinite(v)) return NaN;
+  const after = s.slice(m.index + m[0].length).toLowerCase();
+  const w = after.match(/^\s*(trillion|billion|million|thousand|crore|lakh|bn|mn|tn)\b/);
+  const f = w ? {trillion:1e12, tn:1e12, billion:1e9, bn:1e9, million:1e6, mn:1e6, thousand:1e3, crore:1e7, lakh:1e5}[w[1]] : mult;
+  return v*f;
+}
+const isYearHead = h => /^(19|20)\d{2}$/.test(String(h).trim());
+function wkGuess(T){
+  const n = T.data.length, colVals = c => T.data.map(r => r[c] ? r[c].text : '');
+  const numeric = c => { const v = colVals(c).map(x => wkNum(x)); return v.filter(isFinite).length/Math.max(1, n); };
+  let name = -1, best = -1;
+  for(let c = 0; c < T.width; c++){
+    if(isYearHead(T.heads[c])) continue;
+    const vs = colVals(c), links = T.data.filter(r => r[c] && r[c].link).length/Math.max(1, n), alpha = vs.filter(x => /\p{L}{2}/u.test(x)).length/Math.max(1, n);
+    const uniq = new Set(vs).size/Math.max(1, n), sc = alpha*2 + links + uniq - (/^(rank|no\.?|#|pos)/i.test(T.heads[c]) ? 3 : 0) + (/name|player|channel|country|title|film|song|team|artist|person|batsman|batter|bowler|company/i.test(T.heads[c]) ? 1.5 : 0);
+    if(sc > best){ best = sc; name = c; }
+  }
+  let num = -1; best = -1;
+  for(let c = 0; c < T.width; c++){
+    if(c === name || isYearHead(T.heads[c])) continue;
+    const f = numeric(c); if(f < 0.6) continue;
+    const v = colVals(c).map(x => wkNum(x)).filter(isFinite);
+    const rankLike = v.every((x, i) => x === i + 1) || /^(rank|no\.?|#|pos|span|year|born)/i.test(T.heads[c]);
+    const yearLike = v.every(x => Number.isInteger(x) && x >= 1800 && x <= 2100);
+    if(colVals(c).filter(x => /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\d{4}[–-]\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4}/i.test(x)).length > n*0.5) continue;
+    const sc = f + (rankLike ? -3 : 0) + (yearLike ? -2 : 0) + (/runs|wickets|subscribers|views|total|population|gross|value|worth|goals|points|followers|revenue|sales|height|score/i.test(T.heads[c]) ? 1 : 0);
+    if(sc > best){ best = sc; num = c; }
+  }
+  if(num < 0){ const yc = T.heads.map((h, c) => isYearHead(h) ? c : -1).filter(c => c >= 0); if(yc.length) num = yc[yc.length - 1]; }
+  return {name, num};
+}
+async function wkFetch(input){
+  input = input.trim(); let lang = 'en', title = '';
+  const m = input.match(/^(?:https?:\/\/)?([a-z-]+)(?:\.m)?\.wikipedia\.org\/wiki\/([^?#]+)/i);
+  if(m){ lang = m[1].toLowerCase(); title = decodeURIComponent(m[2]); }
+  else {
+    const r = await (await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(input)}&srlimit=6&format=json&origin=*`)).json();
+    const hits = (r.query && r.query.search) || []; if(!hits.length) throw new Error('no Wikipedia page found for that');
+    $('wkPage').innerHTML = hits.map(h => `<option value="${esc(h.title)}">${esc(h.title)}</option>`).join(''); $('wkPageRow').hidden = hits.length < 2;
+    title = hits[0].title;
+  }
+  return wkLoad(lang, title);
+}
+async function wkLoad(lang, title){
+  wkMsg('Reading the page…');
+  const r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/html/${encodeURIComponent(title.replace(/ /g, '_'))}`);
+  if(!r.ok) throw new Error(r.status === 404 ? 'that Wikipedia page does not exist' : 'Wikipedia answered ' + r.status);
+  const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+  const tables = [...doc.querySelectorAll('table')].filter(t => !t.closest('table.wikitable, .infobox, .navbox, .sidebar, .metadata') || t.matches('table.wikitable'))
+    .filter(t => t.matches('.wikitable, .sortable') && !t.parentElement.closest('table'))
+    .map(t => {
+      const T = wkGrid(t); let sec = t.closest('section'), h = sec && sec.querySelector('h2, h3, h4');
+      T.caption = (t.querySelector('caption') ? wkClean(t.querySelector('caption')) : '') || (h ? h.textContent.trim() : '');
+      return T;
+    }).filter(T => T.data.length >= 2 && T.width >= 2);
+  wk = {lang, title: (doc.querySelector('title') || {}).textContent || title.replace(/_/g, ' '), tables};
+  if(!tables.length) throw new Error('that page has no data tables');
+  $('wkTable').innerHTML = tables.map((T, i) => `<option value="${i}">${esc((T.caption || 'Table ' + (i + 1)).slice(0, 70))} — ${T.data.length} rows (${esc(T.heads.slice(0, 4).join(', ').slice(0, 60))})</option>`).join('');
+  $('wkPick').hidden = false; wkCols();
+  wkMsg(`Found ${tables.length} table${tables.length > 1 ? 's' : ''} on “${wk.title}”. Choose one, check the columns, then press Use this table.`);
+}
+function wkCols(){
+  const T = wk.tables[+$('wkTable').value]; if(!T) return;
+  const g = wkGuess(T), opts = T.heads.map((h, c) => `<option value="${c}">${esc(h.slice(0, 50))}</option>`).join('');
+  const yearCols = T.heads.filter(isYearHead).length;
+  $('wkName').innerHTML = opts; $('wkName').value = String(Math.max(0, g.name));
+  $('wkNum').innerHTML = (yearCols >= 3 ? `<option value="years">All year columns (${yearCols}) — bar race</option>` : '') + opts;
+  $('wkNum').value = yearCols >= 3 && S.mode === 'race' ? 'years' : String(Math.max(0, g.num));
+  wkPreview();
+}
+function wkRows(){
+  const T = wk.tables[+$('wkTable').value], nc = +$('wkName').value, nv = $('wkNum').value, top = clamp(parseInt($('wkTop').value) || 10, 2, 60);
+  const seen = new Set(), out = [];
+  if(nv === 'years'){
+    const cols = T.heads.map((h, c) => isYearHead(h) ? c : -1).filter(c => c >= 0), sc = +$('wkScale').value;
+    for(const r of T.data){
+      const nm = r[nc] && r[nc].text; if(!nm || seen.has(nm)) continue;
+      const series = cols.map(c => { const v = wkNum(r[c] && r[c].text, sc || wkMult(T.heads[c])); return isFinite(v) ? v : NaN; });
+      if(!series.some(isFinite)) continue; seen.add(nm);
+      let last = 0; const filled = series.map(v => isFinite(v) ? (last = v) : last);
+      out.push({name: nm, link: r[nc].link, series: filled, value: filled[filled.length - 1]});
+    }
+    out.sort((a, b) => Math.max(...b.series) - Math.max(...a.series));
+    return {rows: out.slice(0, Math.max(top, 12)), labels: cols.map(c => T.heads[c].trim())};
+  }
+  const mult = +$('wkScale').value || wkMult(T.heads[+nv]);
+  for(const r of T.data){
+    const nm = r[nc] && r[nc].text, v = wkNum(r[+nv] && r[+nv].text, mult);
+    if(!nm || !isFinite(v) || v <= 0 || seen.has(nm)) continue; seen.add(nm);
+    out.push({name: nm.replace(/\s[-–—]\s/g, ' – '), link: r[nc].link, value: v, dollar: /\$/.test(r[+nv].text)});
+  }
+  out.sort((a, b) => b.value - a.value);
+  return {rows: out.slice(0, top)};
+}
+function wkPreview(){
+  try { const {rows} = wkRows(); wkMsg(rows.length ? 'Preview: ' + rows.slice(0, 4).map(r => `${r.name} ${fmtShort(r.value)}`).join(' · ') + (rows.length > 4 ? ` … (${rows.length} items)` : '') : 'No numbers found in that column. Choose another number column.'); }
+  catch(e) {}
+}
+const fmtShort = v => Number.isInteger(v) && v < 100000 ? v.toLocaleString('en-US') : short(v);
+async function wkPic(lang, link){
+  const j = await (await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(link)}`, {signal: AbortSignal.timeout(12000)})).json();
+  const t = j.thumbnail && j.thumbnail.source, o = j.originalimage && j.originalimage.source;
+  for(const u of [t && /\/\d+px-/.test(t) ? t.replace(/\/\d+px-/, '/960px-') : null, o && j.originalimage.width <= 2400 ? o : null, t].filter(Boolean)){
+    const b = await imageFrom(u); if(b && b !== 'page'){ const md = await loadMedia(b, link + '.jpg'); if(md) return md; }
+  }
+  return null;
+}
+$('wkFind').onclick = async () => {
+  const b = $('wkFind'); b.disabled = true; $('wkPageRow').hidden = true;
+  try { if(!$('wkUrl').value.trim()) throw new Error('paste a Wikipedia link or type what you are looking for'); await wkFetch($('wkUrl').value); }
+  catch(e){ $('wkPick').hidden = true; wkMsg('Could not read tables: ' + e.message); }
+  b.disabled = false;
+};
+$('wkUrl').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $('wkFind').click(); } });
+$('wkPage').onchange = async () => { try { await wkLoad('en', $('wkPage').value); } catch(e){ wkMsg('Could not read tables: ' + e.message); } };
+$('wkTable').onchange = wkCols; $('wkScale').onchange = wkPreview; $('wkName').onchange = wkPreview; $('wkNum').onchange = wkPreview; $('wkTop').oninput = wkPreview;
+$('wkUse').onclick = async () => {
+  const b = $('wkUse'); b.disabled = true;
+  try {
+    const T = wk.tables[+$('wkTable').value], {rows, labels} = wkRows(), years = !!labels;
+    if(!rows.length) throw new Error('no rows with numbers in that column');
+    if(years && S.mode !== 'race'){ S.mode = 'race'; }
+    if(!years && S.mode === 'race'){ S.mode = 'pillars'; }
+    const old = new Map(items.map(i => [norm(i.name), i]));
+    const list = rows.map(r => newItem({name: r.name, value: r.value, raw: rawOf(r.value), series: r.series || null, media: (old.get(norm(r.name)) || {}).media || null, _link: r.link}));
+    if($('wkPics').checked){
+      const todo = list.filter(i => !i.media && i._link); let done = 0;
+      await mapLimit(todo, 6, async it => { it.media = await wkPic(wk.lang, it._link); wkMsg(`Getting pictures… ${++done} of ${todo.length}`); });
+    }
+    list.forEach(i => delete i._link);
+    const head = years ? '' : T.heads[+$('wkNum').value].replace(/\s*\([^)]*\)/g, '').replace(/\s*–.*$/, '').trim();
+    let title = (T.caption && T.caption.length < 60 && !/^(table|list|references|notes)$/i.test(T.caption) ? T.caption : wk.title).replace(/^List of /i, '');
+    title = title.replace(/^(top\s*)?\d+\s+/i, ''); title = title.charAt(0).toUpperCase() + title.slice(1);
+    useRows(list, {labels, title: S.mode === 'race' ? title : title.toUpperCase(), sub: years ? `${labels[0]} → ${labels[labels.length - 1]}` : String(new Date().getFullYear()), unit: head,
+      prefix: rows.filter(r => r.dollar).length > rows.length/2 ? '$' : '', credit: `Data: Wikipedia, “${wk.title}” (CC BY-SA 4.0)`});
+    const pics = list.filter(i => i.media).length;
+    wkMsg(`Loaded ${list.length} items${years ? ` over ${labels.length} years (bar race)` : ''}${$('wkPics').checked ? `, ${pics} with pictures` : ''}. Wikipedia can be out of date: check the numbers and title before publishing.`);
+  } catch(e){ wkMsg('Could not use that table: ' + e.message); }
+  b.disabled = false;
+};
+
+/* ---------- YouTube channel & video stats ---------- */
+const ysMsg = t => { $('ysMsg').textContent = t; };
+const YS_HELP = {
+  chSubs: 'Channels: one per line (link, @handle or name)', chViews: 'Channels: one per line (link, @handle or name)', chVids: 'Channels: one per line (link, @handle or name)',
+  top: 'One channel (link, @handle or name)', search: 'What to search for, e.g. nepali songs 2026',
+};
+function ysKindUI(){ const k = $('ysKind').value; $('ysInLabel').textContent = YS_HELP[k]; $('ysSinceRow').hidden = !(k === 'top' || k === 'search'); }
+$('ysKind').onchange = ysKindUI;
+async function ysChannelId(line){
+  line = line.trim(); let m;
+  if((m = line.match(/channel\/(UC[\w-]{22})/))) return m[1];
+  if(/^UC[\w-]{22}$/.test(line)) return line;
+  if((m = line.match(/(?:youtube\.com\/)?(@[\w.\-·]+)/))){ const j = await ytApi('channels', {part:'id', forHandle: m[1]}); if(j.items && j.items[0]) return j.items[0].id; }
+  if((m = line.match(/youtube\.com\/user\/([\w.-]+)/))){ const j = await ytApi('channels', {part:'id', forUsername: m[1]}); if(j.items && j.items[0]) return j.items[0].id; }
+  const q = line.replace(/^https?:\/\/(www\.)?youtube\.com\/(c\/)?/i, '').replace(/[/?#].*$/, '');
+  const j = await ytApi('search', {part:'snippet', type:'channel', q, maxResults:1});
+  return j.items && j.items[0] ? j.items[0].snippet.channelId || j.items[0].id.channelId : null;
+}
+async function ysVideos(ids){
+  const out = [];
+  for(let i = 0; i < ids.length; i += 50){ const j = await ytApi('videos', {part:'snippet,statistics', id: ids.slice(i, i + 50).join(',')}); out.push(...(j.items || [])); }
+  return out;
+}
+$('ysGo').onclick = async () => {
+  const k = $('ysKind').value, input = $('ysIn').value.trim(), top = clamp(parseInt($('ysTop').value) || 10, 2, 50), since = $('ysSince').value;
+  const b = $('ysGo'); b.disabled = true;
+  try {
+    if(!input) throw new Error(k === 'search' ? 'type what to search for' : 'add at least one channel');
+    const year = String(new Date().getFullYear());
+    if(k.startsWith('ch')){
+      const lines = input.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 50), ids = [];
+      for(const [i, l] of lines.entries()){ ysMsg(`Finding channel ${i + 1} of ${lines.length}…`); const id = await ysChannelId(l); if(id && !ids.includes(id)) ids.push(id); }
+      if(!ids.length) throw new Error('none of those channels were found');
+      const j = await ytApi('channels', {part:'snippet,statistics', id: ids.join(',')});
+      const stat = {chSubs:'subscriberCount', chViews:'viewCount', chVids:'videoCount'}[k];
+      let rows = (j.items || []).filter(c => !(k === 'chSubs' && c.statistics.hiddenSubscriberCount)).map(c => ({c, v: +c.statistics[stat] || 0})).filter(r => r.v > 0).sort((a, b) => b.v - a.v).slice(0, top);
+      ysMsg('Getting channel pictures…');
+      const list = rows.map(r => newItem({name: r.c.snippet.title, value: r.v, raw: rawOf(r.v), yt: '', _pic: (r.c.snippet.thumbnails.high || r.c.snippet.thumbnails.medium || r.c.snippet.thumbnails.default || {}).url}));
+      await mapLimit(list, 6, async it => { if(it._pic){ const bl = await imageFrom(it._pic.replace(/=s\d+-/, '=s800-')); if(bl && bl !== 'page') it.media = await loadMedia(bl, it.name + '.jpg'); } delete it._pic; });
+      useRows(list, {title: {chSubs:'MOST SUBSCRIBED CHANNELS', chViews:'MOST VIEWED CHANNELS', chVids:'CHANNELS WITH THE MOST VIDEOS'}[k], sub: year, unit: {chSubs:'Subscribers', chViews:'Total views', chVids:'Videos'}[k], prefix: '', credit: `Data: YouTube, ${new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})}`});
+      ysMsg(`Loaded ${list.length} channels with today's numbers${lines.length - ids.length ? ` (${lines.length - ids.length} not found)` : ''}.`);
+    } else {
+      let vids = [], label = '';
+      if(k === 'top'){
+        ysMsg('Finding the channel…');
+        const id = await ysChannelId(input); if(!id) throw new Error('that channel was not found');
+        const ch = (await ytApi('channels', {part:'snippet,contentDetails', id})).items[0]; label = ch.snippet.title;
+        const ids = []; let page = '';
+        for(let p = 0; p < 20; p++){
+          ysMsg(`Reading the channel's videos… ${ids.length}`);
+          const j = await ytApi('playlistItems', {part:'contentDetails', playlistId: ch.contentDetails.relatedPlaylists.uploads, maxResults: 50, ...(page ? {pageToken: page} : {})});
+          for(const it of j.items || []) if(!since || it.contentDetails.videoPublishedAt >= since) ids.push(it.contentDetails.videoId);
+          page = j.nextPageToken; if(!page) break;
+        }
+        ysMsg(`Getting views for ${ids.length} videos…`); vids = await ysVideos(ids);
+      } else {
+        label = input; ysMsg('Searching YouTube…');
+        const j = await ytApi('search', {part:'id', type:'video', q: input, order:'viewCount', maxResults: 50, ...(since ? {publishedAfter: new Date(since).toISOString()} : {})});
+        vids = await ysVideos((j.items || []).map(i => i.id.videoId).filter(Boolean));
+      }
+      const rows = vids.map(v => ({v, n: +v.statistics.viewCount || 0})).filter(r => r.n > 0).sort((a, b) => b.n - a.n).slice(0, top);
+      if(!rows.length) throw new Error('no videos found');
+      let done = 0;
+      const list = rows.map(r => newItem({name: S.ytShort ? cleanTitle(r.v.snippet.title) : r.v.snippet.title, value: r.n, raw: rawOf(r.n), yt: 'https://youtu.be/' + r.v.id}));
+      await mapLimit(list, 6, async it => { it.media = await fetchThumb(ytId(it.yt)); ysMsg(`Getting thumbnails… ${++done} of ${list.length}`); });
+      useRows(list, {title: (k === 'top' ? `MOST VIEWED ${label} VIDEOS` : `MOST VIEWED: ${label}`).toUpperCase(), sub: since ? `SINCE ${since.slice(0, 4)}` : year, unit: 'Views', prefix: '', credit: `Data: YouTube, ${new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})}`});
+      ysMsg(`Loaded the top ${list.length} videos with today's view counts.`);
+    }
+  } catch(e){ ysMsg('Could not get YouTube stats: ' + e.message); }
+  b.disabled = false;
+};
+
 async function boot(){
   fillFields(); showNames();
   if(typeof THREE === 'undefined'){ $('loadnote').textContent = 'The 3D engine could not load. Reload the page.'; return; }
