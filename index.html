@@ -197,6 +197,12 @@ button:disabled{opacity:.5;cursor:default}
       <div><label for="brandPos">Corner</label><select id="brandPos"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></div>
       <div><label for="bop">Opacity %</label><input id="bop" type="number" min="10" max="100" step="5"></div>
     </div>
+    <h3>Channel intro & outro clips</h3>
+    <p class="note">Upload once. They're kept in this browser and added to the start and end of every export, in every project. The preview here doesn't play them.</p>
+    <div class="btns"><button id="cinBtn">Intro clip…</button><button id="cinClear">Remove</button><input id="cinFile" type="file" accept="video/*" hidden><span class="fname" id="cinName">No intro clip.</span></div>
+    <div class="btns"><button id="coutBtn">Outro clip…</button><button id="coutClear">Remove</button><input id="coutFile" type="file" accept="video/*" hidden><span class="fname" id="coutName">No outro clip.</span></div>
+    <label class="chk"><input id="useClips" type="checkbox"> Add them to this project's videos</label>
+    <label class="chk"><input id="clipsShorts" type="checkbox"> Also add them to Shorts (9:16)</label>
   </details>
   <details>
     <summary>5. Timing & sound</summary>
@@ -381,7 +387,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   captions:false, capText:'#{rank}  {name}  ·  {value} {unit}', capPos:'bottom',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5,
-  hm:0, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
+  hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
@@ -639,8 +645,8 @@ listBox.addEventListener('drop', e => { listBox.classList.remove('drop'); if(dra
 const FIELDS = ['mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
   'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat'];
-const CHECKS = ['rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort'];
-const NO_REBUILD = ['ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
+const CHECKS = ['rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts'];
+const NO_REBUILD = ['useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
 const AUDIO_KEYS = ['mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
@@ -1231,9 +1237,9 @@ function activeVideos(t){
   const s = sAt(t);
   return L.cards.filter(c => c.it.media && c.it.media.kind === 'video' && Math.abs(c.k - s) < 3.2);
 }
-function seekTo(v, time){
+function seekTo(v, time, tol = 0.02){
   return new Promise(res => {
-    if(Math.abs(v.currentTime - time) < 0.02) return res();
+    if(Math.abs(v.currentTime - time) < tol) return res();
     const done = () => { clearTimeout(to); v.removeEventListener('seeked', done); res(); };
     const to = setTimeout(done, 800);
     v.addEventListener('seeked', done); v.currentTime = time;
@@ -1545,14 +1551,71 @@ async function pickCodec(W, H, fps, draft){
   return null;
 }
 function lock(on){ busy = on; ['export','thumb','draft','batch','tplGo'].forEach(id => $(id).disabled = on); $('cancel').hidden = !on; }
-async function exportVideo({W, H, fps, draft = false, name}){
-  const T = total(), N = Math.ceil(T*fps);
+/* ---------- channel intro / outro clips ---------- */
+const chClips = {intro:null, outro:null};
+const clipsFor = job => S.useClips && (!job.top || S.clipsShorts) ? {pre: chClips.intro, post: chClips.outro} : {};
+const clipOffset = () => S.useClips && chClips.intro ? chClips.intro.dur : 0;
+async function loadClip(blob, name){
+  const md = await loadMedia(blob, name);
+  if(!md || md.kind !== 'video') return null;
+  let audio = null;
+  try { audio = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await blob.arrayBuffer()); } catch(e) {}
+  return {md, name, blob, dur: md.el.duration, audio};
+}
+function showClips(){
+  for(const [k, id] of [['intro','cinName'], ['outro','coutName']]){
+    const c = chClips[k];
+    $(id).textContent = c ? `${c.name} (${c.dur.toFixed(1)} s${c.audio ? '' : ', no sound'})` : `No ${k} clip.`;
+  }
+}
+async function setClip(kind, file){
+  if(!file){ chClips[kind] = null; showClips(); try { await req((await store('readwrite')).delete('brand:' + kind)); } catch(e) {} return; }
+  setStatus('Reading the clip…');
+  const c = await loadClip(file, file.name);
+  if(!c || !isFinite(c.dur) || c.dur <= 0){ setStatus('Could not read that video. MP4 or WebM files work best.'); return; }
+  chClips[kind] = c; showClips();
+  setStatus(`${kind === 'intro' ? 'Intro' : 'Outro'} clip saved: it will be added to every export.` + (c.dur > 15 ? ' Tip: channel intros under 5 seconds keep more viewers.' : ''));
+  try { await req((await store('readwrite')).put({blob:file, name:file.name}, 'brand:' + kind)); } catch(e) { setStatus('The clip works for now, but this browser could not save it for next time.'); }
+}
+async function loadClips(){
+  for(const kind of ['intro','outro']){
+    try { const v = await req((await store()).get('brand:' + kind)); if(v && v.blob) chClips[kind] = await loadClip(v.blob, v.name); } catch(e) {}
+  }
+  showClips();
+}
+$('cinBtn').onclick = () => $('cinFile').click();
+$('coutBtn').onclick = () => $('coutFile').click();
+$('cinFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(f) setClip('intro', f); };
+$('coutFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(f) setClip('outro', f); };
+$('cinClear').onclick = () => setClip('intro', null);
+$('coutClear').onclick = () => setClip('outro', null);
+async function drawClip(clip, t, W, H){
+  const v = clip.md.el, g = octx;
+  await seekTo(v, Math.min(t, Math.max(0, clip.dur - 0.05)), 0.001);
+  g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  const vw = v.videoWidth, vh = v.videoHeight; if(!vw || !vh) return;
+  const r = Math.min(W/vw, H/vh), dw = vw*r, dh = vh*r;
+  if(Math.abs(dw - W) > 2 || Math.abs(dh - H) > 2){
+    g.save(); g.filter = `blur(${Math.round(Math.min(W, H)/30)}px) brightness(0.45)`; cover(g, v, -W*0.06, -H*0.06, W*1.12, H*1.12); g.restore();
+  }
+  g.drawImage(v, (W - dw)/2, (H - dh)/2, dw, dh);
+}
+function joinAudio(pre, mix, T, post){
+  const sr = 48000, a = pre ? Math.round(pre.dur*sr) : 0, m = Math.ceil(T*sr), b = post ? Math.ceil(post.dur*sr) : 0;
+  const out = new AudioBuffer({length: a + m + b, numberOfChannels: 2, sampleRate: sr});
+  const put = (buf, at, max) => { if(!buf) return; for(let ch = 0; ch < 2; ch++){ const src = buf.getChannelData(Math.min(ch, buf.numberOfChannels - 1)); out.getChannelData(ch).set(src.subarray(0, Math.min(src.length, max)), at); } };
+  put(pre && pre.audio, 0, a); put(mix, a, m); put(post && post.audio, a + m, b);
+  return out;
+}
+async function exportVideo({W, H, fps, draft = false, name, clips = {}}){
+  const T = total(), pre = clips.pre ? clips.pre.dur : 0, post = clips.post ? clips.post.dur : 0, N = Math.ceil((pre + T + post)*fps);
   const cfg = await pickCodec(W, H, fps, draft);
   if(!cfg) return exportRealtime();
   setStatus('Preparing sound…');
   let audio = null, acfg = null;
-  if(hasSound()){
-    audio = await buildMix(48000);
+  const clipAudio = !!((clips.pre && clips.pre.audio) || (clips.post && clips.post.audio));
+  if(hasSound() || clipAudio){
+    audio = joinAudio(clips.pre, hasSound() ? await buildMix(48000) : null, T, clips.post);
     for(const codec of ['mp4a.40.2','opus']){
       const c = {codec, sampleRate:48000, numberOfChannels:2, bitrate: draft ? 96000 : 192000};
       try { if((await AudioEncoder.isConfigSupported(c)).supported){ acfg = c; break; } } catch(e) {}
@@ -1568,9 +1631,14 @@ async function exportVideo({W, H, fps, draft = false, name}){
   const started = performance.now();
   for(let f = 0; f < N; f++){
     if(cancelled || err) break;
-    const t = f/fps;
-    for(const c of activeVideos(t)){ const v = c.it.media.el; await seekTo(v, t % Math.max(0.1, v.duration||1)); }
-    updateScene(t); draw(t);
+    const tt = f/fps;
+    if(tt < pre) await drawClip(clips.pre, tt, W, H);
+    else if(tt >= pre + T) await drawClip(clips.post, tt - pre - T, W, H);
+    else {
+      const t = tt - pre;
+      for(const c of activeVideos(t)){ const v = c.it.media.el; await seekTo(v, t % Math.max(0.1, v.duration||1)); }
+      updateScene(t); draw(t);
+    }
     const vf = new VideoFrame(out, {timestamp: Math.round(f*1e6/fps), duration: Math.round(1e6/fps)});
     ve.encode(vf, {keyFrame: f % (fps*2) === 0}); vf.close();
     if(ve.encodeQueueSize > 12) await new Promise(r => { const chk = () => ve.encodeQueueSize > 4 ? setTimeout(chk, 1) : r(); chk(); });
@@ -1600,7 +1668,7 @@ async function exportVideo({W, H, fps, draft = false, name}){
   }
   muxer.finalize();
   $('bar').style.width = '100%';
-  return {blob: new Blob([muxer.target.buffer], {type:'video/mp4'}), secs: (performance.now()-started)/1000, T, silent: !!(audio && !acfg)};
+  return {blob: new Blob([muxer.target.buffer], {type:'video/mp4'}), secs: (performance.now()-started)/1000, T: pre + T + post, silent: !!(audio && !acfg)};
 }
 async function runExport(jobs, keep){
   if(!L){ setStatus('Add items first.'); return null; }
@@ -1616,7 +1684,7 @@ async function runExport(jobs, keep){
       limitTop = job.top || 0;
       if(job.aspect || job.top) rebuild();
       const [W, H] = job.draft ? exportDims(S.aspect, 360) : exportDims(S.aspect, +S.res);
-      const r = await exportVideo({W, H, fps: job.draft ? 15 : +S.fps, draft: job.draft, name: job.label});
+      const r = await exportVideo({W, H, fps: job.draft ? 15 : +S.fps, draft: job.draft, name: job.label, clips: clipsFor(job)});
       if(!r) break;
       const fname = `${baseName()}${job.suffix || ''}-${S.aspect.replace(':','x')}-${Math.min(W,H)}p.mp4`;
       if(keep){ results.push({blob:r.blob, fname, job}); done.push(fname); }
@@ -1884,7 +1952,7 @@ function ytGenerate(){
   const seen = new Set(), tags = []; let len = 0;
   for(const t0 of raw){ const t = String(t0 || '').toLowerCase().replace(/[<>,"]/g, '').replace(/\s+/g, ' ').trim(); if(!t || seen.has(t) || t.length > 60) continue; if(len + t.length + 2 > 480) break; seen.add(t); tags.push(t); len += t.length + 2; }
   const hash = [tc(S.title).replace(/[^\p{L}\p{N}]+/gu, ''), S.sub.replace(/[^\p{L}\p{N}]+/gu, ''), L.mode === 'race' ? 'BarChartRace' : 'Ranking'].filter(Boolean).map(h => '#' + h);
-  const desc = [lead, '', 'Timestamps', ...chapterList().map(([t, l]) => `${fmtT(t)} ${l}`), '', S.endText,
+  const desc = [lead, '', 'Timestamps', ...chapterList().map(([t, l], i) => `${fmtT(i ? t + clipOffset() : 0)} ${l}`), '', S.endText,
     S.brandName ? `Subscribe to ${S.brandName} for more rankings.` : 'Subscribe for more rankings.', '', hash.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n').trim();
   S.ytTitle = title; S.ytDesc = desc.slice(0, 4900); S.ytTags = tags.join(', ');
   fillFields(); autosave(); recordHist();
@@ -1911,7 +1979,8 @@ function srtText(){
   }
   if(S.endText) cues.push([endStart() + 0.5, Math.min(T, endStart() + S.outro), S.endText]);
   const ts = s => { s = Math.max(0, s); const ms = Math.round(s*1000); return `${String(Math.floor(ms/3600000)).padStart(2,'0')}:${String(Math.floor(ms/60000)%60).padStart(2,'0')}:${String(Math.floor(ms/1000)%60).padStart(2,'0')},${String(ms%1000).padStart(3,'0')}`; };
-  return cues.filter(c => c[2]).map((c, i) => `${i+1}\n${ts(c[0])} --> ${ts(c[1])}\n${String(c[2]).replace(/\s+/g, ' ').trim()}\n`).join('\n');
+  const off = clipOffset();
+  return cues.filter(c => c[2]).map((c, i) => `${i+1}\n${ts(c[0] + off)} --> ${ts(c[1] + off)}\n${String(c[2]).replace(/\s+/g, ' ').trim()}\n`).join('\n');
 }
 $('srtBtn').onclick = async () => {
   if(!L){ setStatus('Add items first.'); return; }
@@ -2050,6 +2119,7 @@ async function boot(){
     fillFields(); renderList(); setPreviewSize(); rebuild();
   }
   renderProjects();
+  loadClips();
   $('loadnote').textContent = restored ? 'Your last project was restored. Find others under 7. Projects.' : 'Sample list from a most-viewed-songs ranking: replace it with your own, or start from a template.';
   cur = Math.min(S.intro + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
 }

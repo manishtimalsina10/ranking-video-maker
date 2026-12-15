@@ -13,6 +13,7 @@ Make ranking videos in your browser: 3D pillar countdowns, bar races over the ye
 - Captions per item; your own recorded or uploaded voiceover; AI voice (OpenAI, your own key, kept only in your browser)
 - Music, a sound per item, whoosh and boom effects, music dips under voices
 - Channel name/logo, ending text and Subscribe button
+- Channel intro and outro clips: upload once, added to every export (optional for Shorts)
 - Recent projects list (saved in your browser), plus project files (.rvm) you can reopen anywhere
 - MP4 export: 16:9, 9:16 or 1:1, 720p to 4K, 30/60 fps; quick 360p draft; full video + 9:16 Short of the top N in one go
 - YouTube thumbnail (1280×720 PNG), ready title, description with timestamps, tags and subtitles (.srt)
