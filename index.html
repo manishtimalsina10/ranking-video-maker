@@ -123,7 +123,7 @@ button:disabled{opacity:.5;cursor:default}
     <label for="tpl">Start from a template (opens as a new project; your current one stays in Recent projects)</label>
     <div class="row2" style="grid-template-columns:minmax(0,1fr) auto"><select id="tpl"></select><button id="tplGo">Use template</button></div>
     <label for="mode">Video type</label>
-    <select id="mode"><option value="pillars">3D pillars countdown</option><option value="race">Bar race over the years</option><option value="versus">Head-to-head (2–5 items)</option></select>
+    <select id="mode"><option value="pillars">3D pillars countdown</option><option value="race">Bar race over the years</option><option value="versus">Head-to-head (2–5 items)</option><option value="map">World map countdown</option></select>
   </details>
   <details open>
     <summary>1. Ranking list</summary>
@@ -236,8 +236,14 @@ button:disabled{opacity:.5;cursor:default}
     <div class="btns"><button id="bgBtn">Upload background image…</button><input id="bgfile" type="file" accept="image/*" hidden></div>
     <label for="blur">Background blur: <span id="blurv"></span>px</label><input id="blur" type="range" min="0" max="20" step="1">
     <label for="dim">Darken: <span id="dimv"></span>%</label><input id="dim" type="range" min="0" max="60" step="1">
+    <div class="mode-only" data-modes="map">
+      <h3>World map</h3>
+      <p class="note">Write country names as the items (e.g. “India - 1.44B”). The map flies to each country, lights it up and shows its card; countries without a picture get their flag. Very small countries (e.g. Singapore) are not on the map and only get their card.</p>
+      <p class="note" id="mapMsg"></p>
+    </div>
     <div class="mode-only" data-modes="race">
       <h3>Bar race look</h3>
+      <label for="raceChart">Chart</label><select id="raceChart"><option value="bars">Bars (bar chart race)</option><option value="lines">Lines growing over the years (line chart race)</option></select>
       <div class="row2">
         <div><label for="raceStyle">Style</label><select id="raceStyle"><option value="theme">Match my theme (same look as my other videos)</option><option value="clean">Light infographic</option></select></div>
         <div><label for="raceAccent">Accent colour (light style only)</label><input id="raceAccent" type="color"></div>
@@ -279,11 +285,18 @@ button:disabled{opacity:.5;cursor:default}
   <details>
     <summary>5. Timing & sound</summary>
     <div class="row3">
-      <div class="mode-only" data-modes="pillars"><label for="per">Sec per item</label><input id="per" type="number" min="0.8" max="20" step="0.1"></div>
+      <div class="mode-only" data-modes="pillars map"><label for="per">Sec per item</label><input id="per" type="number" min="0.8" max="20" step="0.1"></div>
       <div class="mode-only" data-modes="race"><label for="racePer">Sec per year</label><input id="racePer" type="number" min="0.5" max="20" step="0.1"></div>
       <div class="mode-only" data-modes="versus"><label for="vsGrow">Growing sec</label><input id="vsGrow" type="number" min="2" max="30" step="0.5"></div>
       <div><label for="intro">Intro sec</label><input id="intro" type="number" min="0" max="15" step="0.1"></div>
       <div><label for="outro">Ending sec</label><input id="outro" type="number" min="1" max="20" step="0.1"></div>
+    </div>
+    <div class="mode-only" data-modes="pillars map">
+      <label class="chk"><input id="quiz" type="checkbox"> Quiz: pause before the #1 with a countdown, so viewers guess (and comment)</label>
+      <div class="row2">
+        <div><label for="quizSec">Countdown seconds</label><input id="quizSec" type="number" min="2" max="15" step="1"></div>
+        <div><label for="quizText">Question</label><input id="quizText" type="text" maxlength="40"></div>
+      </div>
     </div>
     <div class="mode-only" data-modes="race"><label for="raceTop">Bars on screen</label><input id="raceTop" type="number" min="3" max="20" step="1"></div>
     <label>Background music (MP3, WAV, M4A…)</label>
@@ -350,6 +363,12 @@ button:disabled{opacity:.5;cursor:default}
     <label class="chk"><input id="endScreen" type="checkbox"> Leave room for YouTube end-screen boxes (the video shrinks to the top at the very end)</label>
     <div><label for="esLen">End-screen seconds (YouTube allows 5–20)</label><input id="esLen" type="number" min="5" max="20" step="1"></div>
     <div class="btns"><button id="export" class="main">Export MP4</button><button id="draft">Quick draft</button><button id="thumb">YouTube thumbnail</button><button id="cancel" hidden>Cancel</button></div>
+    <div class="row2">
+      <div><label for="thumbLayout">Thumbnail layout</label><select id="thumbLayout"><option value="scene">Scene from the video + title</option><option value="top3">Top 3 pictures + big text + arrow</option><option value="big1">Big #1 picture + text + arrow</option><option value="quiz">Hidden #1: “Guess the #1”</option></select></div>
+      <div><label for="thumbText">Thumbnail text (empty = video title)</label><input id="thumbText" type="text" maxlength="40"></div>
+    </div>
+    <div class="btns" style="margin-top:6px"><button id="thumbPv">Preview thumbnail</button></div>
+    <img id="thumbPrev" alt="Thumbnail preview" hidden style="width:100%;margin-top:8px;border-radius:6px">
     <div class="row2" style="grid-template-columns:minmax(0,1fr) 90px;align-items:end">
       <button id="batch" style="margin-top:10px">Export video + 9:16 Short of the top</button>
       <div><label for="shortTop">Top</label><input id="shortTop" type="number" min="2" max="20" step="1"></div>
@@ -391,6 +410,7 @@ button:disabled{opacity:.5;cursor:default}
 </main>
 <script src="lib/three.min.js"></script>
 <script src="lib/mp4-muxer.min.js"></script>
+<script src="lib/world.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -443,6 +463,7 @@ const TEMPLATES = {
             list:['98B','104B','112B','121B','135B','150B','168B','190B','215B','260B'].map((v,i)=>`Person ${10-i} - ${v}`).join('\n')},
   countries:{label:'Country comparison (population, approx. 2024)', mode:'pillars', title:'MOST POPULATED COUNTRIES', sub:'2024', unit:'People', prefix:'', theme:'space', per:3.5, numfmt:'short',
             list:`Japan - 124M\nMexico - 131M\nEthiopia - 132M\nRussia - 144M\nBangladesh - 174M\nBrazil - 212M\nNigeria - 229M\nPakistan - 251M\nIndonesia - 283M\nUnited States - 345M\nChina - 1.42B\nIndia - 1.45B`},
+  worldmap:{label:'World map countdown (population, approx. 2024)', mode:'map', title:'MOST POPULATED COUNTRIES', sub:'2024', unit:'People', prefix:'', theme:'space', per:4, numfmt:'short', list:''},
   cricket: {label:'Cricket stats (sample numbers)', mode:'pillars', title:'MOST RUNS', sub:'ALL TIME', unit:'Runs', prefix:'', theme:'field', per:3.5, numfmt:'full',
             list:[9265,10122,10927,11814,12400,13289,13378,15921].map((v,i)=>`Player ${8-i} - ${v}`).join('\n')},
   subs:    {label:'Channel growth — bar race (sample numbers)', mode:'race', title:'MOST SUBSCRIBED CHANNELS', sub:'2020 → 2026', unit:'Subscribers', prefix:'', theme:'neon', racePer:2.5, numfmt:'short',
@@ -450,6 +471,7 @@ const TEMPLATES = {
   versus:  {label:'X vs Y — head-to-head (sample numbers)', mode:'versus', title:'SONG A VS SONG B', sub:'2026', unit:'Views', prefix:'', theme:'city3d', vsGrow:6, numfmt:'short',
             list:`Song A - 320M\nSong B - 410M`},
 };
+TEMPLATES.worldmap.list = TEMPLATES.countries.list;
 $('tpl').innerHTML = Object.entries(TEMPLATES).map(([k,t]) => `<option value="${k}">${esc(t.label)}</option>`).join('');
 
 const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views', prefix:'', numfmt:'short', rank:false, count:true,
@@ -460,7 +482,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   captions:false, capText:'#{rank}  {name}  ·  {value} {unit}', capPos:'bottom',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5,
-  raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null,
+  raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'',
   credit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
@@ -836,10 +858,10 @@ listBox.addEventListener('drop', async e => {
 /* ---------- settings UI ---------- */
 const FIELDS = ['mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
-  'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec'];
-const CHECKS = ['rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium'];
-const NO_REBUILD = ['useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
-const AUDIO_KEYS = ['mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen'];
+  'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText'];
+const CHECKS = ['rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz'];
+const NO_REBUILD = ['thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
+const AUDIO_KEYS = ['mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen','quiz','quizSec'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
   CHECKS.forEach(f => { $(f).checked = !!S[f]; });
@@ -1031,7 +1053,7 @@ function placeholder(g, name, x, y, w, h){
   g.fillText(ini, x+w/2, y+h/2+w*0.02);
 }
 function drawCard(card){
-  const {g, c, it, rank} = card, W = c.width, H = c.height, style = S.card, p = card.p < 0 ? 1 : card.p;
+  const {g, c, rank} = card, it = card.mystery ? {name:'???', value:0, raw:'', fact:''} : card.it, W = c.width, H = c.height, style = S.card, p = card.p < 0 ? 1 : card.p;
   g.clearRect(0,0,W,H);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const fx = W*0.06, fy = W*0.03, fw = W*0.88;
@@ -1042,7 +1064,8 @@ function drawCard(card){
     if(style === 'classic'){ g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(fx-8, fy-8, fw+16, fw+16); }
     g.fillStyle = '#f3eef0'; g.fillRect(fx, fy, fw, fw);
   }
-  if(it.media){ g.fillStyle='#111'; g.fillRect(ix,iy,iw,iw); cover(g, it.media.el, ix, iy, iw, iw); }
+  if(card.mystery){ g.fillStyle = '#16161e'; g.fillRect(ix,iy,iw,iw); g.fillStyle = S.unitc; g.font = `900 ${iw*0.7}px ${FAM}`; g.fillText('?', ix + iw/2, iy + iw/2 + iw*0.04); }
+  else if(it.media){ g.fillStyle='#111'; g.fillRect(ix,iy,iw,iw); cover(g, it.media.el, ix, iy, iw, iw); }
   else placeholder(g, it.name, ix, iy, iw, iw);
   if(style === 'minimal') g.restore();
   if(rank){ const r = W*0.085; g.fillStyle = S.unitc; g.beginPath(); g.arc(ix+r*1.1, iy+r*1.1, r, 0, 7); g.fill();
@@ -1053,7 +1076,7 @@ function drawCard(card){
   if(style === 'minimal'){ g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = W*0.02; }
   fitFont(g, it.name, 700, W*0.074, bw*0.9); g.fillText(it.name, W/2, by+bh/2+2);
   g.shadowBlur = 0;
-  const val = shown(it, p), vy = by+bh+W*0.15;
+  const val = card.mystery ? '???' : shown(it, p), vy = by+bh+W*0.15;
   fitFont(g, val, 900, W*0.165, W*0.9);
   g.lineJoin = 'round'; g.lineWidth = W*0.022; g.strokeStyle = style === 'dark' ? '#000' : '#3b3436'; g.strokeText(val, W/2, vy);
   g.fillStyle = style === 'dark' ? S.unitc : '#eef0f2'; g.fillText(val, W/2, vy);
@@ -1127,6 +1150,12 @@ function rebuild(){
     L = {mode:'race', arr, n:arr.length}; L.st = raceStats(arr);
     mixKey = ''; updateTimeline(); draw(cur); return;
   }
+  if(S.mode === 'map'){
+    L = {mode:'map', arr, n:arr.length, rank: rankMap(arr), shapes: arr.map(it => mapShapeFor(it.name))};
+    const miss = arr.filter((_, k) => !L.shapes[k]).map(i => i.name);
+    $('mapMsg').textContent = !worldShapes() ? 'The world map could not be loaded.' : miss.length ? `Not found on the map, so shown with their card only: ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? '…' : ''}` : `All ${arr.length} items were found on the map.`;
+    mixKey = ''; updateTimeline(); draw(cur); return;
+  }
   group = new THREE.Group(); scene.add(group);
   const ranks = new Map([...arr].sort((a,b)=>b.value-a.value).map((it,k)=>[it,k+1]));
   const n = arr.length, R = rng(11);
@@ -1159,7 +1188,7 @@ function rebuild(){
 let rbT; const rebuildSoon = () => { clearTimeout(rbT); rbT = setTimeout(rebuild, 250); };
 
 /* ---------- timeline & camera ---------- */
-const mainDur = () => !L ? 1 : L.mode === 'race' ? raceYearsDur() + raceTailDur() : L.mode === 'versus' ? 0.3 + S.vsGrow : Math.max(0.001, (L.n-1)*S.per);
+const mainDur = () => !L ? 1 : L.mode === 'race' ? raceYearsDur() + raceTailDur() : L.mode === 'versus' ? 0.3 + S.vsGrow : Math.max(0.001, (L.n-1)*S.per) + quizLen() + (L.mode === 'map' ? Math.max(1.2, S.per*0.7) : 0);
 const hmDur = () => L && L.hm && L.hm.length ? clamp(1.4 + L.hm.length*0.75, 3, 12) : 0;
 const mainStart = () => S.intro + hmDur();
 const endStart = () => mainStart() + mainDur();
@@ -1171,7 +1200,7 @@ function travel(u, a){
   if(u > 1-a) return 1 - k*(1-u)*(1-u)/(2*a);
   return k*(u - a/2);
 }
-function sAt(t){ const n = L.n; if(n < 2) return 0; return travel((t - mainStart())/mainDur(), Math.min(0.45, 0.6/(n-1)))*(n-1); }
+function sAt(t){ const n = L.n; if(n < 2) return 0; let u = t - mainStart(); const Q = quizLen(); if(Q){ const q = quizU(); u = u < q ? u : u < q + Q ? q : u - Q; } return baseS(u); }
 function timeAtItem(k){ let lo = mainStart(), hi = endStart(); if(k <= 0) return lo; for(let i=0;i<40;i++){ const m = (lo+hi)/2; if(sAt(m) < k) lo = m; else hi = m; } return hi; }
 const growAt = t => sstep((t - mainStart() - 0.3)/S.vsGrow);
 function timeVsStop(frac){ let lo = mainStart() + 0.3, hi = endStart(); for(let i=0;i<40;i++){ const m = (lo+hi)/2; if(growAt(m) < frac) lo = m; else hi = m; } return hi; }
@@ -1195,7 +1224,7 @@ function camAt(t, aspect, shift = 0){
   return {pos:[fx - 0.55 + sway, ty + 0.55, zz + PW3/2 + dist], look:[fx + 0.1, ty + 0.25, zz]};
 }
 function updateScene(t, all){
-  if(!L || L.mode === 'race') return;
+  if(!L || L.mode === 'race' || L.mode === 'map') return;
   if(L.mode === 'versus'){
     const g = growAt(t);
     for(const P of L.pillars){
@@ -1206,11 +1235,12 @@ function updateScene(t, all){
     }
     return;
   }
-  const s = sAt(t);
+  const s = sAt(t), q = quizOn(), qEnd = q ? quizStart() + quizLen() : 0;
   for(const c of L.cards){
-    const p = S.count ? sstep((s - (c.k - 1.3))/1.0) : 1;
+    const last = q && c.k === L.n - 1, mys = last && (t < qEnd || s < L.n - 1.45);
+    const p = S.count ? (last ? sstep((s - (L.n - 1.45))/0.45) : sstep((s - (c.k - 1.3))/1.0)) : 1;
     const vid = c.it.media && c.it.media.kind === 'video' && Math.abs(c.k - s) < 3.2;
-    if(all || vid || Math.abs(p - c.p) > 0.0005){ c.p = p; drawCard(c); }
+    if(all || vid || mys !== !!c.mystery || Math.abs(p - c.p) > 0.0005){ c.mystery = mys; c.p = p; drawCard(c); }
   }
 }
 
@@ -1271,7 +1301,7 @@ function flagEntry(name){
 }
 const flagFor = name => { if(!S.raceFlags) return null; const f = flagEntry(name); return f && f.ok ? f.img : null; };
 async function preloadFlags(){
-  if(!L || L.mode !== 'race' || !S.raceFlags) return;
+  if(!L || (L.mode !== 'race' && L.mode !== 'map') || !S.raceFlags) return;
   const ps = L.arr.map(it => flagEntry(it.name)).filter(Boolean).map(f => f.done);
   await Promise.race([Promise.all(ps), new Promise(r => setTimeout(r, 6000))]);
 }
@@ -1412,6 +1442,8 @@ function drawRaceClean(g, W, H, t, A){
   const ys = H*(port ? 0.06 : bTR ? 0.1 : 0.15), yy = H*(port ? (bTR ? 0.13 : 0.075) : bTR ? 0.165 : 0.13);
   if(P.theme){ fitFont(g, year, 900, ys, port ? W*0.36 : W*0.26); themeValue(g, year, W*0.965, yy, parseFloat(g.font.match(/(\d+(?:\.\d+)?)px/)[1]), 'right'); }
   else { g.textAlign = 'right'; g.fillStyle = P.ink; fitFont(g, year, 900, ys, port ? W*0.36 : W*0.26); g.fillText(year, W*0.965, yy); }
+  if(S.raceChart === 'lines') drawRaceLines(g, P, W, H, t, tp, vals, pos, N, cL, cR, top, bot, u, A, port);
+  else {
   const nameR = cL + W*(port ? 0.25 : 0.125), x0 = nameR + W*0.012;
   const ph = bh*0.8, pw = ph*1.45, valW = W*(port ? 0.17 : 0.075);
   const maxLen = Math.max(W*0.1, cR - x0 - pw - bh*0.5 - valW);
@@ -1441,6 +1473,7 @@ function drawRaceClean(g, W, H, t, A){
     if(pic){ drawPic(g, pic, x, y + bh/2 - ph/2, pw, ph, P.flagLine); x += pw + bh*0.22; }
     if(P.theme) themeValue(g, fmtV(vals[i]), x, y + bh/2 + 1, bh*0.56, 'left');
     else { g.textAlign = 'left'; g.fillStyle = P.ink; g.font = `700 ${bh*0.5}px ${FAM}`; g.fillText(fmtV(vals[i]), x, y + bh/2 + 1); }
+  }
   }
   g.globalAlpha = A;
   // timeline and data credit
@@ -1626,6 +1659,260 @@ function drawRaceAll(g, W, H, t, backdrop){
   segs[k].f(a);
 }
 
+/* ---------- quiz pause before the #1 ---------- */
+const quizOn = () => !!(L && S.quiz && (L.mode === 'pillars' || L.mode === 'map') && L.n >= 2);
+const quizSecs = () => clamp(Math.round(+S.quizSec || 5), 2, 15);
+const quizLen = () => quizOn() ? quizSecs() + 1 : 0;
+const quizCount = () => quizStart() + 1;
+const baseDur = () => Math.max(0.001, (L.n-1)*S.per);
+const baseS = u => travel(u/baseDur(), Math.min(0.45, 0.6/(L.n-1)))*(L.n-1);
+function quizU(){ let lo = 0, hi = baseDur(); for(let i = 0; i < 40; i++){ const m = (lo+hi)/2; if(baseS(m) < L.n - 2) lo = m; else hi = m; } return hi; }
+const quizStart = () => mainStart() + quizU();
+function quizAlpha(t){ if(!quizOn()) return 0; const Q = quizSecs(), q0 = quizCount(); if(t < q0 || t > q0 + Q) return 0; return sstep((t - q0)/0.45) * (1 - sstep((t - (q0 + Q - 0.4))/0.4)); }
+function drawQuiz(g, W, H, t){
+  const a = quizAlpha(t); if(a <= 0) return;
+  const Q = quizSecs(), q0 = quizCount();
+  const u = Math.min(W, H), port = W/H < 1, rem = q0 + Q - t, left = clamp(Math.ceil(rem), 1, Q), frac = rem - Math.floor(rem), sc = 1 + 0.14*sstep((frac - 0.72)/0.28);
+  g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const txt = S.quizText || 'CAN YOU GUESS #1?', fs = fitFont(g, txt, 900, u*(port ? 0.085 : 0.11), W*0.9, FAM_T), ty = H*(port ? 0.3 : 0.22);
+  g.lineWidth = fs*0.14; g.strokeStyle = '#000'; g.strokeText(txt, W/2, ty); g.fillStyle = '#fff'; g.fillText(txt, W/2, ty);
+  const cx = W/2, cy = H*(port ? 0.5 : 0.54), R = u*0.13;
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+  g.lineWidth = R*0.12; g.strokeStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(cx, cy, R*0.9, 0, 7); g.stroke();
+  g.strokeStyle = S.unitc; g.lineCap = 'round'; g.beginPath(); g.arc(cx, cy, R*0.9, -Math.PI/2, -Math.PI/2 + clamp(rem/Q, 0, 1)*Math.PI*2); g.stroke();
+  g.fillStyle = '#fff'; g.font = `900 ${R*1.05*sc}px ${FAM}`; g.fillText(String(left), cx, cy + R*0.05);
+  const sub = 'Write your guess in the comments!'; g.fillStyle = S.unitc; const fs2 = fitFont(g, sub, 800, u*0.045, W*0.86);
+  g.lineWidth = fs2*0.14; g.strokeStyle = '#000'; g.strokeText(sub, W/2, cy + R*1.55); g.fillText(sub, W/2, cy + R*1.55);
+  g.restore();
+}
+
+/* ---------- world map video ---------- */
+let WORLD = null;
+function neProj(lon, lat){
+  const l = lon*Math.PI/180, p = lat*Math.PI/180, p2 = p*p, p4 = p2*p2;
+  return [l*(0.8707 - 0.131979*p2 + p4*(-0.013791 + p4*(0.003971*p2 - 0.001529*p4))), -p*(1.007226 + p2*(0.015085 + p4*(-0.044475 + 0.028874*p2 - 0.005916*p4)))];
+}
+const MAP_ALIAS = {'United States of America':'us','Dem. Rep. Congo':'cd','Congo':'cg','Central African Rep.':'cf','S. Sudan':'ss','Bosnia and Herz.':'ba','Dominican Rep.':'do','Eq. Guinea':'gq',
+  'Czechia':'cz',"Côte d'Ivoire":'ci','Solomon Is.':'sb','Falkland Is.':'fk','W. Sahara':'eh','eSwatini':'sz','Macedonia':'mk','Timor-Leste':'tl','Fr. S. Antarctic Lands':'tf'};
+function worldShapes(){
+  if(WORLD) return WORLD;
+  const T = window.WORLD_TOPO; if(!T) return null;
+  const [sx, sy] = T.transform.scale, [tx, ty] = T.transform.translate;
+  const arcs = T.arcs.map(a => { let x = 0, y = 0; return a.map(([dx, dy]) => { x += dx; y += dy; return [x*sx + tx, y*sy + ty]; }); });
+  const ring = idx => { let pts = []; idx.forEach((i, j) => { const a = i < 0 ? arcs[~i].slice().reverse() : arcs[i]; pts.push(...(j ? a.slice(1) : a)); });
+    if(pts.some((p, i) => i && Math.abs(p[0] - pts[i-1][0]) > 180)) pts = pts.map(([lo, la]) => [lo < 0 ? lo + 360 : lo, la]);
+    return pts.map(([lo, la]) => neProj(Math.min(lo, 192), la)); };
+  const all = [1e9, 1e9, -1e9, -1e9];
+  const list = T.objects.countries.geometries.filter(geo => geo.arcs && geo.properties.name !== 'Antarctica').map(geo => {
+    const path = new Path2D(); let box = null, best = -1;
+    for(const poly of (geo.type === 'Polygon' ? [geo.arcs] : geo.arcs)) poly.forEach((r, ri) => {
+      const pts = ring(r); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      pts.forEach(([x, y], i) => { i ? path.lineTo(x, y) : path.moveTo(x, y); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+      path.closePath();
+      all[0] = Math.min(all[0], x0); all[1] = Math.min(all[1], y0); all[2] = Math.max(all[2], x1); all[3] = Math.max(all[3], y1);
+      const A = (x1 - x0)*(y1 - y0); if(ri === 0 && A > best){ best = A; box = [x0, y0, x1, y1]; }
+    });
+    const nm = geo.properties.name;
+    return {name: nm, iso: MAP_ALIAS[nm] || COUNTRY.get(cnorm(nm)) || '', path, box};
+  });
+  return WORLD = {list, box: all};
+}
+function mapShapeFor(name){
+  const Wd = worldShapes(); if(!Wd) return null;
+  const iso = COUNTRY.get(cnorm(name)), key = cnorm(name);
+  return Wd.list.find(s => (iso && s.iso === iso) || cnorm(s.name) === key) || null;
+}
+function mapLayout(W, H){
+  const port = W/H < 1, u = Math.min(W, H);
+  return {port, u,
+    area: port ? {x: 0, y: H*0.14, w: W, h: H*0.5} : {x: 0, y: H*0.14, w: W, h: H*0.82},
+    focus: port ? [W*0.5, H*0.39] : [W*0.64, H*0.54],
+    card: port ? {x: W*0.05, y: H*0.67, w: W*0.9, h: H*0.19} : {x: W*0.03, y: H*0.57, w: W*0.34, h: H*0.33}};
+}
+function mapWorldView(Lo){ const b = worldShapes().box, a = Lo.area, z = Math.min(a.w/(b[2] - b[0]), a.h/(b[3] - b[1]))*0.97; return {cx: (b[0] + b[2])/2, cy: (b[1] + b[3])/2, z, fx: a.x + a.w/2, fy: a.y + a.h/2}; }
+function mapItemView(k, Lo, wv){
+  const sh = L.shapes[k]; if(!sh) return wv;
+  const b = sh.box, bw = Math.max(b[2] - b[0], 0.02), bh = Math.max(b[3] - b[1], 0.02);
+  const z = clamp(Math.min(Lo.area.w*0.4/bw, Lo.area.h*0.48/bh), wv.z*1.3, wv.z*9);
+  return {cx: (b[0] + b[2])/2, cy: (b[1] + b[3])/2, z, fx: Lo.focus[0], fy: Lo.focus[1]};
+}
+function mixView(A, B, e){
+  const same = A.cx === B.cx && A.cy === B.cy && A.z === B.z, lerp = (a, b) => a + (b - a)*e;
+  return {cx: lerp(A.cx, B.cx), cy: lerp(A.cy, B.cy), fx: lerp(A.fx, B.fx), fy: lerp(A.fy, B.fy), z: Math.exp(lerp(Math.log(A.z), Math.log(B.z)))*(same ? 1 : 1 - 0.4*Math.sin(Math.PI*e))};
+}
+function mapViewAt(t, Lo){
+  const wv = mapWorldView(Lo), n = L.n, iv = k => mapItemView(k, Lo, wv);
+  if(t < mainStart()) return mixView(wv, iv(0), sstep((t - (mainStart() - 1.4))/1.4));
+  if(t >= endStart()) return mixView(iv(n - 1), wv, sstep((t - endStart() - 0.8)/1.8));
+  if(n < 2) return iv(0);
+  const s = sAt(t), i = Math.min(n - 2, Math.floor(s)), f = s - i;
+  return mixView(iv(i), iv(i + 1), sstep(clamp((f - 0.5)/0.5, 0, 1)));
+}
+function drawMapCard(g, Lo, it, rank, a, mys, p){
+  const {x, y, w, h} = Lo.card, u = Lo.u, sc = 0.92 + 0.08*a;
+  g.save(); g.globalAlpha = a; g.translate(x + w/2, y + h/2); g.scale(sc, sc); g.translate(-(x + w/2), -(y + h/2));
+  g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = u*0.03; g.fillStyle = 'rgba(8,8,12,.74)'; rrect(g, x, y, w, h, u*0.02); g.fill(); g.restore();
+  g.lineWidth = Math.max(1, u*0.002); g.strokeStyle = 'rgba(255,255,255,.16)'; rrect(g, x, y, w, h, u*0.02); g.stroke();
+  const pad = h*0.1, ps = h - pad*2, px = x + pad, py = y + pad;
+  g.save(); rrect(g, px, py, ps, ps, ps*0.08); g.clip();
+  const pic = mys ? null : racePic(it);
+  if(mys){ g.fillStyle = '#16161e'; g.fillRect(px, py, ps, ps); g.fillStyle = S.unitc; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${ps*0.7}px ${FAM}`; g.fillText('?', px + ps/2, py + ps/2 + ps*0.04); }
+  else if(pic){ g.fillStyle = '#111'; g.fillRect(px, py, ps, ps); cover(g, pic, px, py, ps, ps); }
+  else placeholder(g, it.name, px, py, ps, ps);
+  g.restore();
+  const r = ps*0.17; g.fillStyle = S.unitc; g.beginPath(); g.arc(px + r*1.1, py + r*1.1, r, 0, 7); g.fill();
+  g.fillStyle = S.labelc; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, '#' + rank, 800, r*0.95, r*1.7); g.fillText('#' + rank, px + r*1.1, py + r*1.15);
+  const tx = px + ps + pad, tw = x + w - pad - tx, name = mys ? '???' : it.name, val = mys ? '?' : shown(it, p);
+  g.textAlign = 'left'; g.fillStyle = '#fff'; fitFont(g, name, 800, h*0.15, tw); g.fillText(name, tx, y + h*0.25);
+  themeValue(g, val, tx, y + h*0.5, fitFont(g, val, 900, h*0.24, tw), 'left');
+  g.fillStyle = S.unitc; fitFont(g, S.unit, 700, h*0.1, tw); g.fillText(S.unit, tx, y + h*0.71);
+  if(it.fact && !mys){ g.fillStyle = 'rgba(255,255,255,.85)'; fitFont(g, it.fact, 600, h*0.075, tw); g.fillText(it.fact, tx, y + h*0.86); }
+  g.restore();
+}
+function drawMap(g, W, H, t){
+  const Wd = worldShapes(), Lo = mapLayout(W, H), u = Lo.u, n = L.n;
+  if(!Wd){ g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `600 ${u*0.04}px ${FAM}`; g.fillText('The world map could not be loaded.', W/2, H/2); return; }
+  const V = mapViewAt(t, Lo), s = t < mainStart() ? -1 : sAt(t), q = quizOn(), qEnd = q ? quizStart() + quizLen() : 0;
+  const hidden = k => q && k === n - 1 && (t < qEnd || s < n - 1.1);
+  const rev = k => hidden(k) ? 0 : sstep((s - (k - 0.12))/0.15);
+  const curK = t >= endStart() + 0.3 || s < -0.5 ? -1 : Math.round(s), max = Math.max(...L.arr.map(i => i.value)) || 1;
+  const byShape = new Map(); L.shapes.forEach((sh, k) => { if(sh && !byShape.has(sh)) byShape.set(sh, k); });
+  g.save(); g.translate(V.fx, V.fy); g.scale(V.z, V.z); g.translate(-V.cx, -V.cy);
+  const lw = u*0.0011/V.z; g.lineJoin = 'round';
+  for(const sh of Wd.list){
+    g.fillStyle = 'rgba(255,255,255,.13)'; g.fill(sh.path);
+    const k = byShape.get(sh);
+    if(k != null){ const r = rev(k); if(r > 0){
+      g.globalAlpha = r*(S.colorMode === 'rainbow' ? 0.92 : 0.45 + 0.55*Math.sqrt(L.arr[k].value/max)); g.fillStyle = itemColor(L.arr[k], k, n);
+      if(k === curK){ g.globalAlpha = r; g.shadowColor = S.unitc; g.shadowBlur = u*0.035*(0.75 + 0.25*Math.sin(t*4)); }
+      g.fill(sh.path); g.shadowBlur = 0; g.globalAlpha = 1; } }
+    g.strokeStyle = 'rgba(255,255,255,.34)'; g.lineWidth = lw; g.stroke(sh.path);
+  }
+  if(curK >= 0 && L.shapes[curK] && rev(curK) > 0){ g.globalAlpha = rev(curK); g.strokeStyle = '#fff'; g.lineWidth = lw*2.6; g.stroke(L.shapes[curK].path); g.globalAlpha = 1; }
+  g.restore();
+  const toS = (x, y) => [V.fx + (x - V.cx)*V.z, V.fy + (y - V.cy)*V.z], rr = u*0.021;
+  L.shapes.forEach((sh, k) => {
+    if(!sh || k === curK) return; const r = rev(k); if(r <= 0) return;
+    const [x, y] = toS((sh.box[0] + sh.box[2])/2, (sh.box[1] + sh.box[3])/2); if(x < -rr || x > W + rr || y < -rr || y > H + rr) return;
+    g.globalAlpha = r; g.fillStyle = S.unitc; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); g.lineWidth = rr*0.16; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = S.labelc; g.textAlign = 'center'; g.textBaseline = 'middle'; const lab = '#' + L.rank.get(L.arr[k]); fitFont(g, lab, 800, rr*0.95, rr*1.7); g.fillText(lab, x, y + 1);
+  });
+  g.globalAlpha = 1; g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.save(); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = u*0.015; g.fillStyle = '#fff';
+  fitFont(g, S.title, 800, H*(Lo.port ? 0.032 : 0.055), W*(Lo.port ? 0.58 : 0.6), FAM_T); g.fillText(S.title, W*0.035, H*(Lo.port ? 0.06 : 0.075));
+  if(S.sub){ g.fillStyle = S.unitc; fitFont(g, S.sub, 700, H*(Lo.port ? 0.02 : 0.03), W*0.6); g.fillText(S.sub, W*0.035, H*(Lo.port ? 0.095 : 0.13)); }
+  g.restore();
+  if(t < mainStart() - 0.6 || t > endStart() + 0.9) return;
+  const i0 = clamp(Math.floor(Math.max(0, s)), 0, n - 1), f = Math.max(0, s) - i0;
+  const a0 = s < 0 ? sstep((t - (mainStart() - 0.6))/0.5) : t >= endStart() ? 1 - sstep((t - endStart() - 0.3)/0.5) : n > 1 && i0 < n - 1 ? 1 - sstep((f - 0.5)/0.1) : 1;
+  for(const [k, a] of [[i0, a0], [i0 + 1, t >= endStart() ? 0 : sstep((f - 0.9)/0.08)]]){
+    if(k >= n || a <= 0) continue;
+    const p = !S.count ? 1 : k === n - 1 ? sstep((t - timeAtItem(n - 1.1))/1.1) : sstep((s - (k - 0.08))/0.32);
+    drawMapCard(g, Lo, L.arr[k], L.rank.get(L.arr[k]), a*(1 - quizAlpha(t)), hidden(k), p);
+  }
+}
+
+/* ---------- line chart race ---------- */
+function drawRaceLines(g, P, W, H, t, tp, vals, pos, N, cL, cR, top, bot, u, A, port){
+  const m = raceLabels.length, lab = W*(port ? 0.36 : 0.2), x0 = cL + W*(port ? 0.11 : 0.06), x1 = cR - lab, yTop = top + H*0.01, yBot = bot - H*0.035;
+  const span = Math.max(tp, Math.min(m - 1, 4)) || 1, X = j => x0 + (x1 - x0)*j/span;
+  const ymAt = tt => { const r = raceVals(tt), rk = ranksAt(tt); let mx = 0; L.arr.forEach((it, i) => { if(rk[i] >= N) return; for(let j = 0; j <= Math.floor(r.tp); j++) mx = Math.max(mx, it.series[j]); mx = Math.max(mx, r.vals[i]); }); return mx; };
+  let ym = 0; for(let j = 0; j < 6; j++) ym += ymAt(t - j*0.05); ym = (ym/6 || 1)*1.1;
+  const Y = v => yBot - (yBot - yTop)*Math.max(0, v)/ym;
+  const fsA = H*(port ? 0.012 : 0.018), step = niceStep(ym/4);
+  g.font = `500 ${fsA}px ${FAM}`; g.textAlign = 'right';
+  for(let v = 0; v <= ym; v += step){ const y = Y(v); g.globalAlpha = A; g.fillStyle = P.faint; g.fillRect(x0, y - u*0.0006, cR - x0, Math.max(1, u*0.0012)); g.fillStyle = P.sub; g.fillText(fmtV(v), x0 - W*0.008, y); }
+  const xs = Math.max(1, Math.round(niceStep(Math.max(1, span/6)))); g.textAlign = 'center';
+  for(let j = 0; j <= Math.floor(tp + 1e-6); j += xs){ g.fillStyle = P.sub; g.fillText(String(raceLabels[j]), X(j), yBot + H*0.03); }
+  const lw = u*(port ? 0.006 : 0.005), heads = [];
+  const col = i => S.raceStyle === 'clean' || S.colorMode === 'rainbow' ? raceColor(i) : RACE_PAL[i % RACE_PAL.length];
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  for(let i = 0; i < L.n; i++){
+    if(pos[i] > N - 0.02) continue;
+    const it = L.arr[i], a = clamp(N - pos[i], 0, 1), c = col(i), jf = Math.floor(tp);
+    g.globalAlpha = A*a; g.strokeStyle = c; g.lineWidth = lw;
+    if(P.theme){ g.shadowColor = c; g.shadowBlur = u*0.012; }
+    g.beginPath(); for(let j = 0; j <= jf; j++){ const x = X(j), y = Y(it.series[j]); j ? g.lineTo(x, y) : g.moveTo(x, y); }
+    const hx = X(tp), hy = Y(vals[i]); if(tp > jf) g.lineTo(hx, hy); g.stroke(); g.shadowBlur = 0;
+    heads.push({i, it, a, c, hx, hy, ly: hy});
+  }
+  const gap = Math.min(u*(port ? 0.058 : 0.062), (yBot - yTop)/Math.max(1, N)); heads.sort((p, q) => p.hy - q.hy);
+  for(let k = 1; k < heads.length; k++) heads[k].ly = Math.max(heads[k].ly, heads[k-1].ly + gap);
+  const over = heads.length ? heads[heads.length - 1].ly - yBot : 0;
+  if(over > 0){ heads[heads.length - 1].ly -= over; for(let k = heads.length - 2; k >= 0; k--) heads[k].ly = Math.min(heads[k].ly, heads[k+1].ly - gap); }
+  for(const h of heads){
+    g.globalAlpha = A*h.a; const r = gap*0.42, pic = racePic(h.it);
+    g.fillStyle = h.c; g.beginPath(); g.arc(h.hx, h.hy, lw*1.5, 0, 7); g.fill();
+    const lx = h.hx + r*1.1;
+    g.strokeStyle = h.c; g.lineWidth = Math.max(1, lw*0.35); g.beginPath(); g.moveTo(h.hx, h.hy); g.lineTo(lx, h.ly); g.stroke();
+    let x = lx;
+    if(pic){ g.save(); g.beginPath(); g.arc(x + r, h.ly, r, 0, 7); g.clip(); g.fillStyle = '#111'; g.fillRect(x, h.ly - r, 2*r, 2*r); cover(g, pic, x - r*0.25, h.ly - r, 2.5*r, 2*r); g.restore();
+      g.strokeStyle = h.c; g.lineWidth = r*0.16; g.beginPath(); g.arc(x + r, h.ly, r, 0, 7); g.stroke(); x += 2*r + r*0.35; }
+    const room = Math.max(W*0.05, W*0.985 - x), vt = fmtV(vals[h.i]);
+    g.textAlign = 'left';
+    if(P.theme){ g.save(); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = r*0.4; }
+    g.fillStyle = P.ink; const fs = fitFont(g, h.it.name, 700, r*1.15, room*0.62); g.fillText(h.it.name, x, h.ly + 1);
+    x += g.measureText(h.it.name).width + fs*0.45;
+    g.fillStyle = P.theme ? P.accent : h.c; fitFont(g, vt, 800, r*1.15, Math.max(10, W*0.985 - x)); g.fillText(vt, x, h.ly + 1);
+    if(P.theme) g.restore();
+  }
+  g.globalAlpha = A;
+}
+
+/* ---------- thumbnail layouts ---------- */
+function thumbImg(it){ if(it.media) return it.media.el; const f = flagEntry(it.name); return f && f.ok ? f.img : null; }
+function thumbLines(text, maxC){ const ws = String(text).toUpperCase().split(/\s+/).filter(Boolean), ls = []; for(const w of ws){ const l = ls[ls.length-1]; if(l && (l + ' ' + w).length <= maxC) ls[ls.length-1] = l + ' ' + w; else ls.push(w); } return ls.slice(0, 4); }
+function thumbText(g, text, x, y, maxW, maxH, align = 'left'){
+  const ls = thumbLines(text, 11), n = ls.length, lh = Math.min(maxH/n, maxH*0.4);
+  g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  ls.forEach((l, i) => { const fs = fitFont(g, l, 900, lh*0.95, maxW, FAM_T), yy = y + lh*i + lh/2; g.lineWidth = fs*0.17; g.strokeStyle = '#000'; g.strokeText(l, x, yy); g.fillStyle = i === n - 1 && n > 1 ? S.unitc : '#fff'; g.fillText(l, x, yy); });
+  return lh*n;
+}
+function thumbPic(g, it, x, y, s, rank, hide){
+  g.save(); g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = s*0.09; g.fillStyle = '#fff'; rrect(g, x - s*0.03, y - s*0.03, s*1.06, s*1.06, s*0.09); g.fill(); g.restore();
+  g.save(); rrect(g, x, y, s, s, s*0.07); g.clip();
+  const im = thumbImg(it);
+  if(hide){ const gr = g.createRadialGradient(x + s/2, y + s/2, s*0.1, x + s/2, y + s/2, s*0.75); gr.addColorStop(0, '#2a2a36'); gr.addColorStop(1, '#07070b'); g.fillStyle = gr; g.fillRect(x, y, s, s);
+    g.fillStyle = S.unitc; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${s*0.72}px ${FAM}`; g.lineWidth = s*0.03; g.strokeStyle = '#000'; g.strokeText('?', x + s/2, y + s*0.54); g.fillText('?', x + s/2, y + s*0.54); }
+  else if(im){ g.fillStyle = '#111'; g.fillRect(x, y, s, s); cover(g, im, x, y, s, s); }
+  else placeholder(g, it.name, x, y, s, s);
+  g.restore();
+  if(rank){ const r = s*0.15; g.fillStyle = S.unitc; g.beginPath(); g.arc(x + r*0.85, y + r*0.85, r, 0, 7); g.fill(); g.lineWidth = r*0.14; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = S.labelc; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, '#' + rank, 900, r*1.0, r*1.7); g.fillText('#' + rank, x + r*0.85, y + r*0.9); }
+}
+function thumbArrow(g, x0, y0, x1, y1, w, bend = 0.3){
+  const mx = (x0 + x1)/2 + (y1 - y0)*bend, my = (y0 + y1)/2 - (x1 - x0)*bend, ang = Math.atan2(y1 - my, x1 - mx), hl = w*3;
+  const bx = x1 - Math.cos(ang)*hl, by = y1 - Math.sin(ang)*hl, px = -Math.sin(ang)*hl*0.65, py = Math.cos(ang)*hl*0.65;
+  const head = () => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(bx + px, by + py); g.lineTo(bx - px, by - py); g.closePath(); };
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = w*1.6; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, bx, by); g.stroke(); head(); g.lineWidth = w*0.6; g.fill(); g.stroke();
+  g.strokeStyle = '#ff1f1f'; g.fillStyle = '#ff1f1f'; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, bx, by); g.stroke(); head(); g.fill();
+}
+function drawThumbLayout(g, W, H, kind){
+  const p = makePlate(W, H); g.drawImage(p, 0, 0);
+  const sh = g.createLinearGradient(0, 0, W, 0); sh.addColorStop(0, 'rgba(0,0,0,.72)'); sh.addColorStop(0.6, 'rgba(0,0,0,.35)'); sh.addColorStop(1, 'rgba(0,0,0,.2)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  const top = [...L.arr].sort((a, b) => b.value - a.value), txt = S.thumbText || (kind === 'quiz' ? 'GUESS THE #1' : S.title), u = H;
+  if(kind === 'top3'){
+    thumbText(g, txt, W*0.04, H*0.1, W*0.42, H*0.8);
+    if(top[1]) thumbPic(g, top[1], W*0.53, H*0.58, H*0.34, 2);
+    if(top[2]) thumbPic(g, top[2], W*0.785, H*0.58, H*0.34, 3);
+    thumbPic(g, top[0], W*0.6, H*0.05, H*0.52, 1);
+    thumbArrow(g, W*0.445, H*0.94, W*0.588, H*0.34, u*0.022, 0.1);
+  } else if(kind === 'big1'){
+    thumbText(g, txt, W*0.04, H*0.1, W*0.44, H*0.58);
+    g.save(); g.shadowColor = S.unitc; g.shadowBlur = H*0.08; g.fillStyle = S.unitc; rrect(g, W*0.5 - H*0.03, H*0.06 - H*0.03, H*0.9, H*0.9, H*0.08); g.fill(); g.restore();
+    thumbPic(g, top[0], W*0.5, H*0.06, H*0.84, 1);
+    thumbArrow(g, W*0.2, H*0.93, W*0.488, H*0.8, u*0.024);
+  } else {
+    const hh = thumbText(g, txt, W*0.04, H*0.07, W*0.48, H*0.5);
+    [top[1], top[2]].forEach((it, j) => { if(it) thumbPic(g, it, W*(0.045 + j*0.22), H*0.07 + hh + H*0.06, H*0.3, j + 2); });
+    g.save(); g.shadowColor = S.unitc; g.shadowBlur = H*0.08; g.fillStyle = S.unitc; rrect(g, W*0.56 - H*0.03, H*0.08 - H*0.03, H*0.84 + H*0.06, H*0.84 + H*0.06, H*0.08); g.fill(); g.restore();
+    thumbPic(g, top[0], W*0.56, H*0.08, H*0.84, 1, true);
+    thumbArrow(g, W*0.45, H*0.9, W*0.545, H*0.62, u*0.022);
+  }
+}
+
 /* ---------- World Bank data ---------- */
 const WB = {
   'NY.GDP.MKTP.CD': {label:'GDP (current US$)', title:"World's Biggest Economies", sub:'Gross domestic product in current US dollars · top {n} countries', prefix:'$', unit:'GDP', total:'World total'},
@@ -1746,7 +2033,7 @@ function drawEnding(g, W, H, e){
   g.restore();
 }
 function drawCaption(g, W, H, t){
-  if(!S.captions || L.mode !== 'pillars' || t < mainStart() - 0.2 || t > endStart() + 0.2) return;
+  if(!S.captions || (L.mode !== 'pillars' && L.mode !== 'map') || t < mainStart() - 0.2 || t > endStart() + 0.2) return;
   const s = sAt(t), k = Math.round(s), d = Math.abs(s - k), a = 1 - sstep((d - 0.22)/0.16);
   if(a <= 0) return;
   const it = L.arr[k], rank = [...L.arr].sort((x,y) => y.value - x.value).indexOf(it) + 1;
@@ -1792,10 +2079,12 @@ function draw(t, o = {}){
   if(showIn > 0){
     const p = makePlate(W, H), prog = clamp((t - S.intro)/Math.max(1, T - S.intro), 0, 1);
     const back = () => { if(cleanRace){ g.fillStyle = '#f5efe3'; g.fillRect(0,0,W,H); return; }
-      g.drawImage(p, -prog*(p.width - W), 0); if(L.mode === 'race'){ g.fillStyle = `rgba(0,0,0,${0.3 + S.dim/200})`; g.fillRect(0,0,W,H); g.drawImage(vignette(W, H), 0, 0); } };
+      g.drawImage(p, -prog*(p.width - W), 0); if(L.mode === 'race' || L.mode === 'map'){ g.fillStyle = `rgba(0,0,0,${0.3 + S.dim/200})`; g.fillRect(0,0,W,H); g.drawImage(vignette(W, H), 0, 0); } };
     back();
     if(L.mode === 'race'){
       drawRaceAll(g, W, H, t, back);
+    } else if(L.mode === 'map'){
+      drawMap(g, W, H, t); if(!o.thumb) drawQuiz(g, W, H, t);
     } else {
       const cp = camAt(t, W/H, o.shift || 0);
       camera.position.set(...cp.pos); camera.lookAt(...cp.look);
@@ -1803,7 +2092,7 @@ function draw(t, o = {}){
       renderer.render(scene, camera);
       g.drawImage(renderer.domElement, 0, 0, W, H);
       g.drawImage(vignette(W, H), 0, 0);
-      if(!o.thumb){ drawWinner(g, W, H, t); drawHM(g, W, H, t); }
+      if(!o.thumb){ drawWinner(g, W, H, t); drawHM(g, W, H, t); drawQuiz(g, W, H, t); }
     }
     if(o.thumb) return;
     g.fillStyle = cleanRace ? `rgba(245,239,227,${1-showIn})` : `rgba(0,0,0,${1-showIn})`; g.fillRect(0,0,W,H);
@@ -1871,7 +2160,7 @@ function drawEndScreen(g, W, H, k){
     fitFont(g, 'THANKS FOR WATCHING', 800, u*0.04, W*0.8); g.fillText('THANKS FOR WATCHING', W/2, by + bh + u*0.06); g.restore(); }
 }
 function activeVideos(t){
-  if(!L || L.mode === 'race') return L ? L.arr.filter(i => i.media && i.media.kind === 'video').map(i => ({it:i})) : [];
+  if(!L || L.mode === 'race' || L.mode === 'map') return L ? L.arr.filter(i => i.media && i.media.kind === 'video').map(i => ({it:i})) : [];
   if(L.mode === 'versus') return L.cards.filter(c => c.it.media && c.it.media.kind === 'video');
   const s = sAt(t);
   return L.cards.filter(c => c.it.media && c.it.media.kind === 'video' && Math.abs(c.k - s) < 3.2);
@@ -1909,7 +2198,7 @@ async function buildMix(rate){
   const master = off.createGain(); master.connect(off.destination);
   master.gain.setValueAtTime(1, 0); master.gain.setValueAtTime(1, Math.max(0, T-1.5)); master.gain.linearRampToValueAtTime(0, T);
   const ducks = [];
-  const pillarsMode = L.mode === 'pillars', n = L.n;
+  const pillarsMode = L.mode === 'pillars' || L.mode === 'map', n = L.n;
   const times = pillarsMode ? L.arr.map((_, k) => timeAtItem(k)) : [];
   if(pillarsMode){
     const wins = L.arr.map((_, k) => [k ? (times[k-1]+times[k])/2 : Math.max(0, mainStart() - 0.3), k < n-1 ? (times[k]+times[k+1])/2 : T]);
@@ -1948,7 +2237,9 @@ async function buildMix(rate){
   if(pillarsMode){
     if(S.whooshEach && L.hm && L.hm.length){ whoosh(S.intro - 0.35, 0.8, 0.25*fx); whoosh(mainStart() - 0.6, 0.8, 0.25*fx); }
     if(S.whooshEach) for(let k = 1; k < n - (S.whooshFinal ? 1 : 0); k++) whoosh(times[k] - Math.min(0.7, S.per*0.6), Math.min(0.9, S.per*0.7), 0.22*fx);
-    if(S.whooshFinal && n > 1){ const a = times[n-2] + (times[n-1]-times[n-2])*0.15; whoosh(a, Math.min(2, (times[n-1]-a)*0.95), 0.55*fx); boom(times[n-1] - 0.05); }
+    if(quizOn()){ const q0 = quizCount(), Q = quizSecs(); for(let k = 0; k < Q; k++){ const tb = q0 + k + 0.02, o = off.createOscillator(), gn = off.createGain(); o.type = 'triangle'; o.frequency.value = k === Q - 1 ? 1320 : 880;
+      gn.gain.setValueAtTime(0, tb); gn.gain.linearRampToValueAtTime(0.35*fx, tb + 0.005); gn.gain.exponentialRampToValueAtTime(0.001, tb + 0.14); o.connect(gn).connect(master); o.start(tb); o.stop(tb + 0.16); } }
+    if(S.whooshFinal && n > 1){ const a = quizOn() ? quizStart() + quizLen() + 0.05 : times[n-2] + (times[n-1]-times[n-2])*0.15; whoosh(a, Math.min(2, (times[n-1]-a)*0.95), 0.55*fx); boom(times[n-1] - 0.05); }
   } else if(L.mode === 'versus'){
     if(S.whooshEach) whoosh(mainStart() + 0.3, Math.min(2, S.vsGrow*0.5), 0.35*fx);
     if(S.whooshFinal) boom(endStart() - 0.05);
@@ -2105,7 +2396,7 @@ async function renderProjects(){
     const fv = $('projFilter').value, first = channels[0] && channels[0].id;
     const list = (await req((await store()).getAll(IDX()))).filter(p => !fv || (p.channel || first) === fv).sort((a,b) => b.updated - a.updated).slice(0, 40);
     const chName = id => { const c = channels.find(x => x.id === (id || first)); return c ? ' · ' + c.name : ''; };
-    const kind = {pillars:'pillars', race:'bar race', versus:'head-to-head'};
+    const kind = {pillars:'pillars', race:'bar race', versus:'head-to-head', map:'world map'};
     $('projList').innerHTML = list.length ? list.map(p => `<div class="pj ${p.id === curId ? 'cur' : ''}" data-id="${esc(p.id)}"><div><b>${esc(p.name)}</b><span>${esc(kind[p.mode] || '')}${esc(chName(p.channel))} · ${p.count} items · ${new Date(p.updated).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}${p.id === curId ? ' · open now' : ''}</span></div>
       <button class="pjo" ${p.id === curId ? 'disabled' : ''}>Open</button><button class="pjd" aria-label="Delete ${esc(p.name)}">Delete</button></div>`).join('') : (fv ? '<p class="note">No projects for this channel yet.</p>' : '<p class="note">No saved projects yet.</p>');
   } catch(e) { $('projList').innerHTML = '<p class="note">This browser does not allow saving projects.</p>'; }
@@ -2468,13 +2759,16 @@ async function makeThumb(type = 'image/png', q){
   pause(); await preloadFlags();
   const W = 1280, H = 720, t = endStart() + 0.01;
   setSize(W, H); plateKey = '';
-  updateScene(t, true);
-  draw(t, {thumb:true, shift: L.mode === 'pillars' ? -SP*0.62 : 0});
-  const g = octx;
-  if(L.mode !== 'race'){
+  const g = octx, lay = S.thumbLayout || 'scene';
+  if(lay !== 'scene'){
+    const fl = [...L.arr].sort((a, b) => b.value - a.value).slice(0, 3).filter(i => !i.media).map(i => flagEntry(i.name)).filter(Boolean).map(f => f.done);
+    await Promise.race([Promise.all(fl), new Promise(r => setTimeout(r, 5000))]);
+    drawThumbLayout(g, W, H, lay);
+  } else { updateScene(t, true); draw(t, {thumb:true, shift: L.mode === 'pillars' ? -SP*0.62 : 0}); }
+  if(lay === 'scene' && L.mode !== 'race'){
     const sh = g.createLinearGradient(0, 0, W*0.7, 0); sh.addColorStop(0, 'rgba(0,0,0,.75)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = sh; g.fillRect(0, 0, W*0.7, H);
-    const words = String(S.title).toUpperCase().split(/\s+/).filter(Boolean), lines = [];
+    const words = String(S.thumbText || S.title).toUpperCase().split(/\s+/).filter(Boolean), lines = [];
     for(const w of words){ const l = lines[lines.length-1]; if(l && (l + ' ' + w).length <= 12) lines[lines.length-1] = l + ' ' + w; else lines.push(w); }
     const maxW = L.mode === 'versus' ? W*0.9 : W*0.56, n = Math.min(lines.length, 4), lh = Math.min(H*0.2, H*0.62/Math.max(1, n));
     g.textAlign = L.mode === 'versus' ? 'center' : 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
@@ -2489,6 +2783,9 @@ async function makeThumb(type = 'image/png', q){
   setTimeout(() => { if(!busy){ setPreviewSize(); updateScene(cur, true); draw(cur); } }, 1500);
   return blob;
 }
+async function thumbPreview(){ const b = await makeThumb('image/jpeg', 0.85); if(!b) return; const im = $('thumbPrev'); if(im.src) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b); im.hidden = false; }
+$('thumbPv').onclick = thumbPreview;
+['thumbLayout', 'thumbText'].forEach(id => $(id).addEventListener('change', () => { if(!$('thumbPrev').hidden) thumbPreview(); }));
 $('thumb').onclick = async () => {
   const blob = await makeThumb(); if(!blob) return;
   await saveBlob(blob, `${baseName()}-thumbnail.png`);
@@ -2660,10 +2957,11 @@ $('importFile').onchange = async e => {
 function chapterList(){
   if(!L) return [];
   const ch = [[0, 'Intro']];
-  if(L.mode === 'pillars'){
+  if(L.mode === 'pillars' || L.mode === 'map'){
     if(L.hm && L.hm.length) ch.push([S.intro, 'Honourable mentions']);
     const rk = rankMap(L.arr);
-    L.arr.forEach((it, k) => ch.push([Math.max(1, timeAtItem(k) - 0.5), `#${rk.get(it)} ${it.name} – ${shown(it)} ${S.unit}`.trim()]));
+    L.arr.forEach((it, k) => ch.push([Math.max(1, timeAtItem(k) - 0.5), quizOn() && k === L.n - 1 ? '#1 revealed' : `#${rk.get(it)} ${it.name} – ${shown(it)} ${S.unit}`.trim()]));
+    if(quizOn()) ch.splice(ch.length - 1, 0, [quizCount() - 0.5, 'Can you guess #1?']);
   } else if(L.mode === 'race'){
     const m = raceLabels.length, at = j => mainStart() + j*S.racePer;
     if(yearsLike() && m > 12){
@@ -2694,7 +2992,7 @@ function ytGenerate(){
   title = title.slice(0, 100);
   const lead = L.mode === 'race' ? `${tc(base)}: watch the ranking change from ${raceLabels[0]} to ${raceLabels[raceLabels.length-1]}.`
     : L.mode === 'versus' ? `${names.join(' vs ')}: who has more ${S.unit.toLowerCase()}? Winner: ${winner.name} with ${shown(winner)} ${S.unit}.`
-    : `${title}${S.order === 'asc' ? `, counted down from #${n} to #1` : ''}. Number one: ${winner.name} with ${shown(winner)} ${S.unit}.`;
+    : `${title}${S.order === 'asc' ? `, counted down from #${n} to #1` : ''}. ${quizOn() ? 'Can you guess the #1 before it is revealed? Write your guess in the comments!' : `Number one: ${winner.name} with ${shown(winner)} ${S.unit}.`}`;
   const raw = [base, S.title, S.sub && `${S.title} ${S.sub}`, `top ${n} ${S.title}`, L.mode === 'race' ? 'bar chart race' : L.mode === 'versus' ? 'comparison' : 'ranking', 'top ' + n, S.unit && `most ${S.unit}`,
     ...[...L.arr].sort((a,b) => b.value - a.value).slice(0, 15).map(i => i.name), S.brandName];
   const seen = new Set(), tags = []; let len = 0;
@@ -2714,7 +3012,7 @@ document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
 function srtText(){
   const cues = [], T = total();
   if(S.intro > 0.6) cues.push([0.3, S.intro - 0.2, `${S.title} ${S.sub}`.trim()]);
-  if(L.mode === 'pillars'){
+  if(L.mode === 'pillars' || L.mode === 'map'){
     if(L.hm && L.hm.length) cues.push([S.intro, mainStart() - 0.3, 'Honourable mentions: ' + L.hm.map(i => `${i.name} (${shown(i)})`).join(', ')]);
     const rk = rankMap(L.arr);
     L.arr.forEach((it, k) => { const a = timeAtItem(k) - 0.3, b = k < L.n - 1 ? timeAtItem(k+1) - 0.8 : endStart() + S.outro; cues.push([a, Math.max(a + 0.8, b), fill(S.capText, it, rk.get(it))]); });
