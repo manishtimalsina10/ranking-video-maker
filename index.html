@@ -77,10 +77,27 @@ button:disabled{opacity:.5;cursor:default}
 .pj span{font-size:12px;color:var(--mute)}
 .pj button{min-height:36px;padding:2px 10px;font-size:14px}
 .mode-only{display:none}
+.hist{margin-left:auto;display:flex;gap:6px}
+.hist button{min-height:36px;padding:4px 12px;font-size:14px}
+.help{border:0;padding:4px 0}
+.help summary{font-size:14px;font-weight:600;color:var(--pink2)}
+.help ol{padding-left:20px;margin:6px 0}
+.help li{margin:4px 0}
+#ytMsg a{color:var(--pink2)}
+@media(max-width:600px){
+  header{padding:10px 12px} h1{font-size:19px}
+  .stage{padding:10px} aside{padding:4px 12px 30px;border-left:0}
+  .row3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .it{grid-template-columns:30px 44px minmax(0,1fr) 66px 36px 36px;gap:4px}
+  .it .th{width:44px;height:44px}
+  .screen,#out{max-height:46vh}
+  .transport{flex-wrap:wrap} .transport input[type=range]{flex-basis:100%;order:3}
+  .hist{margin-left:0}
+}
 </style>
 </head>
 <body>
-<header><h1>Ranking pillars video maker</h1><p>3D pillar countdowns, bar races and head-to-heads. Paste a list, add pictures, press Export.</p></header>
+<header><h1>Ranking pillars video maker</h1><p>3D pillar countdowns, bar races and head-to-heads. Paste a list, add pictures, press Export.</p><div class="hist"><button id="undo" disabled title="Undo (Ctrl+Z)">↶ Undo</button><button id="redo" disabled title="Redo (Ctrl+Shift+Z)">↷ Redo</button></div></header>
 <main>
 <section class="stage">
   <div class="screen"><canvas id="out" width="1280" height="720"></canvas></div>
@@ -109,7 +126,18 @@ button:disabled{opacity:.5;cursor:default}
       <button id="addMediaBtn">Add pictures / clips…</button>
       <input id="addMedia" type="file" accept="image/*,video/*" multiple hidden>
       <button id="ytAll">Get YouTube thumbnails</button>
+      <button id="importBtn">Import CSV / Excel…</button>
+      <input id="importFile" type="file" accept=".csv,.tsv,.txt,.xlsx" hidden>
     </div>
+    <h3>Fill from YouTube</h3>
+    <p class="note">Paste only YouTube links (or one playlist link), one per line, press <b>Use this list</b>, then <b>Fill from YouTube</b>: names, today's numbers and thumbnails are filled in and sorted.</p>
+    <div class="row2" style="grid-template-columns:minmax(0,1fr) 130px">
+      <div><label for="ytKey">YouTube API key (kept only in this browser; not needed if signed in under 9.)</label><input id="ytKey" type="password" autocomplete="off"></div>
+      <div><label for="ytStat">Number</label><select id="ytStat"><option value="viewCount">Views</option><option value="likeCount">Likes</option><option value="commentCount">Comments</option></select></div>
+    </div>
+    <label class="chk"><input id="ytShort" type="checkbox"> Shorten video titles (drop “Official Video”, “| Movie name” and so on)</label>
+    <div class="btns"><button id="ytFill">Fill from YouTube</button></div>
+    <p class="note" id="ytFillMsg"></p>
     <p class="note">Pictures are matched to items by file name (e.g. <i>Bairan.jpg</i>), otherwise given out in order. Drop files on the list, click a square for one item, or press ⋯ on a row for its YouTube link, fact line and sound. Drag ⋮⋮ to reorder.</p>
     <div id="warn"></div>
     <label for="order">Order</label>
@@ -118,6 +146,7 @@ button:disabled{opacity:.5;cursor:default}
       <option value="desc">Biggest first, smallest last</option>
       <option value="list">Keep my list order</option>
     </select>
+    <div class="mode-only" data-modes="pillars"><label for="hm">Honourable mentions: show this many of the smallest items as a quick picture strip before the countdown (0 = off)</label><input id="hm" type="number" min="0" max="20" step="1"></div>
     <div id="list"></div>
   </details>
   <details open>
@@ -239,6 +268,8 @@ button:disabled{opacity:.5;cursor:default}
       <div><label for="fps">Frame rate</label><select id="fps"><option value="30">30 fps</option><option value="60">60 fps</option></select></div>
       <div><label for="quality">File size</label><select id="quality"><option value="standard">Standard (smaller)</option><option value="high">High</option><option value="max">Maximum</option></select></div>
     </div>
+    <label class="chk"><input id="endScreen" type="checkbox"> Leave room for YouTube end-screen boxes (the video shrinks to the top at the very end)</label>
+    <div><label for="esLen">End-screen seconds (YouTube allows 5–20)</label><input id="esLen" type="number" min="5" max="20" step="1"></div>
     <div class="btns"><button id="export" class="main">Export MP4</button><button id="draft">Quick draft</button><button id="thumb">YouTube thumbnail</button><button id="cancel" hidden>Cancel</button></div>
     <div class="row2" style="grid-template-columns:minmax(0,1fr) 90px;align-items:end">
       <button id="batch" style="margin-top:10px">Export video + 9:16 Short of the top</button>
@@ -246,6 +277,36 @@ button:disabled{opacity:.5;cursor:default}
     </div>
     <div class="prog"><i id="bar"></i></div>
     <div id="status">Quick draft makes a small, fast 360p video to check timing. Use Chrome or Edge.</div>
+  </details>
+  <details>
+    <summary>9. YouTube: title, description, upload</summary>
+    <div class="btns" style="margin-top:4px"><button id="ytGen">Write title, description & tags</button><button id="srtBtn">Download subtitles (.srt)</button></div>
+    <label for="ytTitle">Video title</label><input id="ytTitle" type="text" maxlength="100">
+    <label for="ytDesc">Description (with timestamps)</label><textarea id="ytDesc" style="min-height:180px"></textarea>
+    <label for="ytTags">Tags, separated by commas</label><input id="ytTags" type="text">
+    <div class="btns"><button data-copy="ytTitle">Copy title</button><button data-copy="ytDesc">Copy description</button><button data-copy="ytTags">Copy tags</button></div>
+    <h3>Upload straight to YouTube</h3>
+    <details class="help"><summary>One-time setup (about 5 minutes) — please read</summary>
+      <ol class="note">
+        <li>Open <b>console.cloud.google.com</b> with the Google account of your channel and create a project.</li>
+        <li>APIs &amp; Services → Library → turn on <b>YouTube Data API v3</b>.</li>
+        <li>OAuth consent screen: choose <b>External</b>, fill in the app name and your email, and add your own Google account under <b>Test users</b>.</li>
+        <li>Credentials → Create credentials → <b>OAuth client ID</b> → Web application. Under <b>Authorized JavaScript origins</b> add <code>https://manishtimalsina10.github.io</code>. Copy the client ID into the box below.</li>
+        <li>Optional, for “Fill from YouTube” without signing in: Credentials → Create credentials → <b>API key</b>.</li>
+      </ol>
+      <p class="note"><b>Good to know:</b> Google keeps videos uploaded through a new, unreviewed app <b>locked as private</b> until the app passes Google's free API audit (search “YouTube API Services audit form”). Until then, upload here as private and publish from YouTube Studio only after the audit, or use the files and the text above to upload by hand. Custom thumbnails need a phone-verified channel. Google allows about 6 uploads a day per project.</p>
+    </details>
+    <label for="ytClient">OAuth client ID (kept only in this browser)</label><input id="ytClient" type="text" autocomplete="off" placeholder="….apps.googleusercontent.com">
+    <div class="btns"><button id="ytSign">Sign in with Google</button><span class="fname" id="ytWho">Not signed in.</span></div>
+    <div class="row2">
+      <div><label for="ytPrivacy">Visibility</label><select id="ytPrivacy"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></div>
+      <div><label for="ytCat">Category</label><select id="ytCat"><option value="10">Music</option><option value="24">Entertainment</option><option value="17">Sports</option><option value="27">Education</option><option value="25">News &amp; Politics</option><option value="22">People &amp; Blogs</option></select></div>
+    </div>
+    <label class="chk"><input id="ytKids" type="checkbox"> Made for kids</label>
+    <label class="chk"><input id="ytAlsoShort" type="checkbox"> Also upload the 9:16 Short of the top (number set in 8. Export)</label>
+    <div class="btns"><button id="ytUp" class="main">Render &amp; upload to YouTube</button></div>
+    <div class="prog"><i id="ytBar"></i></div>
+    <p class="note" id="ytMsg">Uses the resolution, shape and thumbnail settings above.</p>
   </details>
 </aside>
 </main>
@@ -319,7 +380,8 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   per:3.5, racePer:2.5, raceTop:10, vsGrow:6, intro:3, outro:5, mstart:0, mvol:100, ivol:100, duck:30, whooshEach:true, whooshFinal:true, sfx:70,
   captions:false, capText:'#{rank}  {name}  ·  {value} {unit}', capPos:'bottom',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
-  aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5};
+  aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5,
+  hm:0, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
@@ -359,7 +421,7 @@ function parseList(text){
     const um = line.match(/https?:\/\/\S+/); if(um){ yt = um[0]; line = line.replace(um[0], '').replace(/[\s\-–—,|;:\t]+$/, '').trim(); }
     line = line.replace(/^#?\d+\s*[.)]\s+/, '');
     const m = line.match(/^(.*?)\s*(?:\s[-–—]\s|[,\t:|;]|\s{2,})\s*([$€£₹]?[\d.,]+\s*[a-z]*)\s*([a-z ]*)$/i) || line.match(/^(.*\D)\s+([$€£₹]?[\d.,]+\s*[kmbt]?)$/i);
-    if(!m) continue;
+    if(!m){ if(yt) out.push(newItem({name: line.trim(), yt})); continue; }
     const value = parseNum(m[2]);
     if(!isFinite(value)) continue;
     out.push(newItem({name: m[1].trim(), raw: m[2].trim().replace(/\s+/g,'').replace(/^[$€£₹]/,''), value, yt, fact}));
@@ -575,9 +637,11 @@ listBox.addEventListener('drop', e => { listBox.classList.remove('drop'); if(dra
 
 /* ---------- settings UI ---------- */
 const FIELDS = ['mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
-  'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop'];
-const CHECKS = ['rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro'];
-const AUDIO_KEYS = ['mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro'];
+  'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
+  'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat'];
+const CHECKS = ['rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort'];
+const NO_REBUILD = ['ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
+const AUDIO_KEYS = ['mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
   CHECKS.forEach(f => { $(f).checked = !!S[f]; });
@@ -591,6 +655,7 @@ function fillFields(){
 FIELDS.concat(CHECKS).forEach(f => $(f).addEventListener('input', () => {
   const el = $(f);
   S[f] = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range') ? (parseFloat(el.value) || 0) : el.value;
+  if(NO_REBUILD.includes(f)){ autosave(); recordHist(); return; }
   if(f === 'theme' && THEMES[S.theme]) Object.assign(S, (({bg,color,labelc,unitc,card,pillar}) => ({bg,color,labelc,unitc,card,pillar}))(THEMES[S.theme]));
   if(['color','labelc','unitc'].includes(f)) S.theme = 'custom';
   if(f === 'bg' && S.bg === 'image' && !bgMedia) $('bgfile').click();
@@ -852,7 +917,11 @@ function addCity(x0, x1, bottom, maxTop, far){
 function rebuild(){
   if(!ready) return;
   disposeGroup();
-  const arr = S.mode === 'race' ? items.filter(i => i.name) : modeItems();
+  let arr = S.mode === 'race' ? items.filter(i => i.name) : modeItems(), hm = [];
+  if(S.mode === 'pillars' && S.hm > 0 && !limitTop && arr.length - S.hm >= 2){
+    const small = new Set([...arr].sort((a,b) => a.value - b.value).slice(0, S.hm|0));
+    hm = [...small].sort((a,b) => a.value - b.value); arr = arr.filter(i => !small.has(i));
+  }
   if(!arr.length){ L = null; updateTimeline(); draw(cur); return; }
   if(S.mode === 'race'){
     arr.forEach(i => { if(!i.series || i.series.length !== raceLabels.length) i.series = raceLabels.map(() => i.value); });
@@ -882,7 +951,7 @@ function rebuild(){
       P.card.it = it; P.card.rank = S.rank ? ranks.get(it) : 0; P.card.k = k; P.it = it;
       setPillarTop(P, tops[k]); pillars.push(P);
     });
-    L = {mode:'pillars', arr, tops, pz, n, pillars, cards: pillars.map(P => P.card)};
+    L = {mode:'pillars', arr, tops, pz, n, pillars, cards: pillars.map(P => P.card), hm};
     if(S.bg === 'city3d') addCity(0, (n-1)*SP, bottom, Math.max(...tops), true);
   }
   mixKey = '';
@@ -892,18 +961,21 @@ let rbT; const rebuildSoon = () => { clearTimeout(rbT); rbT = setTimeout(rebuild
 
 /* ---------- timeline & camera ---------- */
 const mainDur = () => !L ? 1 : L.mode === 'race' ? Math.max(0.001, (raceLabels.length-1)*S.racePer) : L.mode === 'versus' ? 0.3 + S.vsGrow : Math.max(0.001, (L.n-1)*S.per);
-const endStart = () => S.intro + mainDur();
-const total = () => L ? endStart() + S.outro : 1;
+const hmDur = () => L && L.hm && L.hm.length ? clamp(1.4 + L.hm.length*0.75, 3, 12) : 0;
+const mainStart = () => S.intro + hmDur();
+const endStart = () => mainStart() + mainDur();
+const esDur = () => S.endScreen ? clamp(S.esLen || 12, 5, 20) : 0;
+const total = () => L ? endStart() + S.outro + esDur() : 1;
 function travel(u, a){
   u = clamp(u,0,1); const k = 1/(1-a);
   if(u < a) return k*u*u/(2*a);
   if(u > 1-a) return 1 - k*(1-u)*(1-u)/(2*a);
   return k*(u - a/2);
 }
-function sAt(t){ const n = L.n; if(n < 2) return 0; return travel((t - S.intro)/mainDur(), Math.min(0.45, 0.6/(n-1)))*(n-1); }
-function timeAtItem(k){ let lo = S.intro, hi = endStart(); if(k <= 0) return lo; for(let i=0;i<40;i++){ const m = (lo+hi)/2; if(sAt(m) < k) lo = m; else hi = m; } return hi; }
-const growAt = t => sstep((t - S.intro - 0.3)/S.vsGrow);
-function timeVsStop(frac){ let lo = S.intro + 0.3, hi = endStart(); for(let i=0;i<40;i++){ const m = (lo+hi)/2; if(growAt(m) < frac) lo = m; else hi = m; } return hi; }
+function sAt(t){ const n = L.n; if(n < 2) return 0; return travel((t - mainStart())/mainDur(), Math.min(0.45, 0.6/(n-1)))*(n-1); }
+function timeAtItem(k){ let lo = mainStart(), hi = endStart(); if(k <= 0) return lo; for(let i=0;i<40;i++){ const m = (lo+hi)/2; if(sAt(m) < k) lo = m; else hi = m; } return hi; }
+const growAt = t => sstep((t - mainStart() - 0.3)/S.vsGrow);
+function timeVsStop(frac){ let lo = mainStart() + 0.3, hi = endStart(); for(let i=0;i<40;i++){ const m = (lo+hi)/2; if(growAt(m) < frac) lo = m; else hi = m; } return hi; }
 function camAt(t, aspect, shift = 0){
   const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   const end = clamp((t - endStart())/Math.max(0.5,S.outro), 0, 1);
@@ -945,7 +1017,7 @@ function updateScene(t, all){
 
 /* ---------- bar race ---------- */
 function raceVals(t){
-  const m = raceLabels.length, tp = clamp((t - S.intro)/S.racePer, 0, Math.max(0, m-1));
+  const m = raceLabels.length, tp = clamp((t - mainStart())/S.racePer, 0, Math.max(0, m-1));
   const i = Math.max(0, Math.min(m-2, Math.floor(tp))), f = m > 1 ? tp - i : 0;
   return {tp, vals: L.arr.map(it => m > 1 ? it.series[i] + (it.series[i+1]-it.series[i])*f : it.series[0])};
 }
@@ -1032,7 +1104,7 @@ function drawEnding(g, W, H, e){
   g.restore();
 }
 function drawCaption(g, W, H, t){
-  if(!S.captions || L.mode !== 'pillars' || t < S.intro || t > endStart() + 0.2) return;
+  if(!S.captions || L.mode !== 'pillars' || t < mainStart() - 0.2 || t > endStart() + 0.2) return;
   const s = sAt(t), k = Math.round(s), d = Math.abs(s - k), a = 1 - sstep((d - 0.22)/0.16);
   if(a <= 0) return;
   const it = L.arr[k], rank = [...L.arr].sort((x,y) => y.value - x.value).indexOf(it) + 1;
@@ -1075,7 +1147,7 @@ function draw(t, o = {}){
   const T = total();
   const showIn = o.thumb ? 1 : S.intro > 0 ? sstep((t - (S.intro - 0.45))/0.9) : 1;
   if(showIn > 0){
-    const p = makePlate(W, H), prog = clamp((t - S.intro)/(mainDur() + S.outro), 0, 1);
+    const p = makePlate(W, H), prog = clamp((t - S.intro)/Math.max(1, T - S.intro), 0, 1);
     g.drawImage(p, -prog*(p.width - W), 0);
     if(L.mode === 'race'){
       g.fillStyle = `rgba(0,0,0,${0.3 + S.dim/200})`; g.fillRect(0,0,W,H);
@@ -1087,7 +1159,7 @@ function draw(t, o = {}){
       renderer.render(scene, camera);
       g.drawImage(renderer.domElement, 0, 0, W, H);
       g.drawImage(vignette(W, H), 0, 0);
-      if(!o.thumb) drawWinner(g, W, H, t);
+      if(!o.thumb){ drawWinner(g, W, H, t); drawHM(g, W, H, t); }
     }
     if(o.thumb) return;
     g.fillStyle = `rgba(0,0,0,${1-showIn})`; g.fillRect(0,0,W,H);
@@ -1103,9 +1175,55 @@ function draw(t, o = {}){
   }
   drawCaption(g, W, H, t);
   drawBrand(g, W, H, showIn);
-  drawEnding(g, W, H, clamp((t - endStart() - 0.4)/0.7, 0, 1));
+  const es = S.endScreen ? clamp((t - (endStart() + S.outro))/0.9, 0, 1) : 0;
+  drawEnding(g, W, H, clamp((t - endStart() - 0.4)/0.7, 0, 1) * (1 - sstep(es*1.6)));
+  if(es > 0) drawEndScreen(g, W, H, sstep(es));
   const fo = clamp((t - (T - 1))/1, 0, 1);
   if(fo > 0){ g.fillStyle = `rgba(0,0,0,${sstep(fo)})`; g.fillRect(0,0,W,H); }
+}
+const rankMap = arr => new Map([...arr].sort((a,b) => b.value - a.value).map((it,k) => [it, k+1]));
+function drawHM(g, W, H, t){
+  if(!L.hm || !L.hm.length) return;
+  const t0 = S.intro, d = hmDur(); if(t < t0 - 0.3 || t > t0 + d) return;
+  const a = sstep((t - t0 + 0.3)/0.4) * (1 - sstep((t - (t0 + d - 0.45))/0.45));
+  if(a <= 0) return;
+  const u = Math.min(W,H), n = L.hm.length, portrait = W/H < 1;
+  g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(0,0,0,.62)'; g.fillRect(0,0,W,H);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = S.unitc; fitFont(g, 'HONOURABLE MENTIONS', 900, u*0.065, W*0.9); g.fillText('HONOURABLE MENTIONS', W/2, H*(portrait ? 0.16 : 0.13));
+  const cols = Math.min(n, portrait ? 2 : n <= 3 ? n : n <= 6 ? 3 : n <= 8 ? 4 : 5), rows = Math.ceil(n/cols);
+  const areaW = W*0.92, areaH = H*(portrait ? 0.68 : 0.76), cw = Math.min(areaW/cols, areaH/rows/1.24), ch = cw*1.24;
+  const x0 = W/2 - cw*cols/2, y0 = H*(portrait ? 0.24 : 0.21) + (areaH - ch*rows)/2;
+  const np = L.arr.length;
+  L.hm.forEach((it, j) => {
+    const tj = t0 + 0.35 + j*Math.max(0.25, (d - 1.3)/n), pop = sstep((t - tj)/0.35);
+    if(pop <= 0) return;
+    const cx = x0 + (j % cols)*cw + cw/2, cy = y0 + Math.floor(j/cols)*ch, s = cw*0.78, sc = 0.7 + 0.3*pop;
+    g.save(); g.globalAlpha = a*pop; g.translate(cx, cy + ch*0.45); g.scale(sc, sc); g.translate(-cx, -(cy + ch*0.45));
+    const ix = cx - s/2, iy = cy + cw*0.06;
+    g.save(); rrect(g, ix, iy, s, s, s*0.08); g.clip();
+    if(it.media) cover(g, it.media.el, ix, iy, s, s); else placeholder(g, it.name, ix, iy, s, s);
+    g.restore();
+    g.fillStyle = S.unitc; rrect(g, ix + s*0.04, iy + s*0.04, s*0.3, s*0.17, s*0.05); g.fill();
+    g.fillStyle = S.labelc; fitFont(g, '#' + (np + n - j), 800, s*0.12, s*0.26); g.fillText('#' + (np + n - j), ix + s*0.19, iy + s*0.128);
+    g.fillStyle = '#fff'; fitFont(g, it.name, 700, cw*0.095, cw*0.92); g.fillText(it.name, cx, iy + s + cw*0.09);
+    g.fillStyle = S.unitc; fitFont(g, shown(it) + ' ' + S.unit, 800, cw*0.085, cw*0.92); g.fillText(shown(it) + ' ' + S.unit, cx, iy + s + cw*0.2);
+    g.restore();
+  });
+  g.restore();
+}
+let esC = null;
+function drawEndScreen(g, W, H, k){
+  if(!esC || esC.width !== W || esC.height !== H) esC = mkCanvas(W, H);
+  const c = esC.getContext('2d'); c.clearRect(0,0,W,H); c.drawImage(out, 0, 0);
+  const p = makePlate(W, H); g.drawImage(p, -(p.width - W), 0);
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0,0,W,H);
+  const portrait = W/H < 1, f = 1 - (portrait ? 0.5 : 0.56)*k;
+  const bw = W*f, bh = H*f, bx = (W - bw)/2, by = (H - bh)/2*(1 - k) + H*(portrait ? 0.08 : 0.05)*k, u = Math.min(W,H);
+  g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = u*0.03*k; g.fillStyle = '#000'; rrect(g, bx, by, bw, bh, u*0.02*k); g.fill(); g.restore();
+  g.save(); rrect(g, bx, by, bw, bh, u*0.02*k); g.clip(); g.drawImage(esC, bx, by, bw, bh); g.restore();
+  if(k > 0.6){ g.save(); g.globalAlpha = (k - 0.6)/0.4; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    fitFont(g, 'THANKS FOR WATCHING', 800, u*0.04, W*0.8); g.fillText('THANKS FOR WATCHING', W/2, by + bh + u*0.06); g.restore(); }
 }
 function activeVideos(t){
   if(!L || L.mode === 'race') return L ? L.arr.filter(i => i.media && i.media.kind === 'video').map(i => ({it:i})) : [];
@@ -1149,7 +1267,7 @@ async function buildMix(rate){
   const pillarsMode = L.mode === 'pillars', n = L.n;
   const times = pillarsMode ? L.arr.map((_, k) => timeAtItem(k)) : [];
   if(pillarsMode){
-    const wins = L.arr.map((_, k) => [k ? (times[k-1]+times[k])/2 : Math.max(0, S.intro - 0.3), k < n-1 ? (times[k]+times[k+1])/2 : T]);
+    const wins = L.arr.map((_, k) => [k ? (times[k-1]+times[k])/2 : Math.max(0, mainStart() - 0.3), k < n-1 ? (times[k]+times[k+1])/2 : T]);
     L.arr.forEach((it, k) => {
       if(!it.audio) return;
       const [a, b] = wins[k], src = off.createBufferSource(), gn = off.createGain(), v = S.ivol/100;
@@ -1183,10 +1301,11 @@ async function buildMix(rate){
     gn.gain.setValueAtTime(0, tb); gn.gain.linearRampToValueAtTime(0.9*fx, tb + 0.02); gn.gain.exponentialRampToValueAtTime(0.001, tb + 1.1);
     o.connect(gn).connect(master); o.start(tb); o.stop(tb + 1.2); };
   if(pillarsMode){
+    if(S.whooshEach && L.hm && L.hm.length){ whoosh(S.intro - 0.35, 0.8, 0.25*fx); whoosh(mainStart() - 0.6, 0.8, 0.25*fx); }
     if(S.whooshEach) for(let k = 1; k < n - (S.whooshFinal ? 1 : 0); k++) whoosh(times[k] - Math.min(0.7, S.per*0.6), Math.min(0.9, S.per*0.7), 0.22*fx);
     if(S.whooshFinal && n > 1){ const a = times[n-2] + (times[n-1]-times[n-2])*0.15; whoosh(a, Math.min(2, (times[n-1]-a)*0.95), 0.55*fx); boom(times[n-1] - 0.05); }
   } else if(L.mode === 'versus'){
-    if(S.whooshEach) whoosh(S.intro + 0.3, Math.min(2, S.vsGrow*0.5), 0.35*fx);
+    if(S.whooshEach) whoosh(mainStart() + 0.3, Math.min(2, S.vsGrow*0.5), 0.35*fx);
     if(S.whooshFinal) boom(endStart() - 0.05);
   } else if(S.whooshFinal) boom(endStart() - 0.05);
   return off.startRendering();
@@ -1307,6 +1426,7 @@ async function restore({meta, blobs}){
   items = await Promise.all((meta.items || []).map(async r => newItem({name:r.name, raw:r.raw, value:r.value, yt:r.yt||'', fact:r.fact||'', series:r.series||null, aStart:r.aStart||0,
     media: await media(r.media), audio: await sound(r.audio), voice: await sound(r.voice)})));
   fillFields(); showNames(); renderList(); plateKey = ''; mixKey = ''; setPreviewSize(); rebuild();
+  resetHist();
 }
 let db = null;
 function idb(){
@@ -1376,7 +1496,7 @@ $('tplGo').onclick = async () => {
 };
 let saveT;
 function autosave(){ clearTimeout(saveT); saveT = setTimeout(() => saveProject().catch(() => {}), 1200); }
-function changed(relist){ if(relist) renderList(); autosave(); rebuildSoon(); }
+function changed(relist){ if(relist) renderList(); autosave(); rebuildSoon(); recordHist(); }
 
 async function saveBlob(blob, name){
   try {
@@ -1482,13 +1602,13 @@ async function exportVideo({W, H, fps, draft = false, name}){
   $('bar').style.width = '100%';
   return {blob: new Blob([muxer.target.buffer], {type:'video/mp4'}), secs: (performance.now()-started)/1000, T, silent: !!(audio && !acfg)};
 }
-async function runExport(jobs){
-  if(!L){ setStatus('Add items first.'); return; }
-  if(busy) return;
+async function runExport(jobs, keep){
+  if(!L){ setStatus('Add items first.'); return null; }
+  if(busy) return null;
   pause();
-  if(typeof VideoEncoder === 'undefined' || typeof Mp4Muxer === 'undefined') return exportRealtime();
+  if(typeof VideoEncoder === 'undefined' || typeof Mp4Muxer === 'undefined'){ if(keep){ setStatus('This browser cannot render for upload. Please use Chrome or Edge.'); return null; } return exportRealtime(); }
   cancelled = false; lock(true);
-  const saved = {aspect:S.aspect}, done = [];
+  const saved = {aspect:S.aspect}, done = [], results = [];
   try {
     for(const job of jobs){
       if(cancelled) break;
@@ -1499,14 +1619,16 @@ async function runExport(jobs){
       const r = await exportVideo({W, H, fps: job.draft ? 15 : +S.fps, draft: job.draft, name: job.label});
       if(!r) break;
       const fname = `${baseName()}${job.suffix || ''}-${S.aspect.replace(':','x')}-${Math.min(W,H)}p.mp4`;
-      if(await saveBlob(r.blob, fname)) done.push(`${fname} (${(r.blob.size/1048576).toFixed(1)} MB, ${fmtT(r.T)} long, made in ${Math.round(r.secs)} s)${r.silent ? ' — no sound: this browser could not encode it' : ''}`);
+      if(keep){ results.push({blob:r.blob, fname, job}); done.push(fname); }
+      else if(await saveBlob(r.blob, fname)) done.push(`${fname} (${(r.blob.size/1048576).toFixed(1)} MB, ${fmtT(r.T)} long, made in ${Math.round(r.secs)} s)${r.silent ? ' — no sound: this browser could not encode it' : ''}`);
     }
-    setStatus(cancelled ? 'Cancelled.' + (done.length ? ' Saved: ' + done.join('; ') : '') : 'Saved to your Downloads folder: ' + done.join('; '));
+    setStatus(cancelled ? 'Cancelled.' + (done.length ? ' Saved: ' + done.join('; ') : '') : (keep ? 'Rendered: ' : 'Saved to your Downloads folder: ') + done.join('; '));
   } catch(e) {
     setStatus('Export failed: ' + (e.message || e));
   } finally {
     limitTop = 0; S.aspect = saved.aspect; lock(false); rebuild(); setPreviewSize(); updateScene(cur, true); draw(cur);
   }
+  return cancelled ? null : results;
 }
 $('export').onclick = () => runExport([{label:'Video'}]);
 $('draft').onclick = () => runExport([{label:'Draft', draft:true, suffix:'-draft'}]);
@@ -1549,8 +1671,8 @@ async function exportRealtime(){
 }
 
 /* YouTube thumbnail */
-$('thumb').onclick = async () => {
-  if(!L || busy){ if(!L) setStatus('Add items first.'); return; }
+async function makeThumb(type = 'image/png', q){
+  if(!L || busy){ if(!L) setStatus('Add items first.'); return null; }
   pause();
   const W = 1280, H = 720, t = endStart() + 0.01;
   setSize(W, H); plateKey = '';
@@ -1571,11 +1693,342 @@ $('thumb').onclick = async () => {
     if(S.sub && L.mode !== 'versus'){ fitFont(g, S.sub, 900, lh*0.85, maxW); g.lineWidth = lh*0.12; g.strokeStyle = '#000'; g.strokeText(S.sub, x, y); g.fillStyle = S.unitc; g.fillText(S.sub, x, y); }
   }
   drawBrand(g, W, H, 1);
-  const blob = await new Promise(r => out.toBlob(r, 'image/png'));
+  const blob = await new Promise(r => out.toBlob(r, type, q));
+  setTimeout(() => { if(!busy){ setPreviewSize(); updateScene(cur, true); draw(cur); } }, 1500);
+  return blob;
+}
+$('thumb').onclick = async () => {
+  const blob = await makeThumb(); if(!blob) return;
   await saveBlob(blob, `${baseName()}-thumbnail.png`);
   setStatus('Thumbnail saved to your Downloads folder (1280×720).');
-  setTimeout(() => { setPreviewSize(); updateScene(cur, true); draw(cur); }, 1500);
 };
+/* ---------- local keys ---------- */
+for(const [id, k] of [['ytKey','rpvm-ytkey'], ['ytClient','rpvm-ytclient']]){
+  try { $(id).value = localStorage.getItem(k) || ''; } catch(e) {}
+  $(id).addEventListener('input', () => { try { localStorage.setItem(k, $(id).value.trim()); } catch(e) {} });
+}
+
+/* ---------- YouTube data ---------- */
+let ytToken = null;
+const tokenOk = () => ytToken && ytToken.exp > Date.now();
+async function apiErr(r){ try { const j = await r.json(); return (j.error && j.error.message) || ('error ' + r.status); } catch(e) { return 'error ' + r.status; } }
+async function ytApi(path, params){
+  const key = $('ytKey').value.trim();
+  if(!tokenOk() && !key) throw new Error('paste a YouTube API key, or sign in under 9. YouTube');
+  const q = new URLSearchParams(params); if(!tokenOk()) q.set('key', key);
+  const r = await fetch(`https://www.googleapis.com/youtube/v3/${path}?${q}`, tokenOk() ? {headers:{Authorization:'Bearer ' + ytToken.access_token}} : {});
+  if(!r.ok) throw new Error(await apiErr(r));
+  return r.json();
+}
+function cleanTitle(t){
+  let s = String(t).replace(/\[[^\]]*\]|\([^)]*\)|【[^】]*】/g, ' ');
+  s = s.split(/\s[|｜]\s|\s\|\s?|\s[-–—]\s(?=.*(official|video|song|lyric|audio|full|movie|feat|ft\.))/i)[0];
+  s = s.replace(/\b(official\s*)?(music\s*)?(video|audio|lyric(al)?s?|full\s*song|video\s*song|visuali[sz]er)\b/gi, ' ').replace(/\s*[|:,\-–—]+\s*$/,'');
+  return s.replace(/\s+/g, ' ').trim() || String(t).trim();
+}
+$('ytFill').onclick = async () => {
+  const msg = t => { $('ytFillMsg').textContent = t; };
+  const b = $('ytFill'); b.disabled = true;
+  try {
+    const out = [];
+    for(const it of items){
+      const pl = String(it.yt||'').match(/[?&]list=([\w-]+)/);
+      if(pl && !ytId(it.yt)){
+        msg('Reading the playlist…'); let page = '';
+        do {
+          const j = await ytApi('playlistItems', {part:'contentDetails', playlistId:pl[1], maxResults:50, ...(page ? {pageToken:page} : {})});
+          j.items.forEach(x => out.push(newItem({yt:'https://youtu.be/' + x.contentDetails.videoId})));
+          page = j.nextPageToken;
+        } while(page && out.length < 300);
+      } else out.push(it);
+    }
+    items = out;
+    const todo = items.filter(i => ytId(i.yt));
+    if(!todo.length) throw new Error('no YouTube links in the list yet');
+    let got = 0;
+    for(let k = 0; k < todo.length; k += 50){
+      msg(`Reading ${Math.min(k+50, todo.length)} of ${todo.length} videos…`);
+      const chunk = todo.slice(k, k+50);
+      const j = await ytApi('videos', {part:'snippet,statistics', id: chunk.map(i => ytId(i.yt)).join(',')});
+      const by = new Map(j.items.map(x => [x.id, x]));
+      chunk.forEach(it => {
+        const v = by.get(ytId(it.yt)); if(!v) return;
+        if(!it.name || it._auto){ it.name = S.ytShort ? cleanTitle(v.snippet.title) : v.snippet.title; it._auto = true; }
+        const n = +v.statistics[S.ytStat];
+        if(isFinite(n)){ it.value = n; it.raw = short(n); got++; }
+      });
+    }
+    if(['Views','Likes','Comments'].includes(S.unit)) S.unit = {viewCount:'Views', likeCount:'Likes', commentCount:'Comments'}[S.ytStat];
+    const need = todo.filter(i => !i.media);
+    for(const [k, it] of need.entries()){ msg(`Getting thumbnail ${k+1} of ${need.length}…`); const md = await fetchThumb(ytId(it.yt)); if(md) it.media = md; }
+    if(S.mode !== 'pillars' && S.mode !== 'versus'){ S.mode = 'pillars'; }
+    S.order = 'asc'; fillFields(); changed(true);
+    const missing = todo.length - got;
+    msg(`Filled ${got} of ${todo.length} videos with today's numbers.` + (missing ? ` ${missing} could not be read (private, removed or hidden counts).` : '') + ' Check the names: you can edit them in the list.');
+  } catch(e) { msg('Could not fill from YouTube: ' + e.message); }
+  b.disabled = false;
+};
+
+/* ---------- import CSV / Excel ---------- */
+async function readXlsx(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf), td = new TextDecoder();
+  let eocd = -1; for(let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  if(eocd < 0) throw new Error('this is not an Excel .xlsx file');
+  const cnt = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true); const files = {};
+  for(let k = 0; k < cnt; k++){
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    files[td.decode(u8.subarray(p + 46, p + 46 + nlen))] = {method, csize, off}; p += 46 + nlen + xlen + clen;
+  }
+  const get = async name => {
+    const f = files[name]; if(!f) return null;
+    const s = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true), data = u8.subarray(s, s + f.csize);
+    if(f.method === 0) return td.decode(data);
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+  const X = s => new DOMParser().parseFromString(s, 'application/xml');
+  const ss = await get('xl/sharedStrings.xml');
+  const strings = ss ? [...X(ss).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
+  const sheet = files['xl/worksheets/sheet1.xml'] ? 'xl/worksheets/sheet1.xml' : Object.keys(files).filter(n => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort()[0];
+  if(!sheet) throw new Error('no sheet found in the file');
+  const rows = [];
+  for(const row of X(await get(sheet)).getElementsByTagName('row')){
+    const r = [];
+    for(const c of row.getElementsByTagName('c')){
+      const col = (c.getAttribute('r') || '').replace(/\d+/g, '').split('').reduce((a, ch) => a*26 + ch.charCodeAt(0) - 64, 0) - 1;
+      const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+      let val = t === 'inlineStr' ? [...c.getElementsByTagName('t')].map(x => x.textContent).join('') : v ? v.textContent : '';
+      if(t === 's') val = strings[+val] ?? '';
+      r[col >= 0 ? col : r.length] = val;
+    }
+    rows.push(Array.from(r, x => x ?? ''));
+  }
+  return rows;
+}
+function parseCSV(text){
+  const first = text.split('\n')[0], sep = first.includes('\t') ? '\t' : first.split(';').length > first.split(',').length ? ';' : ',';
+  const rows = []; let row = [], f = '', q = false;
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(q){ if(c === '"'){ if(text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if(c === '"') q = true;
+    else if(c === sep){ row.push(f); f = ''; }
+    else if(c === '\n' || c === '\r'){ if(c === '\r' && text[i+1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if(f || row.length){ row.push(f); rows.push(row); }
+  return rows;
+}
+function rowsToText(rows){
+  rows = rows.map(r => r.map(x => String(x ?? '').trim())).filter(r => r.some(Boolean));
+  if(rows.length < 1) throw new Error('the file is empty');
+  const isNum = x => x !== '' && /\d/.test(x) && !/youtu|http/i.test(x) && isFinite(parseNum(x)) && /^[$€£₹]?[\d.,\s]+[a-z]*$/i.test(x);
+  const data1 = rows[1] || rows[0];
+  if(rows.length > 1 && data1.slice(1).filter(isNum).length >= 3) return {mode:'race', text: rows.map(r => [r[0], ...r.slice(1).map(x => x.replace(/,/g,''))].join('\t')).join('\n')};
+  const head = rows[0], hasHead = head.some(h => /name|title|song|item|player|country|channel|view|value|count|number|score|runs|link|url|fact|note/i.test(h)) && !head.some(isNum);
+  const body = hasHead ? rows.slice(1) : rows, sample = body[0] || [];
+  const find = (re, test) => { let i = hasHead ? head.findIndex(h => re.test(h)) : -1; if(i < 0 && test) i = sample.findIndex(test); return i; };
+  const link = find(/link|url|youtube/i, x => /youtu|http/i.test(x));
+  const val = find(/view|value|count|number|score|runs|net|subs|population|total|amount|likes/i, (x, i) => i !== link && isNum(x));
+  const name = find(/name|title|song|item|player|country|channel|person/i, (x, i) => i !== link && i !== val && x && !isNum(x));
+  const fact = hasHead ? head.findIndex(h => /fact|note|info|detail|release|year|date/i.test(h)) : -1;
+  if(val < 0 && link < 0) throw new Error('could not find a column with numbers or YouTube links');
+  return {mode:'pillars', text: body.map(r => {
+    const nm = name >= 0 ? r[name] : '', v = val >= 0 ? r[val] : '', l = link >= 0 ? r[link] : '', fc = fact >= 0 && fact !== val && fact !== name ? r[fact] : '';
+    return [nm && v ? `${nm} - ${v.replace(/,/g,'')}` : nm || '', l, fc ? `[${fc}]` : ''].filter(Boolean).join(nm && v ? ' - ' : ' ').replace(/ - \[/, ' [');
+  }).filter(Boolean).join('\n')};
+}
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  try {
+    const rows = /\.xlsx$/i.test(f.name) ? await readXlsx(await f.arrayBuffer()) : parseCSV(await f.text());
+    const r = rowsToText(rows);
+    if(r.mode === 'race' || S.mode === 'race'){ S.mode = r.mode; fillFields(); }
+    $('bulk').value = r.text; applyText(r.text); changed(true);
+    setStatus(`Imported ${items.length} items from ${f.name}.` + (r.mode === 'race' ? ' Several number columns found, so it is set up as a bar race.' : ''));
+  } catch(err) { setStatus('Could not import that file: ' + err.message); }
+};
+
+/* ---------- YouTube text ---------- */
+function chapterList(){
+  if(!L) return [];
+  const ch = [[0, 'Intro']];
+  if(L.mode === 'pillars'){
+    if(L.hm && L.hm.length) ch.push([S.intro, 'Honourable mentions']);
+    const rk = rankMap(L.arr);
+    L.arr.forEach((it, k) => ch.push([Math.max(1, timeAtItem(k) - 0.5), `#${rk.get(it)} ${it.name} – ${shown(it)} ${S.unit}`.trim()]));
+  } else if(L.mode === 'race'){
+    raceLabels.forEach((y, j) => ch.push([mainStart() + j*S.racePer, String(y)]));
+  } else {
+    const w = [...L.arr].sort((a,b) => b.value - a.value)[0];
+    ch.push([mainStart(), L.arr.map(i => i.name).join(' vs ')], [endStart(), `Winner: ${w.name} – ${shown(w)} ${S.unit}`]);
+  }
+  const outc = []; ch.forEach(c => { if(!outc.length || c[0] - outc[outc.length-1][0] >= 1) outc.push(c); });
+  return outc;
+}
+function ytGenerate(){
+  if(!L){ setStatus('Add items first.'); return; }
+  const n = L.arr.length + (L.hm ? L.hm.length : 0), base = `${S.title} ${S.sub}`.trim();
+  const tc = s => s.toLowerCase().replace(/(^|[\s(\-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  const names = L.arr.map(i => i.name), winner = [...L.arr].sort((a,b) => b.value - a.value)[0];
+  let title;
+  if(L.mode === 'race') title = `${tc(base)} | Bar Chart Race`;
+  else if(L.mode === 'versus') title = `${names.join(' vs ')} | ${tc(base)}`;
+  else title = (/top\s*\d+/i.test(S.title) ? '' : `Top ${n} `) + tc(base);
+  title = title.slice(0, 100);
+  const lead = L.mode === 'race' ? `${tc(base)}: watch the ranking change from ${raceLabels[0]} to ${raceLabels[raceLabels.length-1]}.`
+    : L.mode === 'versus' ? `${names.join(' vs ')}: who has more ${S.unit.toLowerCase()}? Winner: ${winner.name} with ${shown(winner)} ${S.unit}.`
+    : `${title}${S.order === 'asc' ? `, counted down from #${n} to #1` : ''}. Number one: ${winner.name} with ${shown(winner)} ${S.unit}.`;
+  const raw = [base, S.title, S.sub && `${S.title} ${S.sub}`, `top ${n} ${S.title}`, L.mode === 'race' ? 'bar chart race' : L.mode === 'versus' ? 'comparison' : 'ranking', 'top ' + n, S.unit && `most ${S.unit}`,
+    ...[...L.arr].sort((a,b) => b.value - a.value).slice(0, 15).map(i => i.name), S.brandName];
+  const seen = new Set(), tags = []; let len = 0;
+  for(const t0 of raw){ const t = String(t0 || '').toLowerCase().replace(/[<>,"]/g, '').replace(/\s+/g, ' ').trim(); if(!t || seen.has(t) || t.length > 60) continue; if(len + t.length + 2 > 480) break; seen.add(t); tags.push(t); len += t.length + 2; }
+  const hash = [tc(S.title).replace(/[^\p{L}\p{N}]+/gu, ''), S.sub.replace(/[^\p{L}\p{N}]+/gu, ''), L.mode === 'race' ? 'BarChartRace' : 'Ranking'].filter(Boolean).map(h => '#' + h);
+  const desc = [lead, '', 'Timestamps', ...chapterList().map(([t, l]) => `${fmtT(t)} ${l}`), '', S.endText,
+    S.brandName ? `Subscribe to ${S.brandName} for more rankings.` : 'Subscribe for more rankings.', '', hash.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  S.ytTitle = title; S.ytDesc = desc.slice(0, 4900); S.ytTags = tags.join(', ');
+  fillFields(); autosave(); recordHist();
+}
+$('ytGen').onclick = ytGenerate;
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  const el = $(b.dataset.copy);
+  try { await navigator.clipboard.writeText(el.value); } catch(e) { el.select(); document.execCommand('copy'); }
+  const t = b.textContent; b.textContent = 'Copied'; setTimeout(() => b.textContent = t, 1200);
+});
+function srtText(){
+  const cues = [], T = total();
+  if(S.intro > 0.6) cues.push([0.3, S.intro - 0.2, `${S.title} ${S.sub}`.trim()]);
+  if(L.mode === 'pillars'){
+    if(L.hm && L.hm.length) cues.push([S.intro, mainStart() - 0.3, 'Honourable mentions: ' + L.hm.map(i => `${i.name} (${shown(i)})`).join(', ')]);
+    const rk = rankMap(L.arr);
+    L.arr.forEach((it, k) => { const a = timeAtItem(k) - 0.3, b = k < L.n - 1 ? timeAtItem(k+1) - 0.8 : endStart() + S.outro; cues.push([a, Math.max(a + 0.8, b), fill(S.capText, it, rk.get(it))]); });
+  } else if(L.mode === 'race'){
+    raceLabels.forEach((y, j) => { const a = mainStart() + (j - 0.5)*S.racePer, top = L.arr.map(it => [it, it.series[j]]).sort((x, z) => z[1] - x[1])[0];
+      cues.push([Math.max(S.intro, a), a + S.racePer - 0.1, `${y}: ${top[0].name} leads with ${fmtV(top[1])} ${S.unit}`]); });
+  } else {
+    const w = [...L.arr].sort((a,b) => b.value - a.value)[0];
+    cues.push([mainStart(), endStart() - 0.2, L.arr.map(i => i.name).join(' vs ')], [endStart(), endStart() + S.outro, `Winner: ${w.name} – ${shown(w)} ${S.unit}`]);
+  }
+  if(S.endText) cues.push([endStart() + 0.5, Math.min(T, endStart() + S.outro), S.endText]);
+  const ts = s => { s = Math.max(0, s); const ms = Math.round(s*1000); return `${String(Math.floor(ms/3600000)).padStart(2,'0')}:${String(Math.floor(ms/60000)%60).padStart(2,'0')}:${String(Math.floor(ms/1000)%60).padStart(2,'0')},${String(ms%1000).padStart(3,'0')}`; };
+  return cues.filter(c => c[2]).map((c, i) => `${i+1}\n${ts(c[0])} --> ${ts(c[1])}\n${String(c[2]).replace(/\s+/g, ' ').trim()}\n`).join('\n');
+}
+$('srtBtn').onclick = async () => {
+  if(!L){ setStatus('Add items first.'); return; }
+  await saveBlob(new Blob([srtText()], {type:'application/x-subrip'}), baseName() + '.srt');
+  setStatus(`Subtitles saved as ${baseName()}.srt. Upload it in YouTube Studio → Subtitles.`);
+};
+
+/* ---------- YouTube upload ---------- */
+function loadGIS(){
+  if(window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = () => res(); s.onerror = () => rej(new Error('could not load Google sign-in')); document.head.appendChild(s); });
+}
+if($('ytClient').value) loadGIS().catch(() => {});
+$('ytClient').addEventListener('change', () => { if($('ytClient').value.trim()) loadGIS().catch(() => {}); });
+async function ytSignIn(){
+  const id = $('ytClient').value.trim();
+  if(!/\.apps\.googleusercontent\.com$/.test(id)) throw new Error('paste your OAuth client ID first (see One-time setup)');
+  await loadGIS();
+  await new Promise((res, rej) => {
+    const tc = google.accounts.oauth2.initTokenClient({client_id:id,
+      scope:'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly',
+      callback: r => { if(r.error) return rej(new Error(r.error_description || r.error)); ytToken = {access_token:r.access_token, exp: Date.now() + (r.expires_in - 60)*1000}; res(); },
+      error_callback: e => rej(new Error(e.type === 'popup_closed' ? 'the sign-in window was closed' : e.type === 'popup_failed_to_open' ? 'the sign-in window was blocked; allow pop-ups for this site' : (e.message || e.type)))});
+    tc.requestAccessToken();
+  });
+  try { const j = await ytApi('channels', {part:'snippet', mine:'true'}); const c = j.items && j.items[0]; $('ytWho').textContent = c ? 'Signed in: ' + c.snippet.title : 'Signed in (this account has no channel yet).'; }
+  catch(e) { $('ytWho').textContent = 'Signed in.'; }
+}
+$('ytSign').onclick = async () => { try { await ytSignIn(); } catch(e) { $('ytMsg').textContent = 'Sign-in failed: ' + e.message; } };
+function ytUpload(blob, meta, onProg){
+  return (async () => {
+    const r = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {method:'POST',
+      headers:{Authorization:'Bearer ' + ytToken.access_token, 'Content-Type':'application/json; charset=UTF-8', 'X-Upload-Content-Type':'video/mp4', 'X-Upload-Content-Length':String(blob.size)},
+      body: JSON.stringify(meta)});
+    if(!r.ok) throw new Error(await apiErr(r));
+    const uid = r.headers.get('X-GUploader-UploadID');
+    const url = r.headers.get('Location') || (uid && `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status&upload_id=${encodeURIComponent(uid)}`);
+    if(!url) throw new Error('YouTube did not return an upload address');
+    return new Promise((res, rej) => {
+      const x = new XMLHttpRequest(); x.open('PUT', url); x.setRequestHeader('Content-Type', 'video/mp4');
+      x.upload.onprogress = e => { if(e.lengthComputable) onProg(e.loaded/e.total); };
+      x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch(e) {}
+        if(x.status >= 200 && x.status < 300 && j.id) res(j); else rej(new Error((j.error && j.error.message) || 'upload failed with status ' + x.status)); };
+      x.onerror = () => rej(new Error('network error during upload'));
+      x.send(blob);
+    });
+  })();
+}
+async function ytThumb(id, blob){
+  const r = await fetch(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(id)}&uploadType=media`, {method:'POST', headers:{Authorization:'Bearer ' + ytToken.access_token, 'Content-Type':blob.type}, body:blob});
+  if(!r.ok) throw new Error(await apiErr(r));
+}
+$('ytUp').onclick = async () => {
+  const msg = h => { $('ytMsg').innerHTML = h; };
+  const b = $('ytUp'); b.disabled = true;
+  try {
+    if(!L) throw new Error('add items first');
+    if(!tokenOk()){ msg('Signing in…'); await ytSignIn(); }
+    if(!S.ytTitle) ytGenerate();
+    const jobs = [{label:'Video'}];
+    if(S.ytAlsoShort) jobs.push({label:'Short', aspect:'9:16', top: Math.max(2, S.shortTop|0), suffix:`-short-top${S.shortTop|0}`, short:true});
+    msg('Rendering the video… (see the progress bar in 8. Export)');
+    const res = await runExport(jobs, true);
+    if(!res || !res.length) throw new Error('rendering was cancelled or failed');
+    const thumb = await makeThumb('image/jpeg', 0.9);
+    const links = [];
+    for(const r of res){
+      if(!tokenOk()) await ytSignIn();
+      const snippet = {title: r.job.short ? `${S.ytTitle.slice(0, 90)} #shorts` : S.ytTitle, description: S.ytDesc,
+        tags: S.ytTags.split(',').map(s => s.trim()).filter(Boolean), categoryId: S.ytCat};
+      const v = await ytUpload(r.blob, {snippet, status:{privacyStatus:S.ytPrivacy, selfDeclaredMadeForKids:!!S.ytKids}},
+        p => { $('ytBar').style.width = (p*100).toFixed(1) + '%'; msg(`Uploading the ${r.job.label.toLowerCase()}: ${Math.round(p*100)}%`); });
+      let note = '';
+      if(thumb && !r.job.short){ try { await ytThumb(v.id, thumb); note = ', thumbnail set'; } catch(e) { note = ` (thumbnail not set: ${esc(e.message)})`; } }
+      const st = v.status && v.status.uploadStatus ? `, ${v.status.privacyStatus}` : '';
+      links.push(`${r.job.label}: <a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener">youtu.be/${esc(v.id)}</a>${st}${note}`);
+    }
+    msg('Uploaded. ' + links.join(' · ') + '. YouTube needs a few minutes to process it; check it in <a href="https://studio.youtube.com" target="_blank" rel="noopener">YouTube Studio</a>.');
+  } catch(e) { msg('Upload failed: ' + esc(e.message)); }
+  b.disabled = false;
+};
+
+/* ---------- undo / redo ---------- */
+let hist = [], hpos = -1, histT = 0, applyingHist = false;
+const stateKey = () => JSON.stringify({S, raceLabels, it: items.map(i => [i.name, i.raw, i.value, i.yt, i.fact, i.series, i.aStart, i.media && i.media.id, i.audio && i.audio.id, i.voice && i.voice.id]),
+  m: [music, bgMedia, logo, narr, introVoice, pillarTex].map(x => x && x.id)});
+function updHistBtns(){ $('undo').disabled = hpos <= 0; $('redo').disabled = hpos >= hist.length - 1; }
+function recordHist(){
+  clearTimeout(histT);
+  histT = setTimeout(() => {
+    if(applyingHist) return;
+    const key = stateKey(); if(hist[hpos] && hist[hpos].key === key) return;
+    hist = hist.slice(0, hpos + 1);
+    hist.push({key, S:{...S}, raceLabels:[...raceLabels], items: items.map(i => ({...i, series: i.series ? [...i.series] : null})), m:[music, bgMedia, logo, narr, introVoice, pillarTex]});
+    if(hist.length > 80) hist.shift();
+    hpos = hist.length - 1; updHistBtns();
+  }, 450);
+}
+function resetHist(){ hist = []; hpos = -1; updHistBtns(); recordHist(); }
+function applyHist(d){
+  clearTimeout(histT);
+  const s = hist[hpos + d]; if(!s || busy) return;
+  hpos += d; applyingHist = true;
+  S = {...s.S}; raceLabels = [...s.raceLabels]; items = s.items.map(i => ({...i, series: i.series ? [...i.series] : null}));
+  [music, bgMedia, logo, narr, introVoice, pillarTex] = s.m;
+  fillFields(); showNames(); renderList(); plateKey = ''; mixKey = ''; setPreviewSize(); rebuild(); autosave();
+  applyingHist = false; updHistBtns();
+}
+$('undo').onclick = () => applyHist(-1);
+$('redo').onclick = () => applyHist(1);
+document.addEventListener('keydown', e => {
+  if(!(e.ctrlKey || e.metaKey) || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if(k === 'z' && !e.shiftKey){ e.preventDefault(); applyHist(-1); }
+  else if((k === 'z' && e.shiftKey) || k === 'y'){ e.preventDefault(); applyHist(1); }
+});
+
 
 /* ---------- start ---------- */
 async function boot(){

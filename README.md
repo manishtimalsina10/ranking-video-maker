@@ -6,7 +6,8 @@ Make ranking videos in your browser: 3D pillar countdowns, bar races over the ye
 
 - Templates: most viewed songs, richest people, country comparison, cricket stats, channel bar race, X vs Y
 - Three video types: 3D pillars countdown, bar race (paste a table of yearly numbers), head-to-head (2–5 items)
-- Paste a list (`Name - 403M`, optional YouTube link and `[fact line]` at the end)
+- Paste a list (`Name - 403M`, optional YouTube link and `[fact line]` at the end), import CSV or Excel, or paste only YouTube links and fill names, today's views and thumbnails from YouTube
+- Honourable mentions strip before the countdown
 - Pictures, video clips, or YouTube thumbnails fetched automatically
 - Themes including neon and a 3D night city, card styles, your own pillar texture, rainbow colours
 - Captions per item; your own recorded or uploaded voiceover; AI voice (OpenAI, your own key, kept only in your browser)
@@ -14,6 +15,9 @@ Make ranking videos in your browser: 3D pillar countdowns, bar races over the ye
 - Channel name/logo, ending text and Subscribe button
 - Recent projects list (saved in your browser), plus project files (.rvm) you can reopen anywhere
 - MP4 export: 16:9, 9:16 or 1:1, 720p to 4K, 30/60 fps; quick 360p draft; full video + 9:16 Short of the top N in one go
-- YouTube thumbnail (1280×720 PNG)
+- YouTube thumbnail (1280×720 PNG), ready title, description with timestamps, tags and subtitles (.srt)
+- Room for YouTube end-screen boxes at the end
+- Upload straight to YouTube (needs your own Google Cloud OAuth client ID; see the setup steps in the tool)
+- Undo/redo, works on phones
 
-Everything runs in your browser. Nothing is uploaded, except the item texts sent to OpenAI when you generate an AI voice.
+Everything runs in your browser. Nothing is uploaded, except the item texts sent to OpenAI when you generate an AI voice, and what you send to YouTube when you fill from or upload to it.
