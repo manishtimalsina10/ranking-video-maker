@@ -135,6 +135,19 @@ button:disabled{opacity:.5;cursor:default}
       <input id="importFile" type="file" accept=".csv,.tsv,.txt,.xlsx" hidden>
     </div>
     <p class="note" id="listMsg"></p>
+    <div class="mode-only" data-modes="race">
+      <h3>Get real data from the World Bank</h3>
+      <p class="note">Fills the table above with a number for every year and country, keeping the countries that were ever near the top. Free, no key needed. From World Bank Open Data (CC BY 4.0); check the numbers before publishing.</p>
+      <label for="wbInd">Data</label><select id="wbInd"></select>
+      <div class="row3">
+        <div><label for="wbFrom">From year</label><input id="wbFrom" type="number" min="1960" max="2030" value="1960"></div>
+        <div><label for="wbTo">To year</label><input id="wbTo" type="number" min="1961" max="2030" value="2025"></div>
+        <div><label for="wbTop">Bars on screen</label><input id="wbTop" type="number" min="3" max="20" value="12"></div>
+      </div>
+      <div class="btns"><button id="wbGo">Get World Bank data</button></div>
+      <p class="note" id="wbMsg"></p>
+    </div>
+    <div class="mode-only" data-modes="pillars versus">
     <h3>Get from YouTube</h3>
     <p class="note">Each item needs a YouTube link: put it at the end of its line (<i>Bairan - 403M - https://youtu.be/…</i>), or paste only links, one per line, then press <b>Use this list</b>. <b>Get from YouTube</b> then adds each video's thumbnail as its picture. With an API key (or after signing in under 9.) it also fills in names and today's numbers.</p>
     <div class="row2" style="grid-template-columns:minmax(0,1fr) 130px">
@@ -144,6 +157,7 @@ button:disabled{opacity:.5;cursor:default}
     <label class="chk"><input id="ytShort" type="checkbox"> Shorten video titles (drop “Official Video”, “| Movie name” and so on)</label>
     <div class="btns"><button id="ytFill">Get from YouTube</button></div>
     <p class="note" id="ytFillMsg"></p>
+    </div>
     <p class="note"><b>Pictures:</b> click an item's square in the list below to choose a file or paste a link or copied picture, or drag a picture (even from another browser tab) onto its row. Pictures that a site won't hand over directly are fetched through free services (images.weserv.nl, r.jina.ai, microlink.io). Dropping several pictures at once on the list matches them by file name (e.g. <i>Bairan.jpg</i> → Bairan). Press ⋯ on a row for its YouTube link, fact line and sound. Drag ⋮⋮ to reorder.</p>
     <div id="warn"></div>
     <label for="order">Order</label>
@@ -195,6 +209,24 @@ button:disabled{opacity:.5;cursor:default}
     <div class="btns"><button id="bgBtn">Upload background image…</button><input id="bgfile" type="file" accept="image/*" hidden></div>
     <label for="blur">Background blur: <span id="blurv"></span>px</label><input id="blur" type="range" min="0" max="20" step="1">
     <label for="dim">Darken: <span id="dimv"></span>%</label><input id="dim" type="range" min="0" max="60" step="1">
+    <div class="mode-only" data-modes="race">
+      <h3>Bar race look</h3>
+      <div class="row2">
+        <div><label for="raceStyle">Style</label><select id="raceStyle"><option value="clean">Clean infographic (light)</option><option value="classic">Classic (uses the background above)</option></select></div>
+        <div><label for="raceAccent">Accent colour (clean style)</label><input id="raceAccent" type="color"></div>
+      </div>
+      <label class="chk"><input id="raceFlags" type="checkbox"> Country flags, added automatically when an item has no picture</label>
+      <label class="chk"><input id="racePanel" type="checkbox"> Side panel: #1 right now, total and key moments (clean style)</label>
+      <label for="raceTotal">Name of the total in the panel (leave empty to hide it)</label><input id="raceTotal" type="text" placeholder="e.g. World total">
+      <label for="raceEvents">Key moments: one per line, starting with its year (or column name)</label><textarea id="raceEvents" rows="3" spellcheck="false" placeholder="1973 Oil crisis&#10;2008 Financial crisis"></textarea>
+      <label class="chk"><input id="raceAuto" type="checkbox"> Also add “X passes Y” and “X takes #1” moments automatically</label>
+      <label for="raceSource">Data credit, shown in the corner</label><input id="raceSource" type="text" placeholder="e.g. Data: World Bank (CC BY 4.0)">
+      <h3>Scenes after the race</h3>
+      <label class="chk"><input id="raceThen" type="checkbox"> Then vs now: the first year's top 10 next to the last year's</label>
+      <label class="chk"><input id="raceClimb" type="checkbox"> Biggest climbers</label>
+      <label class="chk"><input id="racePodium" type="checkbox"> Final podium (top 3), shown with your ending text</label>
+      <label for="raceSceneSec">Seconds per scene (10 or more keeps YouTube chapters working)</label><input id="raceSceneSec" type="number" min="3" max="20" step="0.5">
+    </div>
   </details>
   <details>
     <summary>4. Channel</summary>
@@ -401,6 +433,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   captions:false, capText:'#{rank}  {name}  ·  {value} {unit}', capPos:'bottom',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5,
+  raceStyle:'clean', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null,
   channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
@@ -745,7 +778,7 @@ function applyText(text){
 }
 const listMsg = t => { $('listMsg').textContent = t; };
 $('applyBulk').onclick = () => {
-  applyText($('bulk').value); changed(true);
+  S.raceTotalVals = null; applyText($('bulk').value); changed(true);
   listMsg(items.length ? `${items.length} items loaded.` : S.mode === 'race' ? 'No rows could be read. First row: Name, 2020, 2021… then one row per item.' : 'No lines could be read. Use the form “Name - 403M”.');
 };
 const listBox = $('list').parentElement;
@@ -776,15 +809,15 @@ listBox.addEventListener('drop', async e => {
 /* ---------- settings UI ---------- */
 const FIELDS = ['mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
-  'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat'];
-const CHECKS = ['rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts'];
+  'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec'];
+const CHECKS = ['rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium'];
 const NO_REBUILD = ['useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
 const AUDIO_KEYS = ['mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
   CHECKS.forEach(f => { $(f).checked = !!S[f]; });
   $('blurv').textContent = S.blur; $('dimv').textContent = S.dim;
-  document.querySelectorAll('.mode-only').forEach(el => el.style.display = el.dataset.modes.split(' ').includes(S.mode) ? '' : 'none');
+  document.querySelectorAll('.mode-only').forEach(el => el.style.display = el.dataset.modes.split(' ').includes(S.mode) ? 'block' : 'none');
   $('bulkHelp').innerHTML = S.mode === 'race'
     ? 'Paste a table. First row: <b>Name, 2020, 2021, …</b> then one row per item: <b>Channel A, 150M, 190M, …</b> (no thousands commas; or paste from a spreadsheet)'
     : 'Paste one item per line: <b>Name - 403M</b>. Optional: a YouTube link and a [fact] at the end: <b>Name - 403M - https://youtu.be/… [Released 2026]</b>';
@@ -1064,7 +1097,7 @@ function rebuild(){
   if(!arr.length){ L = null; updateTimeline(); draw(cur); return; }
   if(S.mode === 'race'){
     arr.forEach(i => { if(!i.series || i.series.length !== raceLabels.length) i.series = raceLabels.map(() => i.value); });
-    L = {mode:'race', arr, n:arr.length};
+    L = {mode:'race', arr, n:arr.length}; L.st = raceStats(arr);
     mixKey = ''; updateTimeline(); draw(cur); return;
   }
   group = new THREE.Group(); scene.add(group);
@@ -1099,7 +1132,7 @@ function rebuild(){
 let rbT; const rebuildSoon = () => { clearTimeout(rbT); rbT = setTimeout(rebuild, 250); };
 
 /* ---------- timeline & camera ---------- */
-const mainDur = () => !L ? 1 : L.mode === 'race' ? Math.max(0.001, (raceLabels.length-1)*S.racePer) : L.mode === 'versus' ? 0.3 + S.vsGrow : Math.max(0.001, (L.n-1)*S.per);
+const mainDur = () => !L ? 1 : L.mode === 'race' ? raceYearsDur() + raceTailDur() : L.mode === 'versus' ? 0.3 + S.vsGrow : Math.max(0.001, (L.n-1)*S.per);
 const hmDur = () => L && L.hm && L.hm.length ? clamp(1.4 + L.hm.length*0.75, 3, 12) : 0;
 const mainStart = () => S.intro + hmDur();
 const endStart = () => mainStart() + mainDur();
@@ -1161,7 +1194,8 @@ function raceVals(t){
   return {tp, vals: L.arr.map(it => m > 1 ? it.series[i] + (it.series[i+1]-it.series[i])*f : it.series[0])};
 }
 function ranksAt(t){ const {vals} = raceVals(t); const idx = vals.map((_,i) => i).sort((a,b) => vals[b]-vals[a]); const r = new Array(vals.length); idx.forEach((i,k) => r[i] = k); return r; }
-function drawRace(g, W, H, t){
+function drawRace(g, W, H, t, A = 1){
+  g.save(); g.globalAlpha = A;
   const {tp, vals} = raceVals(t), N = Math.min(S.raceTop, L.n), J = 9;
   const pos = new Array(L.n).fill(0);
   for(let j = 0; j < J; j++){ const r = ranksAt(t - j*0.04); r.forEach((v,i) => pos[i] += Math.min(v, N) / J); }
@@ -1179,18 +1213,411 @@ function drawRace(g, W, H, t){
     if(pos[i] > N - 0.02) continue;
     const it = L.arr[i], y = top + pos[i]*slot + (slot - bh)/2, a = clamp(N - pos[i], 0, 1);
     const len = Math.max(bh*0.3, vals[i]/maxV*maxLen);
-    g.globalAlpha = a;
+    g.globalAlpha = A*a;
     g.fillStyle = itemColor(it, i, L.n); rrect(g, x0, y, len, bh, bh*0.18); g.fill();
     g.fillStyle = 'rgba(255,255,255,.18)'; rrect(g, x0, y, len, bh*0.45, bh*0.18); g.fill();
     g.textAlign = 'right'; g.fillStyle = '#fff'; fitFont(g, it.name, 700, bh*0.42, labelW); g.fillText(it.name, x0 - W*0.01, y + bh/2);
     const cx = x0 + len + bh*0.08 + bh/2, cy = y + bh/2;
     g.save(); g.beginPath(); g.arc(cx, cy, bh*0.5, 0, 7); g.clip();
-    if(it.media) cover(g, it.media.el, cx - bh/2, cy - bh/2, bh, bh); else placeholder(g, it.name, cx - bh/2, cy - bh/2, bh, bh);
+    const fl = !it.media && flagFor(it.name);
+    if(it.media) cover(g, it.media.el, cx - bh/2, cy - bh/2, bh, bh); else if(fl) cover(g, fl, cx - bh/2, cy - bh/2, bh, bh); else placeholder(g, it.name, cx - bh/2, cy - bh/2, bh, bh);
     g.restore(); g.lineWidth = Math.max(2, bh*0.05); g.strokeStyle = '#fff'; g.beginPath(); g.arc(cx, cy, bh*0.5, 0, 7); g.stroke();
     g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `700 ${bh*0.4}px ${FAM}`; g.fillText(fmtV(vals[i]), cx + bh*0.62, cy);
   }
-  g.globalAlpha = 1;
+  g.restore();
 }
+/* ---------- countries & flags ---------- */
+const COUNTRY_SRC = "us:United States|USA|US|America|United States of America;cn:China;jp:Japan;de:Germany|West Germany;in:India;gb:United Kingdom|UK|Britain|Great Britain|England;fr:France;it:Italy;br:Brazil;ca:Canada;ru:Russia|Russian Federation|Soviet Union|USSR;kr:South Korea|Korea|Korea Rep|Republic of Korea;au:Australia;es:Spain;mx:Mexico;id:Indonesia;nl:Netherlands|Holland;sa:Saudi Arabia;tr:Turkey|Turkiye;ch:Switzerland;pl:Poland;tw:Taiwan;be:Belgium;se:Sweden;ar:Argentina;ie:Ireland;at:Austria;no:Norway;il:Israel;ae:United Arab Emirates|UAE;th:Thailand;sg:Singapore;bd:Bangladesh;vn:Vietnam|Viet Nam;ir:Iran|Iran Islamic Rep;my:Malaysia;ph:Philippines;dk:Denmark;co:Colombia;hk:Hong Kong|Hong Kong SAR China;za:South Africa;eg:Egypt|Egypt Arab Rep;pk:Pakistan;cl:Chile;ro:Romania;cz:Czechia|Czech Republic;fi:Finland;pt:Portugal;nz:New Zealand;pe:Peru;kz:Kazakhstan;iq:Iraq;gr:Greece;dz:Algeria;qa:Qatar;hu:Hungary;ua:Ukraine;ng:Nigeria;kw:Kuwait;ma:Morocco;et:Ethiopia;sk:Slovakia|Slovak Republic;ec:Ecuador;ke:Kenya;do:Dominican Republic;lk:Sri Lanka;gt:Guatemala;om:Oman;bg:Bulgaria;ve:Venezuela|Venezuela RB;uz:Uzbekistan;ao:Angola;cr:Costa Rica;lu:Luxembourg;hr:Croatia;pa:Panama;uy:Uruguay;rs:Serbia;lt:Lithuania;si:Slovenia;by:Belarus;tz:Tanzania;gh:Ghana;mm:Myanmar|Burma;cd:DR Congo|Congo Dem Rep|Democratic Republic of the Congo;ci:Ivory Coast|Cote d Ivoire;np:Nepal;af:Afghanistan;ug:Uganda;cm:Cameroon;jo:Jordan;tn:Tunisia;bh:Bahrain;bo:Bolivia;py:Paraguay;lv:Latvia;ee:Estonia;ly:Libya;sd:Sudan;sy:Syria|Syrian Arab Republic;ye:Yemen|Yemen Rep;kp:North Korea|Korea Dem People s Rep;cu:Cuba;is:Iceland;cy:Cyprus;mt:Malta;sn:Senegal;zm:Zambia;zw:Zimbabwe;mz:Mozambique;mg:Madagascar;kh:Cambodia;la:Laos|Lao PDR;mn:Mongolia;ge:Georgia;am:Armenia;az:Azerbaijan;al:Albania;mk:North Macedonia;ba:Bosnia and Herzegovina;md:Moldova;me:Montenegro;tm:Turkmenistan;kg:Kyrgyzstan|Kyrgyz Republic;tj:Tajikistan;lb:Lebanon;ps:Palestine|West Bank and Gaza;bt:Bhutan;mv:Maldives;mu:Mauritius;na:Namibia;bw:Botswana;rw:Rwanda;so:Somalia;ss:South Sudan;ml:Mali;ne:Niger;td:Chad;bf:Burkina Faso;bj:Benin;tg:Togo;gn:Guinea;sl:Sierra Leone;lr:Liberia;mw:Malawi;ga:Gabon;cg:Congo|Congo Rep|Republic of the Congo;gq:Equatorial Guinea;ht:Haiti;jm:Jamaica;tt:Trinidad and Tobago;hn:Honduras;sv:El Salvador;ni:Nicaragua;pr:Puerto Rico;bs:Bahamas|Bahamas The;bb:Barbados;fj:Fiji;pg:Papua New Guinea;bn:Brunei|Brunei Darussalam;mo:Macao|Macau|Macao SAR China;er:Eritrea;dj:Djibouti;bi:Burundi;ls:Lesotho;sz:Eswatini|Swaziland;gm:Gambia|Gambia The;cv:Cabo Verde|Cape Verde;mr:Mauritania;sr:Suriname;gy:Guyana;bz:Belize;li:Liechtenstein;mc:Monaco;sm:San Marino;ad:Andorra;eu:European Union|EU";
+const cnorm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const COUNTRY = new Map(), COUNTRY_NAME = {};
+COUNTRY_SRC.split(';').forEach(e => { const [c, names] = e.split(':'); const ns = names.split('|'); COUNTRY_NAME[c] = ns[0]; ns.forEach(n => COUNTRY.set(cnorm(n), c)); });
+const flagCache = new Map();
+function flagEntry(name){
+  const c = COUNTRY.get(cnorm(name)); if(!c) return null;
+  let f = flagCache.get(c);
+  if(!f){
+    f = {img: new Image(), ok: false}; f.img.crossOrigin = 'anonymous';
+    f.done = new Promise(res => { f.img.onload = () => { f.ok = true; res(); if(!playing && !busy) draw(cur); }; f.img.onerror = () => res(); });
+    f.img.src = `https://flagcdn.com/w160/${c}.png`; flagCache.set(c, f);
+  }
+  return f;
+}
+const flagFor = name => { if(!S.raceFlags) return null; const f = flagEntry(name); return f && f.ok ? f.img : null; };
+async function preloadFlags(){
+  if(!L || L.mode !== 'race' || !S.raceFlags) return;
+  const ps = L.arr.map(it => flagEntry(it.name)).filter(Boolean).map(f => f.done);
+  await Promise.race([Promise.all(ps), new Promise(r => setTimeout(r, 6000))]);
+}
+const racePic = it => it.media ? it.media.el : flagFor(it.name);
+function drawPic(g, el, x, y, w, h, line){
+  g.save(); rrect(g, x, y, w, h, h*0.14); g.clip(); cover(g, el, x, y, w, h); g.restore();
+  if(line){ g.lineWidth = Math.max(1, h*0.035); g.strokeStyle = line; rrect(g, x, y, w, h, h*0.14); g.stroke(); }
+}
+
+/* ---------- race data: ranks, leaders, moments, climbers ---------- */
+const RACE_PAL = ['#4a74b9','#e8679a','#efb43f','#43aedb','#8b6cc9','#59bd6d','#c73a6b','#e5553f','#2f9a76','#f08a3a','#5b8bd6','#d4a017','#9c4fb0','#3fa7a0','#e0735a','#6f9a3a','#b85c8a','#4f6fa8','#d97b2b','#7a7fd1'];
+const raceColor = i => S.raceStyle === 'clean' ? (RACE_PAL[i] || `hsl(${Math.round((i*137.508 + 10) % 360)}, 60%, 58%)`) : itemColor(L.arr[i], i, L.n);
+const yearsLike = () => raceLabels.length > 1 && raceLabels.every(l => /^\d{4}$/.test(String(l).trim()));
+const stepWord = () => yearsLike() ? 'years' : 'rounds';
+function raceStats(arr){
+  const m = raceLabels.length, rk = [], lead = [], streak = [], years1 = new Array(arr.length).fill(0);
+  for(let j = 0; j < m; j++){
+    const ord = arr.map((_, i) => i).filter(i => arr[i].series[j] > 0).sort((a, b) => arr[b].series[j] - arr[a].series[j]);
+    const r = new Array(arr.length).fill(0); ord.forEach((i, k) => r[i] = k + 1); rk.push(r);
+    lead.push(ord[0] ?? -1); streak.push(j && lead[j] === lead[j-1] ? streak[j-1] + 1 : 1); if(ord.length) years1[ord[0]]++;
+  }
+  const ev = [];
+  for(const line of String(S.raceEvents || '').split(/\r?\n/)){
+    const mm = line.trim().match(/^(\S+?)[\s:–-]+(.+)$/); if(!mm) continue;
+    const j = raceLabels.findIndex(l => String(l).trim() === mm[1]); if(j < 0) continue;
+    ev.push({j, parts:[{t:mm[2].trim()}], user:true});
+  }
+  if(S.raceAuto){
+    const seen = new Map();
+    for(let j = 1; j < m; j++){
+      if(lead[j] >= 0 && lead[j] !== lead[j-1] && lead[j-1] >= 0){ ev.push({j, parts:[{f:arr[lead[j]].name}, {t:arr[lead[j]].name + ' takes #1'}]}); continue; }
+      for(let a = 0; a < arr.length; a++){
+        const ra = rk[j][a], pa = rk[j-1][a]; if(!ra || !pa || ra >= pa || ra > 5) continue;
+        for(let b = 0; b < arr.length; b++){
+          const rb = rk[j][b], pb = rk[j-1][b]; if(!rb || !pb || !(pb < pa && rb > ra)) continue;
+          const key = Math.min(a, b) + ':' + Math.max(a, b); if(seen.has(key) && j - seen.get(key) < 10) continue; seen.set(key, j);
+          ev.push({j, parts:[{f:arr[a].name}, {t:arr[a].name + ' passes '}, {f:arr[b].name}, {t:arr[b].name}]});
+        }
+      }
+    }
+  }
+  ev.sort((a, b) => a.j - b.j || (b.user ? 1 : 0) - (a.user ? 1 : 0));
+  let climb = [];
+  if(m >= 2){
+    climb = arr.map((it, i) => ({i, a: rk[0][i], b: rk[m-1][i], x: it.series[0] > 0 ? it.series[m-1]/it.series[0] : 0}))
+      .filter(c => c.a && c.b && c.a > c.b && c.b <= Math.max(S.raceTop, 10)).map(c => ({...c, g: c.a - c.b}))
+      .sort((p, q) => q.g - p.g || q.x - p.x).slice(0, 4);
+  }
+  const most = years1.indexOf(Math.max(...years1));
+  return {rk, lead, streak, ev, climb, most, mostN: years1[most] || 0};
+}
+const RACE_HOLD = 1.5;
+const raceYearsDur = () => Math.max(0.001, (raceLabels.length - 1)*S.racePer);
+const sceneLen = () => clamp(S.raceSceneSec || 7, 3, 20);
+function raceScenes(){
+  if(!L || L.mode !== 'race' || raceLabels.length < 2 || !L.st) return [];
+  const s = []; if(S.raceThen) s.push('then'); if(S.raceClimb && L.st.climb.length) s.push('climb'); return s;
+}
+const raceTailDur = () => { const n = raceScenes().length; return (n || (S.racePodium && raceLabels.length > 1) ? RACE_HOLD : 0) + n*sceneLen(); };
+function totalAt(tp){
+  const tv = S.raceTotalVals, m = raceLabels.length, i = Math.max(0, Math.min(m - 2, Math.floor(tp))), f = m > 1 ? tp - i : 0;
+  if(tv && tv.length === m){ const a = tv[i], b = tv[Math.min(m-1, i+1)]; return a == null || b == null ? null : a + (b - a)*f; }
+  return L.arr.reduce((s, it) => s + (m > 1 ? it.series[i] + (it.series[i+1] - it.series[i])*f : it.series[0]), 0);
+}
+function racePal(){
+  return S.raceStyle === 'clean'
+    ? {ink:'#23211d', sub:'#857e72', faint:'rgba(35,33,29,.08)', card:'#fffdf8', line:'rgba(35,33,29,.07)', accent:S.raceAccent, bg:'#f5efe3', flagLine:'rgba(0,0,0,.12)'}
+    : {ink:'#ffffff', sub:'rgba(255,255,255,.72)', faint:'rgba(255,255,255,.13)', card:'rgba(0,0,0,.42)', line:'rgba(255,255,255,.14)', accent:S.unitc, bg:null, flagLine:'rgba(255,255,255,.5)'};
+}
+function niceStep(x){ const p = Math.pow(10, Math.floor(Math.log10(x))), f = x/p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10)*p; }
+function racePos(t, N){ const pos = new Array(L.n).fill(0), J = 9; for(let j = 0; j < J; j++){ const r = ranksAt(t - j*0.04); r.forEach((v, i) => pos[i] += Math.min(v, N)/J); } return pos; }
+function richW(g, parts, fs){ let w = 0; for(const p of parts) w += p.f ? (flagFor(p.f) ? fs*1.45 + fs*0.3 : 0) : g.measureText(p.t).width; return w; }
+function drawRich(g, parts, x, y, fs, weight, color, maxW, line){
+  g.font = `${weight} ${fs}px ${FAM}`; let w = richW(g, parts, fs);
+  if(w > maxW){ fs *= maxW/w; g.font = `${weight} ${fs}px ${FAM}`; }
+  g.textAlign = 'left'; g.fillStyle = color;
+  for(const p of parts){
+    if(p.f){ const im = flagFor(p.f); if(im){ drawPic(g, im, x, y - fs*0.5, fs*1.45, fs, line); x += fs*1.75; } }
+    else { g.fillStyle = color; g.fillText(p.t, x, y); x += g.measureText(p.t).width; }
+  }
+  return x;
+}
+function card(g, P, x, y, w, h, u){
+  g.save(); g.shadowColor = P.bg ? 'rgba(60,40,10,.08)' : 'rgba(0,0,0,0)'; g.shadowBlur = u*0.02; g.shadowOffsetY = u*0.004;
+  g.fillStyle = P.card; rrect(g, x, y, w, h, u*0.016); g.fill(); g.restore();
+  g.lineWidth = Math.max(1, u*0.0015); g.strokeStyle = P.line; rrect(g, x, y, w, h, u*0.016); g.stroke();
+}
+function label(g, P, text, x, y, fs){ g.textAlign = 'left'; g.fillStyle = P.sub; g.font = `700 ${fs}px ${FAM}`; if('letterSpacing' in g) g.letterSpacing = (fs*0.08) + 'px'; g.fillText(text.toUpperCase(), x, y); if('letterSpacing' in g) g.letterSpacing = '0px'; }
+
+/* ---------- clean bar race ---------- */
+function drawRaceClean(g, W, H, t, A){
+  const P = racePal(), {tp, vals} = raceVals(t), N = Math.min(S.raceTop, L.n), pos = racePos(t, N);
+  const port = W/H < 1.2, u = Math.min(W, H), panel = S.racePanel, m = raceLabels.length;
+  const cL = W*0.035, cR = !port && panel ? W*0.69 : W*0.965;
+  const top = H*(port ? 0.2 : 0.215), bot = H*(port ? (panel ? 0.68 : 0.9) : 0.885), slot = (bot - top)/N, bh = slot*0.68;
+  const jr = clamp(Math.round(tp), 0, m - 1);
+  g.save(); g.globalAlpha = A; g.textBaseline = 'middle';
+  g.textAlign = 'left'; g.fillStyle = P.ink; fitFont(g, S.title, 800, H*(port ? 0.032 : 0.05), port ? W*0.6 : W*0.62); g.fillText(S.title, cL, H*(port ? 0.055 : 0.075));
+  if(S.sub){ g.fillStyle = P.sub; fitFont(g, S.sub, 500, H*(port ? 0.016 : 0.026), port ? W*0.6 : W*0.62); g.fillText(S.sub, cL, H*(port ? 0.09 : 0.12)); }
+  const year = String(raceLabels[jr] ?? '');
+  const bTR = (logo || S.brandName) && S.brandPos === 'tr';
+  g.textAlign = 'right'; g.fillStyle = P.ink; fitFont(g, year, 900, H*(port ? 0.06 : bTR ? 0.1 : 0.15), port ? W*0.36 : W*0.26); g.fillText(year, W*0.965, H*(port ? (bTR ? 0.13 : 0.075) : bTR ? 0.165 : 0.13));
+  const nameR = cL + W*(port ? 0.25 : 0.125), x0 = nameR + W*0.012;
+  const ph = bh*0.8, pw = ph*1.45, valW = W*(port ? 0.17 : 0.075);
+  const maxLen = Math.max(W*0.1, cR - x0 - pw - bh*0.5 - valW);
+  const maxV = Math.max(...vals) || 1, k = maxLen/maxV, axisY = top - H*0.03;
+  const step = niceStep(maxV/3.2); g.textAlign = 'center'; g.font = `500 ${H*(port ? 0.012 : 0.019)}px ${FAM}`;
+  for(let v = step; v*k <= maxLen*1.02; v += step){
+    const x = x0 + v*k, a = clamp((maxLen*1.02 - v*k)/(maxLen*0.08), 0, 1);
+    g.globalAlpha = A*a; g.fillStyle = P.faint; g.fillRect(x - u*0.0006, axisY + H*0.018, Math.max(1, u*0.0012), bot - axisY - H*0.018);
+    g.fillStyle = P.sub; g.fillText(fmtV(v), x, axisY);
+  }
+  g.globalAlpha = A; g.textAlign = 'left'; g.fillStyle = P.sub; g.font = `600 ${bh*0.42}px ${FAM}`;
+  for(let r = 0; r < N; r++) g.fillText(String(r + 1), cL, top + r*slot + slot/2);
+  const order = L.arr.map((_, i) => i).sort((a, b) => pos[b] - pos[a]);
+  for(const i of order){
+    if(pos[i] > N - 0.02) continue;
+    const it = L.arr[i], y = top + pos[i]*slot + (slot - bh)/2, a = clamp(N - pos[i], 0, 1), len = Math.max(bh*0.6, vals[i]*k);
+    g.globalAlpha = A*a;
+    g.fillStyle = raceColor(i); rrect(g, x0, y, len, bh, bh/2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.18)'; rrect(g, x0 + bh*0.2, y + bh*0.12, Math.max(0, len - bh*0.4), bh*0.22, bh*0.11); g.fill();
+    g.textAlign = 'right'; g.fillStyle = P.ink; fitFont(g, it.name, 700, bh*0.52, nameR - cL - bh*1.3); g.fillText(it.name, nameR, y + bh/2);
+    let x = x0 + len + bh*0.25; const pic = racePic(it);
+    if(pic){ drawPic(g, pic, x, y + bh/2 - ph/2, pw, ph, P.flagLine); x += pw + bh*0.22; }
+    g.textAlign = 'left'; g.fillStyle = P.ink; g.font = `700 ${bh*0.5}px ${FAM}`; g.fillText(fmtV(vals[i]), x, y + bh/2 + 1);
+  }
+  g.globalAlpha = A;
+  // timeline and data credit
+  const tlY = H*(port ? 0.955 : 0.95), tx0 = W*(port ? 0.16 : 0.18), tx1 = W*(port ? 0.84 : 0.62), pr = clamp(tp/Math.max(1, m - 1), 0, 1), th = H*0.007;
+  g.fillStyle = P.faint; rrect(g, tx0, tlY - th/2, tx1 - tx0, th, th/2); g.fill();
+  g.fillStyle = P.accent; rrect(g, tx0, tlY - th/2, (tx1 - tx0)*pr, th, th/2); g.fill();
+  g.beginPath(); g.arc(tx0 + (tx1 - tx0)*pr, tlY, th*1.5, 0, 7); g.fill(); g.fillStyle = P.bg || '#fff'; g.beginPath(); g.arc(tx0 + (tx1 - tx0)*pr, tlY, th*0.6, 0, 7); g.fill();
+  g.fillStyle = P.sub; g.font = `600 ${H*(port ? 0.013 : 0.018)}px ${FAM}`;
+  g.textAlign = 'right'; g.fillText(String(raceLabels[0]), tx0 - W*0.012, tlY); g.textAlign = 'left'; g.fillText(String(raceLabels[m-1]), tx1 + W*0.012, tlY);
+  if(S.raceSource){ g.textAlign = 'right'; g.font = `500 ${H*(port ? 0.011 : 0.016)}px ${FAM}`; g.fillText(S.raceSource, W*0.965, port ? H*0.985 : tlY); }
+  if(panel && L.st) drawRacePanel(g, W, H, tp, jr, P, port, u, vals);
+  g.restore();
+}
+function drawRacePanel(g, W, H, tp, jr, P, port, u, vals){
+  const st = L.st, li = st.lead[jr], it = li >= 0 ? L.arr[li] : null;
+  const tot = S.raceTotal ? totalAt(tp) : null;
+  let px, py, pw, h1, h2, ev, hEv;
+  if(port){ px = W*0.035; py = H*0.705; pw = W*0.93; }
+  else { px = W*0.725; py = H*((logo || S.brandName) && S.brandPos === 'tr' ? 0.235 : 0.215); pw = W*0.24; }
+  const fsL = H*(port ? 0.011 : 0.016), pad = pw*(port ? 0.03 : 0.07);
+  // #1 right now
+  const w1 = port && tot != null ? pw*0.49 : pw, w2 = pw - w1 - (port ? pw*0.02 : 0);
+  h1 = H*(port ? 0.1 : 0.165);
+  if(it){
+    card(g, P, px, py, w1, h1, u); label(g, P, '#1 right now', px + pad, py + h1*0.2, fsL);
+    const fs = H*(port ? 0.026 : 0.042), y = py + h1*0.5; let x = px + pad; const pic = racePic(it);
+    if(pic){ drawPic(g, pic, x, y - fs*0.45, fs*1.3, fs*0.9, P.flagLine); x += fs*1.6; }
+    g.fillStyle = P.ink; g.textAlign = 'left'; fitFont(g, it.name, 800, fs, px + w1 - pad - x); g.fillText(it.name, x, y);
+    const det = `${fmtV(vals[li])} · #1 for ${st.streak[jr]} ${st.streak[jr] === 1 ? stepWord().replace(/s$/, '') : stepWord()}`;
+    g.fillStyle = P.sub; fitFont(g, det, 500, H*(port ? 0.013 : 0.02), w1 - pad*2); g.fillText(det, px + pad, py + h1*0.8);
+  }
+  // total
+  let ny = port ? py : py + h1 + H*0.022;
+  if(tot != null){
+    const x2 = port ? px + w1 + pw*0.02 : px; h2 = port ? h1 : H*0.11;
+    card(g, P, x2, ny, port ? w2 : pw, h2, u); label(g, P, S.raceTotal, x2 + pad, ny + h2*(port ? 0.2 : 0.24), fsL);
+    g.fillStyle = P.ink; g.textAlign = 'left'; g.font = `800 ${H*(port ? 0.024 : 0.036)}px ${FAM}`; g.fillText(fmtV(tot), x2 + pad, ny + h2*(port ? 0.55 : 0.66));
+    if(it && tot > 0){ const sh = `${it.name}: ${Math.round(vals[li]/tot*100)}%`;
+      g.fillStyle = P.accent; g.textAlign = port ? 'left' : 'right'; fitFont(g, sh, 700, H*(port ? 0.013 : 0.019), (port ? w2 : pw)*0.45);
+      g.fillText(sh, port ? x2 + pad : x2 + pw - pad, ny + h2*(port ? 0.82 : 0.66)); }
+    ny += h2 + H*(port ? 0.015 : 0.022);
+  } else if(port) ny += h1 + H*0.015;
+  // key moments
+  ev = st.ev.filter(e => e.j <= tp + 0.5);
+  if(!ev.length) return;
+  const max = port ? 2 : 4, list = ev.slice(-max).reverse();
+  hEv = port ? H*0.93 - ny : Math.min(H*0.885 - ny, H*0.06 + list.length*H*0.06);
+  if(hEv < H*0.05) return;
+  card(g, P, px, ny, pw, hEv, u); label(g, P, 'Key moments', px + pad, ny + H*(port ? 0.017 : 0.032), fsL);
+  const rowH = (hEv - H*(port ? 0.03 : 0.055))/max, fs = Math.min(rowH*0.46, H*(port ? 0.014 : 0.021));
+  list.forEach((e, k) => {
+    const y = ny + H*(port ? 0.032 : 0.058) + rowH*(k + 0.5), a = k ? 1 : clamp((tp + 0.5 - e.j)/0.35, 0, 1);
+    const ga = g.globalAlpha; g.globalAlpha = ga*a;
+    g.fillStyle = P.accent; g.textAlign = 'left'; g.font = `800 ${fs}px ${FAM}`; const yl = String(raceLabels[e.j]); g.fillText(yl, px + pad, y);
+    const x = px + pad + g.measureText(yl).width + fs*0.6;
+    drawRich(g, e.parts, x, y, fs, 600, P.ink, px + pw - pad - x, P.flagLine);
+    g.globalAlpha = ga;
+  });
+}
+function drawCleanIntro(g, W, H, a){
+  const P = racePal(), u = Math.min(W, H), m = raceLabels.length;
+  g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = P.accent; fitFont(g, S.title, 900, u*0.1, W*0.86); g.fillText(S.title, W/2, H*0.4);
+  if(S.sub){ g.fillStyle = P.sub; fitFont(g, S.sub, 500, u*0.032, W*0.86); g.fillText(S.sub, W/2, H*0.5); }
+  if(m > 1){ const txt = `${raceLabels[0]}  →  ${raceLabels[m-1]}`; g.font = `800 ${u*0.03}px ${FAM}`; const tw = g.measureText(txt).width, bh = u*0.06;
+    g.fillStyle = P.accent; rrect(g, W/2 - tw/2 - bh*0.6, H*0.6 - bh/2, tw + bh*1.2, bh, bh/2); g.fill(); g.fillStyle = '#fff'; g.fillText(txt, W/2, H*0.6 + 1); }
+  if(S.raceSource){ g.fillStyle = P.sub; g.font = `500 ${u*0.018}px ${FAM}`; g.fillText(S.raceSource, W/2, H*0.92); }
+  g.restore();
+}
+function sceneTitle(g, P, W, H, parts, sub){
+  const u = Math.min(W, H), fs = u*0.06;
+  g.textBaseline = 'middle'; g.font = `900 ${fs}px ${FAM}`;
+  let w = parts.reduce((s, p) => s + g.measureText(p[0]).width, 0), f = Math.min(1, W*0.9/w);
+  g.font = `900 ${fs*f}px ${FAM}`; w *= f; let x = W/2 - w/2; g.textAlign = 'left';
+  for(const [t, acc] of parts){ g.fillStyle = acc ? P.accent : P.ink; g.fillText(t, x, H*0.085); x += g.measureText(t).width; }
+  if(sub){ g.textAlign = 'center'; g.fillStyle = P.sub; fitFont(g, sub, 500, u*0.026, W*0.9); g.fillText(sub, W/2, H*0.145); }
+}
+function drawThenNow(g, W, H, s, A){
+  const P = racePal(), m = raceLabels.length, n = Math.min(10, L.n), u = Math.min(W, H), port = W/H < 1.2;
+  const byJ = j => L.arr.map((_, i) => i).filter(i => L.arr[i].series[j] > 0).sort((a, b) => L.arr[b].series[j] - L.arr[a].series[j]).slice(0, n);
+  const left = byJ(0), right = byJ(m - 1), first = raceLabels[0], last = raceLabels[m-1];
+  g.save(); g.globalAlpha = A;
+  sceneTitle(g, P, W, H, [['Then', 1], [' vs ', 0], ['now', 1]], `Top ${n} in ${first} vs top ${n} in ${last}`);
+  const y0 = H*0.255, y1 = H*0.86, rowH = (y1 - y0)/Math.max(n, 1), fs = Math.min(rowH*0.42, W*(port ? 0.03 : 0.019));
+  const lx = port ? 0.075 : 0.07, nameW = W*(port ? 0.18 : 0.16);
+  const LV = W*(port ? 0.42 : 0.36), RV = W*(port ? 0.58 : 0.64), LR = W*(port ? 0.44 : 0.38), RL = W*(port ? 0.56 : 0.62);
+  g.textBaseline = 'middle'; g.font = `800 ${fs*1.15}px ${FAM}`; g.fillStyle = P.accent;
+  g.textAlign = 'right'; g.fillText(String(first), LV, H*0.205); g.textAlign = 'left'; g.fillText(String(last), RV, H*0.205);
+  const yOf = k => y0 + rowH*(k + 0.5), fw = fs*1.35, fh = fs*0.95;
+  const row = (i, k, side, delay) => {
+    const a = clamp((s - delay)/0.4, 0, 1); if(a <= 0) return; g.globalAlpha = A*a;
+    const it = L.arr[i], y = yOf(k), v = fmtV(it.series[side ? m - 1 : 0]), pic = racePic(it);
+    g.font = `600 ${fs*0.9}px ${FAM}`; g.fillStyle = P.sub;
+    if(!side){
+      g.textAlign = 'left'; g.fillText(String(k + 1), W*lx - fs*1.6, y);
+      let x = W*lx; if(pic){ drawPic(g, pic, x, y - fh/2, fw, fh, P.flagLine); x += fw + fs*0.5; }
+      g.fillStyle = P.ink; fitFont(g, it.name, 700, fs, nameW); g.fillText(it.name, x, y);
+      g.textAlign = 'right'; g.fillStyle = P.sub; g.font = `600 ${fs*0.9}px ${FAM}`; g.fillText(v, LV, y);
+    } else {
+      g.textAlign = 'left'; g.fillText(v, RV, y);
+      g.font = `600 ${fs*0.9}px ${FAM}`; const vx = RV + g.measureText(v).width + fs*0.9;
+      let x = Math.max(vx, W*(port ? 0.72 : 0.75)); if(pic){ drawPic(g, pic, x, y - fh/2, fw, fh, P.flagLine); x += fw + fs*0.5; }
+      g.fillStyle = P.ink; fitFont(g, it.name, 700, fs, W*0.955 - x - fs*1.5); g.fillText(it.name, x, y);
+      g.textAlign = 'right'; g.fillStyle = P.sub; g.font = `600 ${fs*0.9}px ${FAM}`; g.fillText(String(k + 1), W*0.985, y);
+      if(!left.includes(i)){ g.fillStyle = '#2f9e5b'; g.font = `800 ${fs*0.75}px ${FAM}`; g.textAlign = 'right'; g.fillText('NEW', RL - fs*0.5, y); }
+    }
+  };
+  left.forEach((i, k) => row(i, k, 0, 0.2 + k*0.06));
+  right.forEach((i, k) => row(i, k, 1, 0.5 + k*0.06));
+  g.lineCap = 'round';
+  left.forEach((i, k) => {
+    const kr = right.indexOf(i), p = clamp((s - 1.1 - k*0.13)/1.1, 0, 1); if(p <= 0) return;
+    const xa = LR, ya = yOf(k);
+    g.globalAlpha = A;
+    if(kr >= 0){ const xb = RL, yb = yOf(kr); g.strokeStyle = raceColor(i); g.lineWidth = Math.max(2, u*0.005); g.beginPath(); g.moveTo(xa, ya); g.lineTo(xa + (xb - xa)*p, ya + (yb - ya)*p); g.stroke(); }
+    else { g.strokeStyle = P.sub; g.lineWidth = Math.max(1, u*0.002); g.setLineDash([u*0.008, u*0.008]); g.beginPath(); g.moveTo(xa, ya); g.lineTo(xa + (W/2 - xa)*p, ya + (H*0.915 - ya)*p); g.stroke(); g.setLineDash([]); }
+  });
+  const out = left.filter(i => !right.includes(i)).length;
+  if(out){ const a = clamp((s - 2.6)/0.5, 0, 1); g.globalAlpha = A*a; g.fillStyle = P.sub; g.textAlign = 'center'; g.font = `600 ${fs*0.85}px ${FAM}`;
+    g.fillText(`${out} fell out of the top ${n}`, W/2, H*0.94); }
+  g.restore();
+}
+function drawClimbers(g, W, H, s, A){
+  const P = racePal(), u = Math.min(W, H), port = W/H < 1.2, list = L.st.climb, m = raceLabels.length;
+  g.save(); g.globalAlpha = A;
+  sceneTitle(g, P, W, H, [['Biggest ', 0], ['climbers', 1], [` since ${raceLabels[0]}`, 0]]);
+  const x0 = W*(port ? 0.05 : 0.15), x1 = W*(port ? 0.95 : 0.85), rh = H*(port ? 0.085 : 0.11), gap = H*(port ? 0.025 : 0.035), y0 = H*(port ? 0.25 : 0.2), fs = rh*0.3;
+  list.forEach((c, k) => {
+    const p = clamp((s - 0.3 - k*0.35)/0.5, 0, 1); if(p <= 0) return;
+    const it = L.arr[c.i], y = y0 + k*(rh + gap), dx = (1 - sstep(p))*W*0.04;
+    g.globalAlpha = A*p; card(g, P, x0 + dx, y, x1 - x0, rh, u);
+    g.fillStyle = raceColor(c.i); rrect(g, x0 + dx, y, u*0.008, rh, u*0.004); g.fill();
+    let x = x0 + dx + rh*0.35; const pic = racePic(it), cy = y + rh/2;
+    if(pic){ drawPic(g, pic, x, cy - fs*0.55, fs*1.6, fs*1.1, P.flagLine); x += fs*2; }
+    g.fillStyle = P.ink; g.textAlign = 'left'; fitFont(g, it.name, 800, fs*1.05, (x1 - x0)*0.32); g.fillText(it.name, x, cy);
+    const pill = `▲ ${c.g}`, mid = x0 + dx + (x1 - x0)*(port ? 0.6 : 0.62);
+    g.font = `800 ${fs*0.95}px ${FAM}`; g.fillStyle = P.sub; g.textAlign = 'right'; g.fillText(`#${c.a}  →  #${c.b}`, mid - fs*0.8, cy);
+    g.font = `800 ${fs*0.8}px ${FAM}`; const pwid = g.measureText(pill).width + fs*1.2;
+    g.fillStyle = '#2f9e5b'; rrect(g, mid, cy - fs*0.65, pwid, fs*1.3, fs*0.65); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(pill, mid + pwid/2, cy + 1);
+    if(c.x > 0){ g.fillStyle = raceColor(c.i); g.textAlign = 'right'; g.font = `800 ${fs*0.95}px ${FAM}`; g.fillText('×' + short(c.x), x1 + dx - rh*0.35, cy); }
+  });
+  if(L.st.mostN > 1 && m > 2){
+    const a = clamp((s - 0.6 - list.length*0.35)/0.5, 0, 1), it = L.arr[L.st.most];
+    g.globalAlpha = A*a; const fsx = u*0.022, txt = `Most ${stepWord()} at #1:`;
+    const parts = [{t: txt + ' '}, {f: it.name}, {t: `${it.name} – ${L.st.mostN} ${stepWord()}`}];
+    g.font = `700 ${fsx}px ${FAM}`; const w = richW(g, parts, fsx);
+    drawRich(g, parts, W/2 - w/2, H*0.92, fsx, 700, P.sub, W*0.9, P.flagLine);
+  }
+  g.restore();
+}
+function drawPodium(g, W, H, s, A){
+  const P = racePal(), m = raceLabels.length, u = Math.min(W, H), port = W/H < 1.2;
+  const top3 = L.arr.map((_, i) => i).filter(i => L.arr[i].series[m-1] > 0).sort((a, b) => L.arr[b].series[m-1] - L.arr[a].series[m-1]).slice(0, 3);
+  g.save(); g.globalAlpha = A;
+  sceneTitle(g, P, W, H, [['Final ranking · ', 0], [String(raceLabels[m-1]), 1]]);
+  const base = H*(port ? 0.68 : 0.72), bw = W*(port ? 0.26 : 0.13), hs = [H*0.34, H*0.26, H*0.2], xs = port ? [0.5, 0.2, 0.8] : [0.5, 0.35, 0.65];
+  [1, 0, 2].forEach(k => {
+    const i = top3[k]; if(i == null) return;
+    const it = L.arr[i], p = sstep(clamp((s - 0.2 - [0.5, 0.25, 0][k])/0.7, 0, 1)), h = hs[k]*p, cx = W*xs[k];
+    if(p <= 0) return;
+    g.fillStyle = raceColor(i); rrect(g, cx - bw/2, base - h, bw, h, u*0.012); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(cx - bw/2 + u*0.006, base - h + u*0.014, bw - u*0.012, Math.min(h*0.12, u*0.02));
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${Math.min(bw*0.4, u*0.08)}px ${FAM}`; g.globalAlpha = A*p; g.fillText(String(k + 1), cx, base - h + Math.min(hs[2]*0.35, u*0.07));
+    const pic = racePic(it), fw = Math.min(bw*0.45, u*0.09), fh = fw/1.45;
+    if(pic) drawPic(g, pic, cx - fw/2, base - h - fh - u*0.02, fw, fh, P.flagLine);
+    g.fillStyle = P.ink; fitFont(g, it.name, 800, u*0.032, bw*1.15); g.fillText(it.name, cx, base + H*0.04);
+    g.fillStyle = P.sub; g.font = `600 ${u*0.022}px ${FAM}`; g.fillText(fmtV(it.series[m-1]), cx, base + H*0.08);
+    g.globalAlpha = A;
+  });
+  g.restore();
+}
+function drawRaceAll(g, W, H, t, backdrop){
+  const clean = S.raceStyle === 'clean';
+  const segs = [{at: -1e9, f: A => clean ? drawRaceClean(g, W, H, t, A) : drawRace(g, W, H, t, A)}];
+  let s = mainStart() + raceYearsDur() + RACE_HOLD; const sl = sceneLen();
+  for(const k of raceScenes()){ const at = s; segs.push({at, f: A => k === 'then' ? drawThenNow(g, W, H, t - at, A) : drawClimbers(g, W, H, t - at, A)}); s += sl; }
+  if(S.racePodium && raceLabels.length > 1){ const at = endStart(); segs.push({at, f: A => drawPodium(g, W, H, t - at, A)}); }
+  let k = 0; segs.forEach((sg, i) => { if(t >= sg.at) k = i; });
+  const a = k ? sstep(clamp((t - segs[k].at)/0.6, 0, 1)) : 1;
+  if(k && a < 1){ segs[k-1].f(1); g.save(); g.globalAlpha = a; backdrop(); g.restore(); }
+  segs[k].f(a);
+}
+
+/* ---------- World Bank data ---------- */
+const WB = {
+  'NY.GDP.MKTP.CD': {label:'GDP (current US$)', title:"World's Biggest Economies", sub:'Gross domestic product in current US dollars · top {n} countries', prefix:'$', unit:'GDP', total:'World total'},
+  'NY.GDP.MKTP.PP.CD': {label:'GDP at purchasing power (PPP, from 1990)', title:'Biggest Economies by Purchasing Power', sub:'GDP, PPP (current international $) · top {n} countries', prefix:'$', unit:'GDP (PPP)', total:'World total'},
+  'NY.GDP.PCAP.CD': {label:'GDP per person (current US$)', title:'Richest Countries per Person', sub:'GDP per person in current US dollars · top {n} countries', prefix:'$', unit:'per person', total:''},
+  'SP.POP.TOTL': {label:'Population', title:'Most Populated Countries', sub:'Total population · top {n} countries', prefix:'', unit:'people', total:'World total'},
+  'MS.MIL.XPND.CD': {label:'Military spending (current US$)', title:'Biggest Military Budgets', sub:'Military expenditure in current US dollars · top {n} countries', prefix:'$', unit:'spending', total:'World total'},
+  'NE.EXP.GNFS.CD': {label:'Exports of goods and services (current US$)', title:'Biggest Exporters', sub:'Exports of goods and services in current US dollars · top {n} countries', prefix:'$', unit:'exports', total:'World total'},
+  'SP.DYN.LE00.IN': {label:'Life expectancy (years)', title:'Longest Life Expectancy', sub:'Life expectancy at birth, in years · top {n} countries', prefix:'', unit:'years', total:''},
+};
+$('wbInd').innerHTML = Object.entries(WB).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('');
+async function wbGet(path){
+  const out = []; let page = 1, pages = 1;
+  do {
+    const r = await fetch(`https://api.worldbank.org/v2/${path}${path.includes('?') ? '&' : '?'}format=json${path.includes('per_page') ? '' : '&per_page=20000'}&page=${page}`, {signal: AbortSignal.timeout(60000)});
+    if(!r.ok) throw new Error('the World Bank answered ' + r.status);
+    const j = await r.json();
+    if(!Array.isArray(j) || !j[1]){ if(j && j[0] && j[0].message) throw new Error(j[0].message[0].value); break; }
+    pages = j[0].pages; out.push(...j[1]); page++;
+  } while(page <= pages);
+  return out;
+}
+$('wbGo').onclick = async () => {
+  const ind = $('wbInd').value, info = WB[ind], from = parseInt($('wbFrom').value), to = parseInt($('wbTo').value), N = clamp(parseInt($('wbTop').value) || 12, 3, 20);
+  const msg = t => { $('wbMsg').textContent = t; };
+  if(!(from >= 1960 && to > from)){ msg('Choose a start year of 1960 or later and an end year after it.'); return; }
+  const b = $('wbGo'); b.disabled = true;
+  try {
+    msg('Getting the list of countries…');
+    const countries = await wbGet('country?per_page=400');
+    const real = new Map(countries.filter(c => c.region && c.region.value !== 'Aggregates').map(c => [c.id, c]));
+    msg('Getting the numbers for every country (a few seconds)…');
+    const rows = await wbGet(`country/all/indicator/${ind}?date=${from}:${to}`);
+    const data = new Map(), world = {};
+    for(const r of rows){
+      if(r.value == null) continue; const y = +r.date;
+      if(r.countryiso3code === 'WLD') world[y] = r.value;
+      if(!real.has(r.countryiso3code)) continue;
+      if(!data.has(r.countryiso3code)) data.set(r.countryiso3code, {});
+      data.get(r.countryiso3code)[y] = r.value;
+    }
+    const cov = {}; for(const d of data.values()) for(const y in d) cov[y] = (cov[y] || 0) + 1;
+    const maxCov = Math.max(0, ...Object.values(cov)), years = [];
+    let y0 = from, y1 = to;
+    while(y0 < to && (cov[y0] || 0) < Math.max(N + 3, maxCov*0.3)) y0++;
+    while(y1 > y0 && (cov[y1] || 0) < maxCov*0.6) y1--;
+    for(let y = y0; y <= y1; y++) years.push(y);
+    if(years.length < 2) throw new Error('there are not enough years with numbers for this choice');
+    const best = new Map();
+    for(const y of years) [...data.entries()].filter(([, d]) => d[y] != null).sort((a, z) => z[1][y] - a[1][y]).slice(0, N + 2).forEach(([c], k) => best.set(c, Math.min(best.get(c) ?? 99, k)));
+    const pick = [...best.entries()].sort((a, z) => a[1] - z[1]).slice(0, Math.max(N*3, N + 8)).map(([c]) => c);
+    const series = c => { const d = data.get(c), known = years.filter(y => d[y] != null);
+      return years.map(y => { if(d[y] != null) return d[y]; const a = known.filter(k => k < y).pop(), z = known.find(k => k > y); if(a == null) return 0; if(z == null) return d[a]; return d[a] + (d[z] - d[a])*(y - a)/(z - a); }); };
+    const nameOf = c => { const x = real.get(c); return COUNTRY_NAME[(x.iso2Code || '').toLowerCase()] || x.name.replace(/,.*$/, ''); };
+    const num = v => v >= 1000 ? String(Math.round(v)) : String(+v.toFixed(2));
+    const text = ['Name, ' + years.join(', '), ...pick.map(c => [nameOf(c), ...series(c).map(num)].join(', '))].join('\n');
+    $('bulk').value = text; applyText(text);
+    Object.assign(S, {title: info.title, sub: info.sub.replace('{n}', N), prefix: info.prefix, unit: info.unit, numfmt: 'short', raceTop: N,
+      raceTotal: info.total, raceSource: 'Data: World Bank Open Data (CC BY 4.0)', raceTotalVals: info.total ? years.map(y => world[y] ?? null) : null});
+    fillFields(); changed(true);
+    msg(`Loaded ${pick.length} countries, ${years[0]}–${years[years.length-1]}. Please check the numbers before publishing.`);
+  } catch(e){ msg('Could not get World Bank data: ' + e.message); }
+  b.disabled = false;
+};
+
 
 /* ---------- compositing ---------- */
 const out = $('out'), octx = out.getContext('2d');
@@ -1220,21 +1647,24 @@ function drawBrand(g, W, H, a){
   const right = S.brandPos[1] === 'r', bottomP = S.brandPos[0] === 'b';
   const x = right ? W - m - bw : m, y = bottomP ? H - m - lh : m;
   if(logo) g.drawImage(logo.el, x, y, lw, lh);
-  if(S.brandName){ g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = fs*0.4; g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(S.brandName, x + lw + gap, y + lh/2); }
+  const light = L && L.mode === 'race' && S.raceStyle === 'clean';
+  if(S.brandName){ g.shadowColor = light ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,.7)'; g.shadowBlur = fs*0.4; g.fillStyle = light ? '#23211d' : '#fff'; g.textAlign = 'left'; g.fillText(S.brandName, x + lw + gap, y + lh/2); }
   g.restore();
 }
 function drawEnding(g, W, H, e){
   if(e <= 0 || (!S.endText && !S.subscribe)) return;
   g.save(); g.globalAlpha = e;
-  const band = g.createLinearGradient(0, H*0.62, 0, H); band.addColorStop(0,'rgba(0,0,0,0)'); band.addColorStop(1,'rgba(0,0,0,.75)');
-  g.fillStyle = band; g.fillRect(0, H*0.62, W, H*0.38);
+  const cleanR = L && L.mode === 'race' && S.raceStyle === 'clean';
+  if(!cleanR){ const band = g.createLinearGradient(0, H*0.62, 0, H); band.addColorStop(0,'rgba(0,0,0,0)'); band.addColorStop(1,'rgba(0,0,0,.75)');
+    g.fillStyle = band; g.fillRect(0, H*0.62, W, H*0.38); }
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const u = Math.min(W,H);
-  const y = S.subscribe ? H*0.845 : H*0.9;
-  if(S.endText){ fitFont(g, S.endText, 800, u*0.05, W*0.9); g.lineWidth = u*0.008; g.strokeStyle = '#000'; g.lineJoin = 'round'; g.strokeText(S.endText, W/2, y); g.fillStyle = '#fff'; g.fillText(S.endText, W/2, y); }
+  const y = cleanR ? (S.subscribe ? H*0.865 : H*0.9) : S.subscribe ? H*0.845 : H*0.9;
+  if(S.endText && cleanR){ fitFont(g, S.endText, 800, u*0.04, W*0.9); g.fillStyle = racePal().ink; g.fillText(S.endText, W/2, y); }
+  else if(S.endText){ fitFont(g, S.endText, 800, u*0.05, W*0.9); g.lineWidth = u*0.008; g.strokeStyle = '#000'; g.lineJoin = 'round'; g.strokeText(S.endText, W/2, y); g.fillStyle = '#fff'; g.fillText(S.endText, W/2, y); }
   if(S.subscribe){
     const pop = 0.85 + 0.15*sstep(e*1.5), fs = u*0.034*pop, label = 'SUBSCRIBE';
-    g.font = `800 ${fs}px ${FAM}`; const tw = g.measureText(label).width, bh = fs*2, bw = tw + fs*3.2, bx = W/2 - bw/2, by = (S.endText ? H*0.935 : H*0.9) - bh/2;
+    g.font = `800 ${fs}px ${FAM}`; const tw = g.measureText(label).width, bh = fs*2, bw = tw + fs*3.2, bx = W/2 - bw/2, by = (cleanR ? H*0.94 : S.endText ? H*0.935 : H*0.9) - bh/2;
     g.fillStyle = '#ff0033'; rrect(g, bx, by, bw, bh, bh/2); g.fill();
     g.fillStyle = '#fff'; g.fillText(label, W/2 + fs*0.7, by + bh/2 + 1);
     const cx = bx + fs*1.3, cy = by + bh/2; g.beginPath(); g.moveTo(cx - fs*0.45, cy + fs*0.3); g.quadraticCurveTo(cx - fs*0.45, cy - fs*0.55, cx, cy - fs*0.55); g.quadraticCurveTo(cx + fs*0.45, cy - fs*0.55, cx + fs*0.45, cy + fs*0.3); g.closePath(); g.fill();
@@ -1281,16 +1711,18 @@ function vignette(W, H){
 }
 function draw(t, o = {}){
   const W = out.width, H = out.height, g = octx;
-  g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0,0,W,H);
+  const cleanRace = !!(L && L.mode === 'race' && S.raceStyle === 'clean');
+  g.globalAlpha = 1; g.fillStyle = cleanRace ? '#f5efe3' : '#000'; g.fillRect(0,0,W,H);
   if(!L){ g.fillStyle='#fff'; g.font=`600 ${H*0.04}px ${FAM}`; g.textAlign='center'; g.fillText('Add items to the list', W/2, H/2); return; }
   const T = total();
   const showIn = o.thumb ? 1 : S.intro > 0 ? sstep((t - (S.intro - 0.45))/0.9) : 1;
   if(showIn > 0){
     const p = makePlate(W, H), prog = clamp((t - S.intro)/Math.max(1, T - S.intro), 0, 1);
-    g.drawImage(p, -prog*(p.width - W), 0);
+    const back = () => { if(cleanRace){ g.fillStyle = '#f5efe3'; g.fillRect(0,0,W,H); return; }
+      g.drawImage(p, -prog*(p.width - W), 0); if(L.mode === 'race'){ g.fillStyle = `rgba(0,0,0,${0.3 + S.dim/200})`; g.fillRect(0,0,W,H); } };
+    back();
     if(L.mode === 'race'){
-      g.fillStyle = `rgba(0,0,0,${0.3 + S.dim/200})`; g.fillRect(0,0,W,H);
-      drawRace(g, W, H, t);
+      drawRaceAll(g, W, H, t, back);
     } else {
       const cp = camAt(t, W/H, o.shift || 0);
       camera.position.set(...cp.pos); camera.lookAt(...cp.look);
@@ -1301,11 +1733,12 @@ function draw(t, o = {}){
       if(!o.thumb){ drawWinner(g, W, H, t); drawHM(g, W, H, t); }
     }
     if(o.thumb) return;
-    g.fillStyle = `rgba(0,0,0,${1-showIn})`; g.fillRect(0,0,W,H);
+    g.fillStyle = cleanRace ? `rgba(245,239,227,${1-showIn})` : `rgba(0,0,0,${1-showIn})`; g.fillRect(0,0,W,H);
   }
   if(S.intro > 0 && t < S.intro + 0.3){
     const a = sstep(t/0.5) * (1 - sstep((t - (S.intro - 0.7))/0.6));
-    if(a > 0){
+    if(a > 0 && cleanRace) drawCleanIntro(g, W, H, a);
+    else if(a > 0){
       g.globalAlpha = a; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
       fitFont(g, S.title, 500, Math.min(W,H)*0.055, W*0.9, FAM_T); g.fillText(S.title, W/2, H*0.17);
       fitFont(g, S.sub, 700, Math.min(W,H)*0.055, W*0.9, FAM_T); g.fillText(S.sub, W/2, H*0.5);
@@ -1825,6 +2258,7 @@ function joinAudio(pre, mix, T, post){
   return out;
 }
 async function exportVideo({W, H, fps, draft = false, name, clips = {}}){
+  await preloadFlags();
   const T = total(), pre = clips.pre ? clips.pre.dur : 0, post = clips.post ? clips.post.dur : 0, N = Math.ceil((pre + T + post)*fps);
   const cfg = await pickCodec(W, H, fps, draft);
   if(!cfg) return exportRealtime();
@@ -1958,7 +2392,7 @@ async function exportRealtime(){
 /* YouTube thumbnail */
 async function makeThumb(type = 'image/png', q){
   if(!L || busy){ if(!L) setStatus('Add items first.'); return null; }
-  pause();
+  pause(); await preloadFlags();
   const W = 1280, H = 720, t = endStart() + 0.01;
   setSize(W, H); plateKey = '';
   updateScene(t, true);
@@ -2158,7 +2592,14 @@ function chapterList(){
     const rk = rankMap(L.arr);
     L.arr.forEach((it, k) => ch.push([Math.max(1, timeAtItem(k) - 0.5), `#${rk.get(it)} ${it.name} – ${shown(it)} ${S.unit}`.trim()]));
   } else if(L.mode === 'race'){
-    raceLabels.forEach((y, j) => ch.push([mainStart() + j*S.racePer, String(y)]));
+    const m = raceLabels.length, at = j => mainStart() + j*S.racePer;
+    if(yearsLike() && m > 12){
+      let dec = null; const lastY = +raceLabels[m-1];
+      raceLabels.forEach((y, j) => { const d = Math.floor(+y/10)*10; if(d !== dec){ dec = d; ch.push([at(j), d + 9 <= lastY ? `${d}s` : d === lastY ? String(d) : `${d}–${lastY}`]); } });
+    } else { const stp = Math.max(1, Math.ceil(m/12)); raceLabels.forEach((y, j) => { if(j % stp === 0) ch.push([at(j), String(y)]); }); }
+    let s = mainStart() + raceYearsDur() + RACE_HOLD;
+    if(sceneLen() >= 10) for(const k of raceScenes()){ ch.push([s, k === 'then' ? 'Then vs now' : 'Biggest climbers']); s += sceneLen(); }
+    if(S.racePodium && m > 1 && total() - endStart() >= 10) ch.push([endStart(), 'Final ranking']);
   } else {
     const w = [...L.arr].sort((a,b) => b.value - a.value)[0];
     ch.push([mainStart(), L.arr.map(i => i.name).join(' vs ')], [endStart(), `Winner: ${w.name} – ${shown(w)} ${S.unit}`]);
@@ -2172,7 +2613,9 @@ function ytGenerate(){
   const tc = s => s.toLowerCase().replace(/(^|[\s(\-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
   const names = L.arr.map(i => i.name), winner = [...L.arr].sort((a,b) => b.value - a.value)[0];
   let title;
-  if(L.mode === 'race') title = `${tc(base)} | Bar Chart Race`;
+  if(L.mode === 'race'){ const span = raceLabels.length > 1 ? `${raceLabels[0]}–${raceLabels[raceLabels.length-1]}` : '';
+    const head = S.sub && S.sub.length <= 24 ? base : `${S.title} ${span}`.trim();
+    title = `${/[a-z]/.test(head) ? head : tc(head)} | Bar Chart Race`; }
   else if(L.mode === 'versus') title = `${names.join(' vs ')} | ${tc(base)}`;
   else title = (/top\s*\d+/i.test(S.title) ? '' : `Top ${n} `) + tc(base);
   title = title.slice(0, 100);

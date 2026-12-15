@@ -13,6 +13,9 @@ Make ranking videos in your browser: 3D pillar countdowns, bar races over the ye
 - Captions per item; your own recorded or uploaded voiceover; AI voice (OpenAI, your own key, kept only in your browser)
 - Music, a sound per item, whoosh and boom effects, music dips under voices
 - Channel name/logo, ending text and Subscribe button
+- Bar race in a clean infographic style: country flags, rank numbers, value scale, timeline, data credit, side panel (#1 right now, total and share, key moments with automatic "X passes Y")
+- Scenes after a bar race: then vs now, biggest climbers, final podium; YouTube chapters by decade
+- Get real data from the World Bank (GDP, population, GDP per person, military spending, exports, life expectancy) in one click
 - Several channels: each has its own name, logo, intro/outro clips and linked YouTube channel; projects belong to a channel
 - Channel intro and outro clips: upload once per channel, added to every export (optional for Shorts)
 - Picture for each item from your computer, a pasted copied picture, or any link: YouTube, image links, Google Images, Google Photos/Drive, Dropbox, Imgur, Wikipedia or any web page with a preview picture
