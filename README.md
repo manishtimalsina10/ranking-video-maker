@@ -15,7 +15,7 @@ Make ranking videos in your browser: 3D pillar countdowns, bar races over the ye
 - Channel name/logo, ending text and Subscribe button
 - Several channels: each has its own name, logo, intro/outro clips and linked YouTube channel; projects belong to a channel
 - Channel intro and outro clips: upload once per channel, added to every export (optional for Shorts)
-- Picture for each item from your computer or from a pasted YouTube link
+- Picture for each item from your computer, a pasted copied picture, or any link: YouTube, image links, Google Images, Google Photos/Drive, Dropbox, Imgur, Wikipedia or any web page with a preview picture
 - Recent projects list (saved in your browser), plus project files (.rvm) you can reopen anywhere
 - MP4 export: 16:9, 9:16 or 1:1, 720p to 4K, 30/60 fps; quick 360p draft; full video + 9:16 Short of the top N in one go
 - YouTube thumbnail (1280×720 PNG), ready title, description with timestamps, tags and subtitles (.srt)

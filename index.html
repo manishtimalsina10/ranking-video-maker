@@ -144,7 +144,7 @@ button:disabled{opacity:.5;cursor:default}
     <label class="chk"><input id="ytShort" type="checkbox"> Shorten video titles (drop “Official Video”, “| Movie name” and so on)</label>
     <div class="btns"><button id="ytFill">Get from YouTube</button></div>
     <p class="note" id="ytFillMsg"></p>
-    <p class="note"><b>Pictures:</b> click an item's square in the list below, or drop a picture onto its row. Dropping several pictures at once on the list matches them by file name (e.g. <i>Bairan.jpg</i> → Bairan). Press ⋯ on a row for its YouTube link, fact line and sound. Drag ⋮⋮ to reorder.</p>
+    <p class="note"><b>Pictures:</b> click an item's square in the list below to choose a file or paste a link or copied picture, or drag a picture (even from another browser tab) onto its row. Pictures that a site won't hand over directly are fetched through free services (images.weserv.nl, r.jina.ai, microlink.io). Dropping several pictures at once on the list matches them by file name (e.g. <i>Bairan.jpg</i> → Bairan). Press ⋯ on a row for its YouTube link, fact line and sound. Drag ⋮⋮ to reorder.</p>
     <div id="warn"></div>
     <label for="order">Order</label>
     <select id="order">
@@ -557,8 +557,8 @@ function renderList(){
     <button class="del" aria-label="Remove ${esc(it.name)}">✕</button>
     ${it._pick ? `<div class="det pick">
       <div class="btns" style="margin-top:8px"><button class="pfile">Choose from computer…</button><input type="file" class="pfi" accept="image/*,video/*" hidden>${it.media ? '<button class="mdx">Remove picture</button>' : ''}</div>
-      <label>Or paste a YouTube video link to use its thumbnail</label>
-      <div class="yt"><input type="text" class="pyt" value="${esc(it.yt||'')}" placeholder="https://youtu.be/…" aria-label="YouTube link for the picture of ${esc(it.name)}"><button class="pget">Get thumbnail</button></div>
+      <label>Or paste a link: YouTube video, Google Images, Google Photos, Drive, Dropbox, Instagram, any picture or web page. You can also paste a copied picture here.</label>
+      <div class="yt"><input type="text" class="pyt" value="" placeholder="Paste a link or a copied picture" aria-label="Picture link for ${esc(it.name)}"><button class="pget">Get picture</button></div>
       <div class="ytmsg pmsg"></div>
     </div>` : ''}
     ${it._open ? `<div class="det">
@@ -592,22 +592,105 @@ $('list').addEventListener('change', async e => {
   const md = await loadMedia(e.target.files[0]);
   if(md){ it.media = md; it._pick = false; changed(true); }
 });
-async function pickYt(it, box){
-  const link = box.querySelector('.pyt').value.trim(), msg = box.querySelector('.pmsg'), id = ytId(link);
-  if(!id){ msg.textContent = 'That does not look like a YouTube video link.'; return; }
-  msg.textContent = 'Getting the thumbnail…';
-  const [md, title] = await Promise.all([fetchThumb(id), it.name ? '' : ytTitle(link)]);
-  if(!md){ msg.textContent = 'Could not get a thumbnail for that video (it may be private or removed).'; return; }
-  it.media = md; it.yt = link; if(title) it.name = S.ytShort ? cleanTitle(title) : title;
-  it._pick = false; changed(true); listMsg(`YouTube thumbnail → ${it.name}`);
+/* ---------- pictures from any link ---------- */
+function unwrapLink(u){
+  for(let i = 0; i < 3; i++){
+    let url; try { url = new URL(u); } catch(e) { return u; }
+    if(!/google\.|bing\.com|yandex\.|duckduckgo\.com|facebook\.com|l\.instagram\.com|pinterest\./.test(url.hostname)) return u;
+    const inner = ['imgurl','mediaurl','img_url','u','q','url','imgrefurl'].map(k => url.searchParams.get(k)).find(v => v && /^https?:\/\//.test(v));
+    if(!inner) return u; u = inner;
+  }
+  return u;
+}
+function directForm(u){
+  let url; try { url = new URL(u); } catch(e) { return u; }
+  const host = url.hostname, p = url.pathname;
+  let m;
+  if(host.endsWith('drive.google.com') && ((m = p.match(/\/file\/d\/([\w-]+)/)) || (m = [0, url.searchParams.get('id')])[1])) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w2000`;
+  if(host.endsWith('dropbox.com')){ url.searchParams.delete('dl'); url.searchParams.set('raw', '1'); return url.href; }
+  if(host === 'imgur.com' && (m = p.match(/^\/([A-Za-z0-9]{5,8})$/))) return `https://i.imgur.com/${m[1]}.jpg`;
+  if((m = p.match(/\/wiki\/(?:File|Image):(.+)$/)) && /wikipedia\.org|wikimedia\.org/.test(host)) return `https://commons.wikimedia.org/wiki/Special:FilePath/${m[1]}?width=1600`;
+  if(host.endsWith('googleusercontent.com')) return u.replace(/=[swh]\d+[^/?#]*$/, '=w1600');
+  return u;
+}
+async function blobFrom(url){
+  const r = await fetch(url, {mode:'cors', credentials:'omit', referrerPolicy:'no-referrer', signal: AbortSignal.timeout(12000)});
+  if(!r.ok) throw new Error('status ' + r.status);
+  const t = (r.headers.get('content-type') || '').toLowerCase();
+  if(t.startsWith('image/') || t.startsWith('video/')) return r.blob();
+  if(t.includes('octet-stream')){ const b = await r.blob(); if(b.size > 0) return b; }
+  return t.includes('html') ? 'page' : null;
+}
+async function imageFrom(url){
+  try { const b = await blobFrom(url); if(b && b !== 'page') return b; if(b === 'page') return 'page'; } catch(e) {}
+  try { const b = await blobFrom(`https://images.weserv.nl/?url=${encodeURIComponent(url)}&w=1600&we`); if(b && b !== 'page') return b; } catch(e) {}
+  return null;
+}
+const tfetch = (url, o = {}) => fetch(url, {...o, signal: AbortSignal.timeout(12000)});
+const pageImageFinders = [
+  async u => { // Wikipedia articles: official API
+    const m = u.match(/^https?:\/\/([a-z-]+)\.(?:m\.)?wikipedia\.org\/wiki\/([^?#]+)/); if(!m || /^(File|Image):/.test(decodeURIComponent(m[2]))) return null;
+    const j = await (await tfetch(`https://${m[1]}.wikipedia.org/api/rest_v1/page/summary/${m[2]}`)).json();
+    return {img: (j.originalimage || j.thumbnail || {}).source, title: j.title};
+  },
+  async u => { // any page: read its share picture (og:image) through a page reader
+    const t = await (await tfetch('https://r.jina.ai/' + u, {headers:{'X-Return-Format':'html'}})).text();
+    const doc = new DOMParser().parseFromString(t, 'text/html');
+    const meta = n => { const e = doc.querySelector(`meta[property="${n}"],meta[name="${n}"]`); return e && e.getAttribute('content'); };
+    const img = meta('og:image') || meta('og:image:url') || meta('twitter:image') || meta('twitter:image:src') || (doc.querySelector('link[rel="image_src"]') || {}).href;
+    return {img, title: meta('og:title') || (doc.querySelector('title') || {}).textContent || ''};
+  },
+  async u => { // backup page preview service (50 free a day)
+    const j = await (await tfetch(`https://api.microlink.io/?url=${encodeURIComponent(u)}`)).json();
+    return {img: j && j.data && j.data.image && j.data.image.url, title: j && j.data && j.data.title};
+  },
+];
+async function mediaFromLink(raw){
+  let u = raw.trim(); if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  u = unwrapLink(u);
+  const id = ytId(u);
+  if(id){ const md = await fetchThumb(id); return md ? {md, yt:u, title: await ytTitle(u), how:'YouTube thumbnail'} : null; }
+  const d = directForm(u);
+  let b = await imageFrom(d), title = '';
+  if(!b || b === 'page'){
+    for(const find of pageImageFinders){
+      let got = null; try { got = await find(u); } catch(e) {}
+      if(!got || !got.img) continue;
+      if(!title) title = got.title || '';
+      const b2 = await imageFrom(directForm(new URL(got.img, u).href));
+      if(b2 && b2 !== 'page'){ b = b2; break; }
+    }
+  }
+  if(!b || b === 'page') return null;
+  const md = await loadMedia(b, (new URL(d).pathname.split('/').pop() || 'picture').slice(0, 60));
+  return md ? {md, title, how:'picture from the link'} : null;
+}
+async function pickLink(it, box, files){
+  const msg = box ? box.querySelector('.pmsg') : null, say = t => { if(msg) msg.textContent = t; else listMsg(t); };
+  if(files && files.length){
+    const md = await loadMedia(files[0]);
+    if(!md){ say('That pasted item is not a picture.'); return; }
+    it.media = md; it._pick = false; changed(true); listMsg(`Pasted picture → ${it.name}`); return;
+  }
+  const link = box.querySelector('.pyt').value.trim();
+  if(!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+\S*$/i.test(link)){ say('Paste a link that starts with https://, or a copied picture.'); return; }
+  say('Getting the picture…');
+  const r = await mediaFromLink(link);
+  if(!r){ say('Could not get a picture from that link. The page may be private or need a sign-in. Tip: open the picture, right-click it, choose “Copy image”, and paste here.'); return; }
+  it.media = r.md;
+  if(r.yt) it.yt = r.yt;
+  if(!it.name && r.title) it.name = S.ytShort ? cleanTitle(r.title) : r.title;
+  it._pick = false; changed(true); listMsg(`${r.how[0].toUpperCase() + r.how.slice(1)} → ${it.name || 'item'}`);
 }
 $('list').addEventListener('paste', e => {
   if(!e.target.classList.contains('pyt')) return;
   const it = rowItem(e), box = e.target.closest('.pick');
-  setTimeout(() => { if(it && ytId(e.target.value)) pickYt(it, box); }, 0);
+  const files = [...(e.clipboardData && e.clipboardData.files || [])].filter(f => /^image\//.test(f.type));
+  if(files.length){ e.preventDefault(); pickLink(it, box, files); return; }
+  setTimeout(() => { if(it && /^(https?:\/\/)?[\w-]+(\.[\w-]+)+\/\S*/i.test(e.target.value.trim())) pickLink(it, box); }, 0);
 });
 $('list').addEventListener('keydown', e => {
-  if(e.key === 'Enter' && e.target.classList.contains('pyt')){ e.preventDefault(); const it = rowItem(e); if(it) pickYt(it, e.target.closest('.pick')); }
+  if(e.key === 'Enter' && e.target.classList.contains('pyt')){ e.preventDefault(); const it = rowItem(e); if(it) pickLink(it, e.target.closest('.pick')); }
 });
 $('list').addEventListener('click', async e => {
   const it = rowItem(e); if(!it) return;
@@ -617,7 +700,7 @@ $('list').addEventListener('click', async e => {
   else if(cl.contains('more')){ it._open = !it._open; renderList(); }
   else if(cl.contains('th')){ const open = !it._pick; items.forEach(i => i._pick = false); it._pick = open; renderList(); if(open){ const p = document.querySelector(`.it[data-k="${items.indexOf(it)}"] .pyt`); if(p && !p.value) p.focus(); } }
   else if(cl.contains('pfile')) b.parentElement.querySelector('.pfi').click();
-  else if(cl.contains('pget')) pickYt(it, b.closest('.pick'));
+  else if(cl.contains('pget')) pickLink(it, b.closest('.pick'));
   else if(cl.contains('snd')) b.parentElement.querySelector('.sndf').click();
   else if(cl.contains('sndx')){ it.audio = null; mixKey = ''; changed(true); }
   else if(cl.contains('mdx')){ it.media = null; changed(true); }
@@ -675,8 +758,13 @@ listBox.addEventListener('dragleave', e => { if(!listBox.contains(e.relatedTarge
 listBox.addEventListener('drop', async e => {
   listBox.classList.remove('drop'); document.querySelectorAll('.it.over').forEach(r => r.classList.remove('over'));
   if(dragK !== null) return; e.preventDefault();
-  const files = e.dataTransfer.files; if(!files.length) return;
-  const row = e.target.closest('.it');
+  const files = e.dataTransfer.files, row = e.target.closest('.it');
+  if(!files.length){
+    const link = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '').split('\n').find(l => /^https?:\/\//.test(l.trim()));
+    const it = row && items[+row.dataset.k];
+    if(link && it){ listMsg('Getting the picture…'); const r = await mediaFromLink(link.trim()); if(r){ it.media = r.md; if(r.yt) it.yt = r.yt; changed(true); listMsg(`${r.how[0].toUpperCase() + r.how.slice(1)} → ${it.name}`); } else listMsg('Could not get a picture from what was dropped. Try right-click → Copy image, then paste it in the item\'s picture box.'); }
+    return;
+  }
   if(row && files.length === 1){
     const it = items[+row.dataset.k], md = await loadMedia(files[0]);
     if(md && it){ it.media = md; changed(true); listMsg(`${files[0].name} → ${it.name}`); }
