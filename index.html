@@ -124,6 +124,7 @@ button:disabled{opacity:.5;cursor:default}
     <div class="row2" style="grid-template-columns:minmax(0,1fr) auto"><select id="tpl"></select><button id="tplGo">Use template</button></div>
     <label for="mode">Video type</label>
     <select id="mode"><option value="pillars">3D pillars countdown</option><option value="race">Bar race over the years</option><option value="versus">Head-to-head (2–5 items)</option><option value="map">World map countdown</option></select>
+    <p class="note" id="modeMsg" hidden></p>
   </details>
   <details open>
     <summary>1. Ranking list</summary>
@@ -219,7 +220,7 @@ button:disabled{opacity:.5;cursor:default}
     <select id="theme"></select>
     <div class="row2">
       <div><label for="card">Card style</label><select id="card"><option value="classic">Classic</option><option value="dark">Dark glass</option><option value="minimal">Minimal</option></select></div>
-      <div><label for="pillar">Pillar style</label><select id="pillar"><option value="solid">Solid tiles</option><option value="neon">Neon edges</option><option value="texture">My texture</option></select></div>
+      <div><label for="pillar">Pillar style</label><select id="pillar"><option value="solid">Solid tiles</option><option value="neon">Neon edges</option><option value="texture">My texture</option><option value="flag">Flag on a pole, name and number on the pillar</option></select></div>
     </div>
     <div class="btns"><button id="texBtn">Upload pillar texture…</button><input id="texfile" type="file" accept="image/*" hidden><span class="fname" id="texName">No texture.</span></div>
     <div class="row3">
@@ -232,7 +233,7 @@ button:disabled{opacity:.5;cursor:default}
       <div><label for="scale">Pillar heights</label><select id="scale"><option value="linear">True to numbers</option><option value="sqrt">Softened</option><option value="rank">Even steps</option></select></div>
     </div>
     <label for="bg">Background</label>
-    <select id="bg"><option value="desert">Cloudy desert</option><option value="city">City at night (flat)</option><option value="city3d">3D city at night</option><option value="neon">Neon grid</option><option value="space">Space</option><option value="sunset">Sunset sea</option><option value="field">Green field</option><option value="image">My own image</option></select>
+    <select id="bg"><option value="desert">Cloudy desert</option><option value="city">City at night (flat)</option><option value="city3d">3D city at night</option><option value="neon">Neon grid</option><option value="space">Space</option><option value="sunset">Sunset sea</option><option value="field">Green field</option><option value="night">Dark night sky</option><option value="image">My own image</option></select>
     <div class="btns"><button id="bgBtn">Upload background image…</button><input id="bgfile" type="file" accept="image/*" hidden></div>
     <label for="blur">Background blur: <span id="blurv"></span>px</label><input id="blur" type="range" min="0" max="20" step="1">
     <label for="dim">Darken: <span id="dimv"></span>%</label><input id="dim" type="range" min="0" max="60" step="1">
@@ -297,6 +298,11 @@ button:disabled{opacity:.5;cursor:default}
         <div><label for="quizSec">Countdown seconds</label><input id="quizSec" type="number" min="2" max="15" step="1"></div>
         <div><label for="quizText">Question</label><input id="quizText" type="text" maxlength="40"></div>
       </div>
+    </div>
+    <label class="chk"><input id="hook" type="checkbox"> Hook: a 2-second teaser at the very start (a blurred #1 with “Wait for the #1…”) so viewers keep watching</label>
+    <div class="row2">
+      <div><label for="hookText">Hook text</label><input id="hookText" type="text" maxlength="40"></div>
+      <div><label for="hookSub">Second line (optional)</label><input id="hookSub" type="text" maxlength="50"></div>
     </div>
     <div class="mode-only" data-modes="race"><label for="raceTop">Bars on screen</label><input id="raceTop" type="number" min="3" max="20" step="1"></div>
     <label>Background music (MP3, WAV, M4A…)</label>
@@ -382,6 +388,8 @@ button:disabled{opacity:.5;cursor:default}
     <label for="ytTitle">Video title</label><input id="ytTitle" type="text" maxlength="100">
     <label for="ytDesc">Description (with timestamps)</label><textarea id="ytDesc" style="min-height:180px"></textarea>
     <label for="ytTags">Tags, separated by commas</label><input id="ytTags" type="text">
+    <label for="ytComment">Comment to pin under the video (YouTube does not let apps pin comments: after uploading, paste it under your video, then ⋮ → Pin)</label><textarea id="ytComment" rows="3"></textarea>
+    <div class="btns" style="margin-top:4px"><button id="ytCommentCopy">Copy comment</button></div>
     <div class="btns"><button data-copy="ytTitle">Copy title</button><button data-copy="ytDesc">Copy description</button><button data-copy="ytTags">Copy tags</button></div>
     <h3>Upload straight to YouTube</h3>
     <details class="help"><summary>One-time setup (about 5 minutes) — please read</summary>
@@ -453,6 +461,7 @@ const THEMES = {
   neon:   {label:'Neon night', bg:'neon', color:'#ff2bd6', labelc:'#0a0014', unitc:'#3cf2ff', card:'dark', pillar:'neon'},
   space:  {label:'Blue space', bg:'space', color:'#3f6fd8', labelc:'#0b1230', unitc:'#9fd0ff', card:'classic', pillar:'solid'},
   sunset: {label:'Orange sunset', bg:'sunset', color:'#ef7440', labelc:'#2a0f1c', unitc:'#ffd29a', card:'classic', pillar:'solid'},
+  flags:  {label:'Flag poles (night sky, brick floor)', bg:'night', color:'#3c3c41', labelc:'#000000', unitc:'#ffffff', card:'classic', pillar:'flag'},
   field:  {label:'Green field', bg:'field', color:'#38a169', labelc:'#0f2a1a', unitc:'#e2ffd0', card:'minimal', pillar:'solid'},
 };
 $('theme').innerHTML = Object.entries(THEMES).map(([k,t]) => `<option value="${k}">${esc(t.label)}</option>`).join('') + '<option value="custom">Custom</option>';
@@ -463,6 +472,8 @@ const TEMPLATES = {
             list:['98B','104B','112B','121B','135B','150B','168B','190B','215B','260B'].map((v,i)=>`Person ${10-i} - ${v}`).join('\n')},
   countries:{label:'Country comparison (population, approx. 2024)', mode:'pillars', title:'MOST POPULATED COUNTRIES', sub:'2024', unit:'People', prefix:'', theme:'space', per:3.5, numfmt:'short',
             list:`Japan - 124M\nMexico - 131M\nEthiopia - 132M\nRussia - 144M\nBangladesh - 174M\nBrazil - 212M\nNigeria - 229M\nPakistan - 251M\nIndonesia - 283M\nUnited States - 345M\nChina - 1.42B\nIndia - 1.45B`},
+  flagpoles:{label:'Flag poles: biggest economies (approx. 2024)', mode:'pillars', title:'BIGGEST ECONOMIES', sub:'GDP 2024', unit:'GDP', prefix:'$', theme:'flags', per:3.5, numfmt:'short',
+            list:`Brazil - 2.17T\nCanada - 2.24T\nItaly - 2.37T\nFrance - 3.16T\nUnited Kingdom - 3.64T\nIndia - 3.89T\nJapan - 4.03T\nGermany - 4.66T\nChina - 18.7T\nUnited States - 29.2T`},
   worldmap:{label:'World map countdown (population, approx. 2024)', mode:'map', title:'MOST POPULATED COUNTRIES', sub:'2024', unit:'People', prefix:'', theme:'space', per:4, numfmt:'short', list:''},
   cricket: {label:'Cricket stats (sample numbers)', mode:'pillars', title:'MOST RUNS', sub:'ALL TIME', unit:'Runs', prefix:'', theme:'field', per:3.5, numfmt:'full',
             list:[9265,10122,10927,11814,12400,13289,13378,15921].map((v,i)=>`Player ${8-i} - ${v}`).join('\n')},
@@ -472,7 +483,20 @@ const TEMPLATES = {
             list:`Song A - 320M\nSong B - 410M`},
 };
 TEMPLATES.worldmap.list = TEMPLATES.countries.list;
-$('tpl').innerHTML = Object.entries(TEMPLATES).map(([k,t]) => `<option value="${k}">${esc(t.label)}</option>`).join('');
+const MODE_NAME = {pillars:'3D pillars countdown', map:'World map countdown', race:'Bar race over the years', versus:'Head-to-head'};
+$('tpl').innerHTML = Object.keys(MODE_NAME).map(m => `<optgroup label="${esc(MODE_NAME[m])}">` + Object.entries(TEMPLATES).filter(([, t]) => t.mode === m).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join('') + '</optgroup>').join('');
+function syncTpl(){ const t = TEMPLATES[$('tpl').value]; if(t && t.mode === S.mode) return; const k = Object.keys(TEMPLATES).find(k => TEMPLATES[k].mode === S.mode); if(k) $('tpl').value = k; }
+function modeCheck(){
+  const el = $('modeMsg'), named = items.filter(i => i.name); let m = '', warn = true;
+  if(S.mode === 'map' && named.length){
+    const ok = named.filter(i => mapShapeFor(i.name)).length;
+    if(!ok) m = `Your ${named.length} items are not countries, so the world map has nothing to show. Use the template “World map countdown”, write country names (e.g. “India - 1.44B”), or get a country table from Wikipedia under 1.`;
+    else if(ok < named.length*0.7) m = `Only ${ok} of ${named.length} items are countries on the map; the others only get their card.`;
+  } else if(S.mode === 'race' && named.length && raceLabels.length < 2) m = 'A bar race needs a number for each year. Paste a table (Name, 2020, 2021, …), or get data from the World Bank or a Wikipedia table with year columns under 1.';
+  else if(S.mode === 'versus' && named.length > 5) m = `Head-to-head compares 2 to 5 items, so only your top 5 of ${named.length} are used.`;
+  else if(S.mode === 'pillars' && named.length >= 3 && named.filter(i => COUNTRY.has(cnorm(i.name))).length >= named.length*0.8){ m = 'Tip: these are all countries, so the video type “World map countdown” would work too.'; warn = false; }
+  el.textContent = m; el.hidden = !m; el.style.color = warn ? '#ffb4a8' : '';
+}
 
 const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views', prefix:'', numfmt:'short', rank:false, count:true,
   endText:'Which one is your favourite? Comment below!', subscribe:true,
@@ -482,7 +506,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   captions:false, capText:'#{rank}  {name}  ·  {value} {unit}', capPos:'bottom',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5,
-  raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'',
+  raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
   credit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
@@ -858,10 +882,10 @@ listBox.addEventListener('drop', async e => {
 /* ---------- settings UI ---------- */
 const FIELDS = ['mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
-  'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText'];
-const CHECKS = ['rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz'];
-const NO_REBUILD = ['thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
-const AUDIO_KEYS = ['mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen','quiz','quizSec'];
+  'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText','hookText','hookSub','ytComment'];
+const CHECKS = ['rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
+const NO_REBUILD = ['ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
+const AUDIO_KEYS = ['mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen','quiz','quizSec','hook'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
   CHECKS.forEach(f => { $(f).checked = !!S[f]; });
@@ -871,6 +895,7 @@ function fillFields(){
     ? 'Paste a table. First row: <b>Name, 2020, 2021, …</b> then one row per item: <b>Channel A, 150M, 190M, …</b> (no thousands commas; or paste from a spreadsheet)'
     : 'Paste one item per line: <b>Name - 403M</b>. Optional: a YouTube link and a [fact] at the end: <b>Name - 403M - https://youtu.be/… [Released 2026]</b>';
   $('order').disabled = S.mode === 'race';
+  syncTpl();
 }
 FIELDS.concat(CHECKS).forEach(f => $(f).addEventListener('input', () => {
   const el = $(f);
@@ -964,6 +989,8 @@ function paintBg(g, W, H, kind){
     g.strokeStyle = 'rgba(60,242,255,.45)';
     for(let k=-30;k<=30;k++){ g.beginPath(); g.moveTo(W/2 + k*W*0.02, hz2); g.lineTo(W/2 + k*W*0.22, H); g.stroke(); }
     g.fillStyle = 'rgba(255,90,220,.9)'; g.fillRect(0, hz2-1, W, Math.max(2, H/400));
+  } else if(kind === 'night'){
+    g.fillStyle = grad(0, H, [[0, '#00010f'], [1, '#080c2c']]); g.fillRect(0, 0, W, H);
   } else if(kind === 'space'){
     g.fillStyle = grad(0, H, [[0,'#05040f'],[.5,'#0e0b2a'],[1,'#050411']]); g.fillRect(0,0,W,H);
     const neb = ['rgba(140,60,200,.22)','rgba(40,110,220,.22)','rgba(220,70,140,.16)','rgba(60,200,220,.12)'];
@@ -1056,6 +1083,17 @@ function drawCard(card){
   const {g, c, rank} = card, it = card.mystery ? {name:'???', value:0, raw:'', fact:''} : card.it, W = c.width, H = c.height, style = S.card, p = card.p < 0 ? 1 : card.p;
   g.clearRect(0,0,W,H);
   g.textAlign = 'center'; g.textBaseline = 'middle';
+  if(S.pillar === 'flag'){
+    const words = String(it.name).split(/\s+/), lines = [];
+    for(const w of words){ const l = lines[lines.length-1]; if(l && (l + ' ' + w).length <= 12) lines[lines.length-1] = l + ' ' + w; else lines.push(w); }
+    const ls = lines.slice(0, 3), lh = W*0.18; g.fillStyle = '#f1f1f3'; g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = W*0.012;
+    ls.forEach((l, i) => { fitFont(g, l, 800, W*0.16, W*0.9); g.fillText(l, W/2, W*0.2 + i*lh); });
+    const vy = W*0.2 + ls.length*lh + W*0.14, val = card.mystery ? '???' : shown(it, p);
+    fitFont(g, val, 900, W*0.19, W*0.92); g.fillText(val, W/2, vy);
+    if(rank){ g.fillStyle = S.unitc; fitFont(g, '#' + rank, 800, W*0.1, W*0.5); g.fillText('#' + rank, W/2, vy + W*0.17); }
+    if(it.fact && !card.mystery){ g.globalAlpha = 0.85; g.fillStyle = '#f1f1f3'; fitFont(g, it.fact, 600, W*0.06, W*0.9); g.fillText(it.fact, W/2, vy + W*(rank ? 0.3 : 0.18)); g.globalAlpha = 1; }
+    g.shadowBlur = 0; card.tex.needsUpdate = true; return;
+  }
   const fx = W*0.06, fy = W*0.03, fw = W*0.88;
   let ix = fx + W*0.018, iy = fy + W*0.018, iw = fw - W*0.036;
   if(style === 'dark'){ g.fillStyle = 'rgba(8,8,12,.62)'; rrect(g, W*0.02, 0, W*0.96, H*0.99, W*0.04); g.fill(); }
@@ -1099,8 +1137,9 @@ function makePillar(x, z, color, bottom){
   if(S.pillar === 'texture' && pillarTex){ tex = new THREE.Texture(pillarTex.el); tex.needsUpdate = true; P.tile = 2.7; }
   else { tex = new THREE.CanvasTexture(tileImg); P.tile = 0.55; }
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
-  const neon = S.pillar === 'neon';
-  const mat = new THREE.MeshStandardMaterial({color: neon ? new THREE.Color('#14121c') : (S.pillar === 'texture' && pillarTex ? new THREE.Color('#ffffff') : color), map:tex, roughness: neon ? 0.35 : 0.6, metalness: neon ? 0.3 : 0});
+  const neon = S.pillar === 'neon', flag = S.pillar === 'flag';
+  const mat = flag ? new THREE.MeshStandardMaterial({color, roughness: 0.85, metalness: 0.05})
+    : new THREE.MeshStandardMaterial({color: neon ? new THREE.Color('#14121c') : (S.pillar === 'texture' && pillarTex ? new THREE.Color('#ffffff') : color), map:tex, roughness: neon ? 0.35 : 0.6, metalness: neon ? 0.3 : 0});
   P.tex = tex;
   P.box = new THREE.Mesh(new THREE.BoxGeometry(PW3, 1, PW3), mat); P.box.position.set(x, 0, z); group.add(P.box);
   P.edges = [];
@@ -1113,10 +1152,54 @@ function makePillar(x, z, color, bottom){
   }
   const c = mkCanvas(600, Math.round(600*CH/CW)), g = c.getContext('2d');
   const ctex = new THREE.CanvasTexture(c); ctex.encoding = THREE.sRGBEncoding; ctex.anisotropy = 8;
-  P.plane = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshBasicMaterial({map:ctex, transparent:true, color:0xe9e6e7}));
+  P.plane = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshBasicMaterial({map:ctex, transparent:true, color: flag ? 0xffffff : 0xe9e6e7}));
   P.plane.position.set(x, 0, z + PW3/2 + 0.012); group.add(P.plane);
   P.card = {c, g, tex:ctex, p:-1};
+  if(flag){
+    P.pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, POLE_H, 10), new THREE.MeshStandardMaterial({color:'#c9ccd2', roughness:0.35, metalness:0.7}));
+    P.pole.position.set(x - PW3*0.2, 0, z); group.add(P.pole);
+    const fc = mkCanvas(300, 200), geo = new THREE.PlaneGeometry(FLAG_W, FLAG_H, 18, 8); geo.translate(FLAG_W/2, -FLAG_H/2, 0);
+    const ftex = new THREE.CanvasTexture(fc); ftex.encoding = THREE.sRGBEncoding; ftex.anisotropy = 4;
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1), 3));
+    P.flag = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({map: ftex, side: THREE.DoubleSide, roughness: 0.75, vertexColors: true}));
+    P.flag.position.set(x - PW3*0.2 + 0.05, 0, z); P.flag.rotation.y = -0.42; group.add(P.flag);
+    P.flagBase = Float32Array.from(geo.attributes.position.array); P.fc = fc; P.ftex = ftex;
+  }
   return P;
+}
+const POLE_H = 3.9, FLAG_W = PW3*1.2, FLAG_H = PW3*1.2*0.64;
+function paintFlag(P){
+  const g = P.fc.getContext('2d'), W = P.fc.width, H = P.fc.height, it = P.it; if(!it) return;
+  const fe = it.media ? null : flagEntry(it.name);
+  if(it.media){ g.fillStyle = '#111'; g.fillRect(0, 0, W, H); cover(g, it.media.el, 0, 0, W, H); }
+  else if(fe && fe.ok) g.drawImage(fe.img, 0, 0, W, H);
+  else { placeholder(g, it.name, 0, 0, W, H); if(fe && !fe.painted){ fe.painted = true; fe.done.then(() => { if(P.fc){ paintFlag(P); if(!playing && !busy) draw(cur); } }); } }
+  P.ftex.needsUpdate = true;
+}
+function waveFlag(P, t){
+  const pos = P.flag.geometry.attributes.position, a = pos.array, b = P.flagBase, col = P.flag.geometry.attributes.color, ca = col.array;
+  for(let i = 0; i < pos.count; i++){
+    const x = b[i*3], y = b[i*3+1], w = x/FLAG_W, ph = x*2.0 - t*5.5 + P.k*0.9;
+    const sh = 0.8 + 0.2*Math.cos(ph)*Math.min(1, w*2.5) + 0.06*Math.cos(x*4.1 + y*1.6 - t*7.3);
+    ca[i*3] = ca[i*3+1] = ca[i*3+2] = sh;
+    a[i*3+2] = (Math.sin(x*2.0 - t*5.5 + P.k*0.9)*0.34 + Math.sin(x*4.1 + y*1.6 - t*7.3)*0.09)*Math.min(1, w*1.6);
+    a[i*3+1] = y - w*w*0.12 + Math.sin(ph + 1.2)*0.07*w;
+  }
+  pos.needsUpdate = true; col.needsUpdate = true; P.flag.geometry.computeVertexNormals();
+}
+function addBrickFloor(x0, x1){
+  const c = mkCanvas(256, 256), g = c.getContext('2d'), R = rng(9);
+  g.fillStyle = '#6f604c'; g.fillRect(0, 0, 256, 256);
+  for(let r = 0; r < 8; r++) for(let k = -1; k < 5; k++){
+    const x = k*64 + (r % 2)*32 + 2, y = r*32 + 2, l = 0.85 + R()*0.3;
+    g.fillStyle = `rgb(${158*l|0},${128*l|0},${98*l|0})`; g.fillRect(x, y, 60, 28);
+    for(let s = 0; s < 14; s++){ g.fillStyle = `rgba(0,0,0,${R()*0.12})`; g.fillRect(x + R()*58, y + R()*26, 3, 2); }
+  }
+  for(let s = 0; s < 160; s++){ g.fillStyle = `rgba(70,110,50,${0.25 + R()*0.35})`; g.fillRect(R()*256, (Math.floor(R()*8)*32), 2 + R()*3, 2); }
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+  const w = x1 - x0 + 400, d = 260; tex.repeat.set(w/5, d/5);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({map: tex, roughness: 0.95}));
+  m.rotation.x = -Math.PI/2; m.position.set((x0 + x1)/2, 0, -d/2 + 70); group.add(m);
 }
 function setPillarTop(P, top){
   const h = Math.max(0.01, top - P.bottom), y = P.bottom + h/2;
@@ -1125,6 +1208,7 @@ function setPillarTop(P, top){
   P.edges.forEach(e => { e.scale.y = h; e.position.y = y; });
   if(P.rim) P.rim.position.y = top;
   P.plane.position.y = top - 0.18 - CH/2;
+  if(P.pole){ P.pole.position.y = top + POLE_H/2; P.flag.position.y = top + POLE_H - 0.06; }
   P.top = top;
 }
 function addCity(x0, x1, bottom, maxTop, far){
@@ -1138,6 +1222,7 @@ function addCity(x0, x1, bottom, maxTop, far){
 }
 function rebuild(){
   if(!ready) return;
+  modeCheck();
   disposeGroup();
   let arr = S.mode === 'race' ? items.filter(i => i.name) : modeItems(), hm = [];
   if(S.mode === 'pillars' && S.hm > 0 && !limitTop && arr.length - S.hm >= 2){
@@ -1172,13 +1257,15 @@ function rebuild(){
     L = {mode:'versus', arr, n, pillars, cards: pillars.map(P => P.card), vs:{minTop, G, max}, winner: pillars.reduce((a,b) => b.it.value > a.it.value ? b : a)};
     if(S.bg === 'city3d') addCity(-12, 12, bottom, minTop + G, true);
   } else {
-    const tops = heights(arr), bottom = Math.min(...tops) - 70;
+    const flagSt = S.pillar === 'flag', tops = heights(arr), bottom = flagSt ? 0 : Math.min(...tops) - 70;
     const pz = arr.map((_,k) => k === n-1 ? 0 : (R()-0.5)*2.6);
     arr.forEach((it, k) => {
       const P = makePillar(k*SP, pz[k], colorOf(k), bottom);
       P.card.it = it; P.card.rank = S.rank ? ranks.get(it) : 0; P.card.k = k; P.it = it;
       setPillarTop(P, tops[k]); pillars.push(P);
+      if(P.flag){ P.k = k; paintFlag(P); waveFlag(P, 0); }
     });
+    if(flagSt) addBrickFloor(0, (n-1)*SP);
     L = {mode:'pillars', arr, tops, pz, n, pillars, cards: pillars.map(P => P.card), hm};
     if(S.bg === 'city3d') addCity(0, (n-1)*SP, bottom, Math.max(...tops), true);
   }
@@ -1190,7 +1277,9 @@ let rbT; const rebuildSoon = () => { clearTimeout(rbT); rbT = setTimeout(rebuild
 /* ---------- timeline & camera ---------- */
 const mainDur = () => !L ? 1 : L.mode === 'race' ? raceYearsDur() + raceTailDur() : L.mode === 'versus' ? 0.3 + S.vsGrow : Math.max(0.001, (L.n-1)*S.per) + quizLen() + (L.mode === 'map' ? Math.max(1.2, S.per*0.7) : 0);
 const hmDur = () => L && L.hm && L.hm.length ? clamp(1.4 + L.hm.length*0.75, 3, 12) : 0;
-const mainStart = () => S.intro + hmDur();
+const hookDur = () => S.hook ? 2.4 : 0;
+const IN = () => S.intro + hookDur();
+const mainStart = () => IN() + hmDur();
 const endStart = () => mainStart() + mainDur();
 const esDur = () => S.endScreen ? clamp(S.esLen || 12, 5, 20) : 0;
 const total = () => L ? endStart() + S.outro + esDur() : 1;
@@ -1218,8 +1307,8 @@ function camAt(t, aspect, shift = 0){
   const i = Math.max(0, Math.min(n-2, Math.floor(s))), f = s - i;
   const top = n > 1 ? L.tops[i] + (L.tops[i+1]-L.tops[i])*sstep(f) : L.tops[0];
   const zz = n > 1 ? L.pz[i] + (L.pz[i+1]-L.pz[i])*sstep(f) : L.pz[0];
-  const fx = s*SP + shift, ty = top - 0.18 - CH*0.55;
-  const want = aspect >= 1.4 ? SP*2.55 : aspect >= 0.9 ? SP*1.75 : SP*1.12;
+  const fl = S.pillar === 'flag', fx = s*SP + shift, ty = top - 0.18 - CH*0.55 + (fl ? 1.5 : 0);
+  const want = (aspect >= 1.4 ? SP*2.55 : aspect >= 0.9 ? SP*1.75 : SP*1.12)*(fl ? 1.3 : 1);
   let dist = want/(aspect*2*tan) * (1 - 0.14*sstep(end));
   return {pos:[fx - 0.55 + sway, ty + 0.55, zz + PW3/2 + dist], look:[fx + 0.1, ty + 0.25, zz]};
 }
@@ -1241,6 +1330,7 @@ function updateScene(t, all){
     const p = S.count ? (last ? sstep((s - (L.n - 1.45))/0.45) : sstep((s - (c.k - 1.3))/1.0)) : 1;
     const vid = c.it.media && c.it.media.kind === 'video' && Math.abs(c.k - s) < 3.2;
     if(all || vid || mys !== !!c.mystery || Math.abs(p - c.p) > 0.0005){ c.mystery = mys; c.p = p; drawCard(c); }
+    const Pl = L.pillars[c.k]; if(Pl && Pl.flag){ Pl.flag.visible = !mys; if(all || Math.abs(c.k - s) < 5) waveFlag(Pl, t); }
   }
 }
 
@@ -2075,9 +2165,9 @@ function draw(t, o = {}){
   g.globalAlpha = 1; g.fillStyle = cleanRace ? '#f5efe3' : '#000'; g.fillRect(0,0,W,H);
   if(!L){ g.fillStyle='#fff'; g.font=`600 ${H*0.04}px ${FAM}`; g.textAlign='center'; g.fillText('Add items to the list', W/2, H/2); return; }
   const T = total();
-  const showIn = o.thumb ? 1 : S.intro > 0 ? sstep((t - (S.intro - 0.45))/0.9) : 1;
+  const showIn = o.thumb ? 1 : IN() > 0 ? sstep((t - (IN() - 0.45))/0.9) : 1;
   if(showIn > 0){
-    const p = makePlate(W, H), prog = clamp((t - S.intro)/Math.max(1, T - S.intro), 0, 1);
+    const p = makePlate(W, H), prog = clamp((t - IN())/Math.max(1, T - IN()), 0, 1);
     const back = () => { if(cleanRace){ g.fillStyle = '#f5efe3'; g.fillRect(0,0,W,H); return; }
       g.drawImage(p, -prog*(p.width - W), 0); if(L.mode === 'race' || L.mode === 'map'){ g.fillStyle = `rgba(0,0,0,${0.3 + S.dim/200})`; g.fillRect(0,0,W,H); g.drawImage(vignette(W, H), 0, 0); } };
     back();
@@ -2097,8 +2187,9 @@ function draw(t, o = {}){
     if(o.thumb) return;
     g.fillStyle = cleanRace ? `rgba(245,239,227,${1-showIn})` : `rgba(0,0,0,${1-showIn})`; g.fillRect(0,0,W,H);
   }
-  if(S.intro > 0 && t < S.intro + 0.3){
-    const a = sstep(t/0.5) * (1 - sstep((t - (S.intro - 0.7))/0.6));
+  if(hookDur() && t < hookDur()) drawHook(g, W, H, t);
+  if(S.intro > 0 && t > hookDur() - 0.2 && t < IN() + 0.3){
+    const a = sstep((t - hookDur())/0.5) * (1 - sstep((t - (IN() - 0.7))/0.6));
     if(a > 0 && cleanRace) drawCleanIntro(g, W, H, a);
     else if(a > 0){
       g.globalAlpha = a; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -2116,9 +2207,33 @@ function draw(t, o = {}){
   if(fo > 0){ g.fillStyle = `rgba(0,0,0,${sstep(fo)})`; g.fillRect(0,0,W,H); }
 }
 const rankMap = arr => new Map([...arr].sort((a,b) => b.value - a.value).map((it,k) => [it, k+1]));
+function drawHook(g, W, H, t){
+  const d = hookDur(), u = Math.min(W, H), port = W/H < 1, it = [...L.arr].sort((a, b) => b.value - a.value)[0]; if(!it) return;
+  const pic = it.media ? it.media.el : null;
+  const a = sstep(t/0.2) * (1 - sstep((t - (d - 0.35))/0.35)), z = 1 + 0.1*t/d;
+  g.save(); g.globalAlpha = a; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  const pl = makePlate(W, H); g.globalAlpha = a*0.5; g.drawImage(pl, 0, 0); g.globalAlpha = a;
+  const s = Math.min(W*0.7, H*(port ? 0.4 : 0.56))*z, x = W/2 - s/2, y = H*(port ? 0.45 : 0.52) - s/2;
+  g.save(); rrect(g, x, y, s, s, s*0.07); g.clip();
+  if(pic){ g.filter = `blur(${Math.round(s*0.07)}px) brightness(0.75)`; cover(g, pic, x - s*0.12, y - s*0.12, s*1.24, s*1.24); g.filter = 'none'; }
+  else { g.fillStyle = '#181822'; g.fillRect(x, y, s, s); }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${s*0.58}px ${FAM}`; g.lineJoin = 'round';
+  g.lineWidth = s*0.03; g.strokeStyle = '#000'; g.strokeText('?', W/2, y + s*0.53); g.fillStyle = S.unitc; g.fillText('?', W/2, y + s*0.53);
+  g.restore();
+  g.save(); g.shadowColor = S.unitc; g.shadowBlur = u*0.05; g.lineWidth = u*0.009; g.strokeStyle = S.unitc; rrect(g, x, y, s, s, s*0.07); g.stroke(); g.restore();
+  const r = s*0.13; g.fillStyle = S.unitc; g.beginPath(); g.arc(x + r*0.9, y + r*0.9, r, 0, 7); g.fill(); g.lineWidth = r*0.13; g.strokeStyle = '#fff'; g.stroke();
+  g.fillStyle = S.labelc; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, '#1', 900, r*1.05, r*1.7); g.fillText('#1', x + r*0.9, y + r*0.95);
+  const jx = t < 0.5 ? Math.sin(t*55)*u*0.006*(1 - t/0.5) : 0, txt = S.hookText || 'WAIT FOR THE #1…';
+  const fs = fitFont(g, txt, 900, u*(port ? 0.085 : 0.105), W*0.92, FAM_T), ty = Math.max(fs*0.75, y - fs*0.85);
+  g.lineWidth = fs*0.16; g.strokeStyle = '#000'; g.strokeText(txt, W/2 + jx, ty); g.fillStyle = '#fff'; g.fillText(txt, W/2 + jx, ty);
+  if(S.hookSub){ const f2 = fitFont(g, S.hookSub, 800, u*(port ? 0.05 : 0.06), W*0.9), y2 = Math.min(H - f2, y + s + f2*1.1);
+    g.lineWidth = f2*0.16; g.strokeText(S.hookSub, W/2, y2); g.fillStyle = S.unitc; g.fillText(S.hookSub, W/2, y2); }
+  const fl = 1 - sstep(t/0.3); if(fl > 0){ g.globalAlpha = a*fl*0.55; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); }
+  g.restore();
+}
 function drawHM(g, W, H, t){
   if(!L.hm || !L.hm.length) return;
-  const t0 = S.intro, d = hmDur(); if(t < t0 - 0.3 || t > t0 + d) return;
+  const t0 = IN(), d = hmDur(); if(t < t0 - 0.3 || t > t0 + d) return;
   const a = sstep((t - t0 + 0.3)/0.4) * (1 - sstep((t - (t0 + d - 0.45))/0.45));
   if(a <= 0) return;
   const u = Math.min(W,H), n = L.hm.length, portrait = W/H < 1;
@@ -2179,10 +2294,10 @@ let mixBuf = null, mixKey = '', mixRate = 0;
 function noiseBuffer(ctx){ const len = ctx.sampleRate*2, b = ctx.createBuffer(2, len, ctx.sampleRate); for(let ch=0; ch<2; ch++){ const d = b.getChannelData(ch); for(let i=0;i<len;i++) d[i] = Math.random()*2-1; } return b; }
 function voiceSlots(){
   const slots = [];
-  if(introVoice && S.voiceIntro) slots.push({buf: introVoice.buf, at: 0.4});
+  if(introVoice && S.voiceIntro) slots.push({buf: introVoice.buf, at: hookDur() + 0.4});
   if(!L || L.mode === 'race') return slots;
   if(L.mode === 'versus') L.pillars.forEach(P => { if(P.it.voice) slots.push({buf: P.it.voice.buf, at: timeVsStop(P.frac) - 0.2}); });
-  else L.arr.forEach((it, k) => { if(it.voice) slots.push({buf: it.voice.buf, at: Math.max(S.intro, timeAtItem(k) - 0.35)}); });
+  else L.arr.forEach((it, k) => { if(it.voice) slots.push({buf: it.voice.buf, at: Math.max(IN(), timeAtItem(k) - 0.35)}); });
   return slots;
 }
 function speechWindows(buf, offset){
@@ -2234,8 +2349,9 @@ async function buildMix(rate){
     o.frequency.setValueAtTime(90, tb); o.frequency.exponentialRampToValueAtTime(32, tb + 0.9);
     gn.gain.setValueAtTime(0, tb); gn.gain.linearRampToValueAtTime(0.9*fx, tb + 0.02); gn.gain.exponentialRampToValueAtTime(0.001, tb + 1.1);
     o.connect(gn).connect(master); o.start(tb); o.stop(tb + 1.2); };
+  if(hookDur()){ whoosh(0.05, 1.7, 0.35*fx); boom(hookDur() - 0.4); }
   if(pillarsMode){
-    if(S.whooshEach && L.hm && L.hm.length){ whoosh(S.intro - 0.35, 0.8, 0.25*fx); whoosh(mainStart() - 0.6, 0.8, 0.25*fx); }
+    if(S.whooshEach && L.hm && L.hm.length){ whoosh(IN() - 0.35, 0.8, 0.25*fx); whoosh(mainStart() - 0.6, 0.8, 0.25*fx); }
     if(S.whooshEach) for(let k = 1; k < n - (S.whooshFinal ? 1 : 0); k++) whoosh(times[k] - Math.min(0.7, S.per*0.6), Math.min(0.9, S.per*0.7), 0.22*fx);
     if(quizOn()){ const q0 = quizCount(), Q = quizSecs(); for(let k = 0; k < Q; k++){ const tb = q0 + k + 0.02, o = off.createOscillator(), gn = off.createGain(); o.type = 'triangle'; o.frequency.value = k === Q - 1 ? 1320 : 880;
       gn.gain.setValueAtTime(0, tb); gn.gain.linearRampToValueAtTime(0.35*fx, tb + 0.005); gn.gain.exponentialRampToValueAtTime(0.001, tb + 0.14); o.connect(gn).connect(master); o.start(tb); o.stop(tb + 0.16); } }
@@ -2429,7 +2545,7 @@ $('tplGo').onclick = async () => {
   const {label, list, ...over} = t;
   if(THEMES[over.theme]) Object.assign(over, (({bg,color,labelc,unitc,card,pillar}) => ({bg,color,labelc,unitc,card,pillar}))(THEMES[over.theme]));
   await startFresh(over, list);
-  cur = Math.min(S.intro + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
+  cur = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
   $('projMsg').textContent = `Started “${label}”. Your previous project is in Recent projects.`;
   setStatus(`Template loaded: ${label}. Replace the sample list with your own.`);
 };
@@ -2958,7 +3074,7 @@ function chapterList(){
   if(!L) return [];
   const ch = [[0, 'Intro']];
   if(L.mode === 'pillars' || L.mode === 'map'){
-    if(L.hm && L.hm.length) ch.push([S.intro, 'Honourable mentions']);
+    if(L.hm && L.hm.length) ch.push([IN(), 'Honourable mentions']);
     const rk = rankMap(L.arr);
     L.arr.forEach((it, k) => ch.push([Math.max(1, timeAtItem(k) - 0.5), quizOn() && k === L.n - 1 ? '#1 revealed' : `#${rk.get(it)} ${it.name} – ${shown(it)} ${S.unit}`.trim()]));
     if(quizOn()) ch.splice(ch.length - 1, 0, [quizCount() - 0.5, 'Can you guess #1?']);
@@ -2978,6 +3094,15 @@ function chapterList(){
   const outc = []; ch.forEach(c => { if(!outc.length || c[0] - outc[outc.length-1][0] >= 1) outc.push(c); });
   return outc;
 }
+function pinComment(w){
+  const next = 'Which ranking should I make next? 👇';
+  if(quizOn()) return `Did you guess the #1 right? 🤔 Write the guess you had before the reveal!\n${next}`;
+  if(L.mode === 'race') return `${w.name} ends on top in ${raceLabels[raceLabels.length-1]}. Which climb surprised you the most?\n${next}`;
+  if(L.mode === 'versus') return `${L.arr.map(i => i.name).join(' or ')}: who are you supporting? 👇\nWhich head-to-head should I make next?`;
+  if(L.mode === 'map') return `${w.name} is #1! Where is your country in this ranking? 🌍\n${next}`;
+  return `${w.name} is #1 with ${shown(w)} ${S.unit}! Which one is your favourite?\n${next}`;
+}
+$('ytCommentCopy').onclick = async () => { try { await navigator.clipboard.writeText($('ytComment').value); setStatus('Comment copied. Paste it under your video on YouTube, then pin it.'); } catch(e){ $('ytComment').select(); setStatus('Press Ctrl+C (or Cmd+C) to copy the comment.'); } };
 function ytGenerate(){
   if(!L){ setStatus('Add items first.'); return; }
   const n = L.arr.length + (L.hm ? L.hm.length : 0), base = `${S.title} ${S.sub}`.trim();
@@ -3000,7 +3125,7 @@ function ytGenerate(){
   const hash = [tc(S.title).replace(/[^\p{L}\p{N}]+/gu, ''), S.sub.replace(/[^\p{L}\p{N}]+/gu, ''), L.mode === 'race' ? 'BarChartRace' : 'Ranking'].filter(Boolean).map(h => '#' + h);
   const desc = [lead, '', S.credit ? S.credit.replace(/^Data:/, 'Source:') : '', S.credit ? '' : null, 'Timestamps', ...chapterList().map(([t, l], i) => `${fmtT(i ? t + clipOffset() : 0)} ${l}`), '', S.endText,
     S.brandName ? `Subscribe to ${S.brandName} for more rankings.` : 'Subscribe for more rankings.', '', hash.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  S.ytTitle = title; S.ytDesc = desc.slice(0, 4900); S.ytTags = tags.join(', ');
+  S.ytTitle = title; S.ytDesc = desc.slice(0, 4900); S.ytTags = tags.join(', '); S.ytComment = pinComment(winner);
   fillFields(); autosave(); recordHist();
 }
 $('ytGen').onclick = ytGenerate;
@@ -3011,14 +3136,14 @@ document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
 });
 function srtText(){
   const cues = [], T = total();
-  if(S.intro > 0.6) cues.push([0.3, S.intro - 0.2, `${S.title} ${S.sub}`.trim()]);
+  if(S.intro > 0.6) cues.push([hookDur() + 0.3, IN() - 0.2, `${S.title} ${S.sub}`.trim()]);
   if(L.mode === 'pillars' || L.mode === 'map'){
-    if(L.hm && L.hm.length) cues.push([S.intro, mainStart() - 0.3, 'Honourable mentions: ' + L.hm.map(i => `${i.name} (${shown(i)})`).join(', ')]);
+    if(L.hm && L.hm.length) cues.push([IN(), mainStart() - 0.3, 'Honourable mentions: ' + L.hm.map(i => `${i.name} (${shown(i)})`).join(', ')]);
     const rk = rankMap(L.arr);
     L.arr.forEach((it, k) => { const a = timeAtItem(k) - 0.3, b = k < L.n - 1 ? timeAtItem(k+1) - 0.8 : endStart() + S.outro; cues.push([a, Math.max(a + 0.8, b), fill(S.capText, it, rk.get(it))]); });
   } else if(L.mode === 'race'){
     raceLabels.forEach((y, j) => { const a = mainStart() + (j - 0.5)*S.racePer, top = L.arr.map(it => [it, it.series[j]]).sort((x, z) => z[1] - x[1])[0];
-      cues.push([Math.max(S.intro, a), a + S.racePer - 0.1, `${y}: ${top[0].name} leads with ${fmtV(top[1])} ${S.unit}`]); });
+      cues.push([Math.max(IN(), a), a + S.racePer - 0.1, `${y}: ${top[0].name} leads with ${fmtV(top[1])} ${S.unit}`]); });
   } else {
     const w = [...L.arr].sort((a,b) => b.value - a.value)[0];
     cues.push([mainStart(), endStart() - 0.2, L.arr.map(i => i.name).join(' vs ')], [endStart(), endStart() + S.outro, `Winner: ${w.name} – ${shown(w)} ${S.unit}`]);
@@ -3455,7 +3580,7 @@ async function boot(){
   }
   renderChanUI(); renderProjects();
   $('loadnote').textContent = restored ? 'Your last project was restored. Find others under 7. Projects.' : 'Sample list from a most-viewed-songs ranking: replace it with your own, or start from a template.';
-  cur = Math.min(S.intro + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
+  cur = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
 }
 boot();
 document.addEventListener('keydown', e => { if(e.code === 'Space' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)){ e.preventDefault(); playing ? pause() : play(); } });

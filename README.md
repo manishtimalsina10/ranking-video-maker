@@ -15,6 +15,10 @@ Make ranking videos in your browser: 3D pillar countdowns, bar races over the ye
 - Channel name/logo, ending text and Subscribe button
 - Bar race in a clean infographic style: country flags, rank numbers, value scale, timeline, data credit, side panel (#1 right now, total and share, key moments with automatic "X passes Y")
 - Scenes after a bar race: then vs now, biggest climbers, final podium; YouTube chapters by decade
+- Flag poles look: dark pillars with the name and number printed on them, a waving flag on a pole on top, brick floor and night sky (theme "Flag poles")
+- Intro hook: a 2-second teaser at the start with a blurred #1, so viewers keep watching
+- Ready-to-pin comment written with the title and description
+- Templates grouped by video type, with a warning when the list does not fit the video type
 - World map countdown: the map flies to each country, lights it up and shows its card, then zooms out to all of them
 - Line chart race: lines growing over the years (choose Lines under Bar race look)
 - Quiz: pause before the #1 with a countdown so viewers guess in the comments (pillars and map)
