@@ -37,3 +37,14 @@ Make ranking videos in your browser: 3D pillar countdowns, bar races over the ye
 - Undo/redo, works on phones
 
 Everything runs in your browser. Nothing is uploaded, except the item texts sent to OpenAI when you generate an AI voice, and what you send to YouTube when you fill from or upload to it.
+
+## New video types and extras
+- **Guess the … quiz**: rounds with a blurred, zoomed or pixelated clue, a countdown and the answer (countries get their flag automatically).
+- **Higher or lower?**: two items at a time; the next number is revealed with HIGHER or LOWER.
+- **One number climbing**: a big counter through time with milestones and a growing line.
+- **Bar race charts**: bubbles that grow and push each other, and a 2–3 way head-to-head with lead changes.
+- **Drops**: show losses in red with a minus.
+- **Backgrounds**: football stadium, cricket ground, snowy mountains, Nepal city at sunset, snowy night with falling snow.
+- **Cut into Shorts**: split a ranking into 2–4 vertical parts, each with its own hook and a "Part 2 is next" ending.
+- **Trending ideas**: turn today's YouTube trending videos in a country into a ranking.
+- **Share link**: copy a link that opens the project (list, look and settings) for someone else.

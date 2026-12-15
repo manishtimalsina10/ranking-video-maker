@@ -103,6 +103,7 @@ button:disabled{opacity:.5;cursor:default}
   .transport{flex-wrap:wrap} .transport input[type=range]{flex-basis:100%;order:3}
   .hist{margin-left:0}
 }
+.trI{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:6px 0}.trI b{font-weight:600;font-size:13px}.trI button{flex:none}
 </style>
 </head>
 <body>
@@ -123,8 +124,17 @@ button:disabled{opacity:.5;cursor:default}
     <label for="tpl">Start from a template (opens as a new project; your current one stays in Recent projects)</label>
     <div class="row2" style="grid-template-columns:minmax(0,1fr) auto"><select id="tpl"></select><button id="tplGo">Use template</button></div>
     <label for="mode">Video type</label>
-    <select id="mode"><option value="pillars">3D pillars countdown</option><option value="race">Bar race over the years</option><option value="versus">Head-to-head (2–5 items)</option><option value="map">World map countdown</option></select>
+    <select id="mode"><option value="pillars">3D pillars countdown</option><option value="race">Bar race over the years</option><option value="versus">Head-to-head (2–5 items)</option><option value="map">World map countdown</option><option value="guess">Guess the … quiz (rounds)</option><option value="swipe">Higher or lower? (swipe game)</option><option value="counter">One number climbing over time</option></select>
     <p class="note" id="modeMsg" hidden></p>
+    <div class="mode-only" data-modes="guess">
+      <label for="guessAsk">Question at the top</label><input id="guessAsk" type="text" maxlength="60">
+      <div class="row2"><div><label for="guessClue">Clue</label><select id="guessClue"><option value="blur">Blurred picture that gets clearer</option><option value="zoom">Zoomed-in picture that zooms out</option><option value="pixel">Pixelated picture</option></select></div>
+      <div><label for="guessSec">Seconds to guess</label><input id="guessSec" type="number" min="2" max="15" step="1"></div></div>
+      <label class="chk"><input id="guessShowVal" type="checkbox"> Show the number under the answer</label>
+      <p class="note">Each line is one round and the name is the answer; a number is optional. Countries get their flag by themselves. For anything else, give the item a picture, or a [clue] to show as text.</p>
+    </div>
+    <div class="mode-only" data-modes="swipe"><p class="note">Two at a time: the next item slides in with its number hidden, then it is revealed with HIGHER or LOWER. With order “Keep my list order” your order is used; otherwise the items are mixed. Seconds per item (under 5.) sets the pace.</p></div>
+    <div class="mode-only" data-modes="counter"><p class="note">One big number climbing through your list in its order, e.g. <b>1900 - 1.6B</b>, <b>1927 - 2B</b>, … A line along the bottom grows with it. Give an item a picture or a [fact] to pop it up as a milestone.</p></div>
   </details>
   <details open>
     <summary>1. Ranking list</summary>
@@ -185,6 +195,13 @@ button:disabled{opacity:.5;cursor:default}
     </div>
     <div class="btns"><button id="ysGo">Get YouTube stats</button></div>
     <p class="note" id="ysMsg"></p>
+    <h3>Trending ideas</h3>
+    <p class="note">See what is trending on YouTube right now and turn it into a ranking in one click (uses the same API key).</p>
+    <div class="row2"><div><label for="trRegion">Country</label><select id="trRegion">
+      <option value="NP">Nepal</option><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="PK">Pakistan</option><option value="BD">Bangladesh</option><option value="AU">Australia</option><option value="CA">Canada</option><option value="AE">United Arab Emirates</option><option value="BR">Brazil</option><option value="DE">Germany</option><option value="JP">Japan</option><option value="KR">South Korea</option><option value="ID">Indonesia</option><option value="PH">Philippines</option><option value="NG">Nigeria</option></select></div>
+      <div><label for="trCat">Kind of video</label><select id="trCat"></select></div></div>
+    <div class="btns"><button id="trGo">Show trending</button></div>
+    <div id="trOut"></div>
     </div>
     <p class="note"><b>Pictures:</b> click an item's square in the list below to choose a file or paste a link or copied picture, or drag a picture (even from another browser tab) onto its row. Pictures that a site won't hand over directly are fetched through free services (images.weserv.nl, r.jina.ai, microlink.io). Dropping several pictures at once on the list matches them by file name (e.g. <i>Bairan.jpg</i> → Bairan). Press ⋯ on a row for its YouTube link, fact line and sound. Drag ⋮⋮ to reorder.</p>
     <div id="warn"></div>
@@ -210,6 +227,7 @@ button:disabled{opacity:.5;cursor:default}
       <div><label for="numfmt">Numbers</label><select id="numfmt"><option value="short">403M</option><option value="typed">As typed</option><option value="full">403,000,000</option></select></div>
     </div>
     <label class="chk"><input id="count" type="checkbox"> Numbers count up as each pillar arrives</label>
+    <label class="chk"><input id="drops" type="checkbox"> These are drops or losses: show numbers in red with a minus (e.g. −2.1M). Typing “-2.1M” in the list turns this on.</label>
     <label class="chk"><input id="rank" type="checkbox"> Show rank badge (#1, #2…)</label>
     <label for="endText">Ending text (shown on the winner)</label><input id="endText" type="text">
     <label class="chk"><input id="subscribe" type="checkbox"> Show a Subscribe button at the end</label>
@@ -233,7 +251,7 @@ button:disabled{opacity:.5;cursor:default}
       <div><label for="scale">Pillar heights</label><select id="scale"><option value="linear">True to numbers</option><option value="sqrt">Softened</option><option value="rank">Even steps</option></select></div>
     </div>
     <label for="bg">Background</label>
-    <select id="bg"><option value="desert">Cloudy desert</option><option value="city">City at night (flat)</option><option value="city3d">3D city at night</option><option value="neon">Neon grid</option><option value="space">Space</option><option value="sunset">Sunset sea</option><option value="field">Green field</option><option value="night">Dark night sky</option><option value="image">My own image</option></select>
+    <select id="bg"><option value="desert">Cloudy desert</option><option value="city">City at night (flat)</option><option value="city3d">3D city at night</option><option value="neon">Neon grid</option><option value="space">Space</option><option value="sunset">Sunset sea</option><option value="field">Green field</option><option value="night">Dark night sky</option><option value="stadium">Football stadium at night</option><option value="pitch">Cricket ground</option><option value="mountains">Snowy mountains</option><option value="nepal">Nepal city at sunset (temples, stupa, prayer flags)</option><option value="snow">Snowy night (with falling snow)</option><option value="image">My own image</option></select>
     <div class="btns"><button id="bgBtn">Upload background image…</button><input id="bgfile" type="file" accept="image/*" hidden></div>
     <label for="blur">Background blur: <span id="blurv"></span>px</label><input id="blur" type="range" min="0" max="20" step="1">
     <label for="dim">Darken: <span id="dimv"></span>%</label><input id="dim" type="range" min="0" max="60" step="1">
@@ -244,7 +262,7 @@ button:disabled{opacity:.5;cursor:default}
     </div>
     <div class="mode-only" data-modes="race">
       <h3>Bar race look</h3>
-      <label for="raceChart">Chart</label><select id="raceChart"><option value="bars">Bars (bar chart race)</option><option value="lines">Lines growing over the years (line chart race)</option></select>
+      <label for="raceChart">Chart</label><select id="raceChart"><option value="bars">Bars (bar chart race)</option><option value="lines">Lines growing over the years (line chart race)</option><option value="bubbles">Bubbles that grow and push each other</option><option value="duel">Head-to-head: 2 or 3 side by side, with lead changes</option></select>
       <div class="row2">
         <div><label for="raceStyle">Style</label><select id="raceStyle"><option value="theme">Match my theme (same look as my other videos)</option><option value="clean">Light infographic</option></select></div>
         <div><label for="raceAccent">Accent colour (light style only)</label><input id="raceAccent" type="color"></div>
@@ -350,7 +368,9 @@ button:disabled{opacity:.5;cursor:default}
   <details>
     <summary>7. Projects</summary>
     <p class="note" style="margin-top:4px">Every project, with its pictures and sounds, is kept in this browser and saved as you work. Save a project file to move it to another computer.</p>
-    <div class="btns"><button id="projNew">New empty project</button><button id="projDup">Duplicate this one</button><button id="projSave">Save project file</button><button id="projOpen">Open project file…</button><input id="projFile" type="file" accept=".rvm,application/octet-stream" hidden></div>
+    <div class="btns"><button id="projNew">New empty project</button><button id="projDup">Duplicate this one</button><button id="projSave">Save project file</button><button id="projOpen">Open project file…</button><input id="projFile" type="file" accept=".rvm,application/octet-stream" hidden><button id="shareBtn">Copy share link</button></div>
+    <input id="shareUrl" type="text" readonly hidden aria-label="Share link" style="margin-top:6px">
+    <p class="note">A share link holds the list, look and settings (not pictures from your computer or sounds). Whoever opens it can watch the video play and make changes in their own copy.</p>
     <p class="note" id="projMsg"></p>
     <h3>Recent projects</h3>
     <label for="projFilter">Show</label><select id="projFilter"><option value="">All channels</option></select>
@@ -378,6 +398,10 @@ button:disabled{opacity:.5;cursor:default}
     <div class="row2" style="grid-template-columns:minmax(0,1fr) 90px;align-items:end">
       <button id="batch" style="margin-top:10px">Export video + 9:16 Short of the top</button>
       <div><label for="shortTop">Top</label><input id="shortTop" type="number" min="2" max="20" step="1"></div>
+    </div>
+    <div class="row2" style="grid-template-columns:minmax(0,1fr) 90px;align-items:end">
+      <button id="cutShorts" style="margin-top:6px">Cut into 9:16 Shorts (e.g. #10–#6, then #5–#1)</button>
+      <div><label for="partsN">Parts</label><select id="partsN"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
     </div>
     <div class="prog"><i id="bar"></i></div>
     <div id="status">Quick draft makes a small, fast 360p video to check timing. Use Chrome or Edge.</div>
@@ -462,6 +486,11 @@ const THEMES = {
   space:  {label:'Blue space', bg:'space', color:'#3f6fd8', labelc:'#0b1230', unitc:'#9fd0ff', card:'classic', pillar:'solid'},
   sunset: {label:'Orange sunset', bg:'sunset', color:'#ef7440', labelc:'#2a0f1c', unitc:'#ffd29a', card:'classic', pillar:'solid'},
   flags:  {label:'Flag poles (night sky, brick floor)', bg:'night', color:'#3c3c41', labelc:'#000000', unitc:'#ffffff', card:'classic', pillar:'flag'},
+  stadium:{label:'Football stadium at night', bg:'stadium', color:'#2f7de1', labelc:'#06142b', unitc:'#9fd3ff', card:'dark', pillar:'solid'},
+  cricket:{label:'Cricket ground', bg:'pitch', color:'#1f6fb8', labelc:'#0b1e33', unitc:'#ffe27a', card:'classic', pillar:'solid'},
+  peaks:  {label:'Snowy mountains', bg:'mountains', color:'#4a6fa5', labelc:'#0e1a2e', unitc:'#ffffff', card:'classic', pillar:'solid'},
+  nepal:  {label:'Nepal city at sunset', bg:'nepal', color:'#c8102e', labelc:'#1a0610', unitc:'#ffd08a', card:'dark', pillar:'solid'},
+  snow:   {label:'Snowy night', bg:'snow', color:'#7fb0e8', labelc:'#0a1a33', unitc:'#dff0ff', card:'dark', pillar:'solid'},
   field:  {label:'Green field', bg:'field', color:'#38a169', labelc:'#0f2a1a', unitc:'#e2ffd0', card:'minimal', pillar:'solid'},
 };
 $('theme').innerHTML = Object.entries(THEMES).map(([k,t]) => `<option value="${k}">${esc(t.label)}</option>`).join('') + '<option value="custom">Custom</option>';
@@ -483,7 +512,21 @@ const TEMPLATES = {
             list:`Song A - 320M\nSong B - 410M`},
 };
 TEMPLATES.worldmap.list = TEMPLATES.countries.list;
-const MODE_NAME = {pillars:'3D pillars countdown', map:'World map countdown', race:'Bar race over the years', versus:'Head-to-head'};
+Object.assign(TEMPLATES, {
+  drops:   {label:'Biggest drops (sample numbers)', mode:'pillars', title:'CHANNELS THAT LOST THE MOST SUBSCRIBERS', sub:'2026', unit:'Subscribers', prefix:'', theme:'snow', per:3.5, numfmt:'short', drops:true,
+            list:['-0.6M','-0.8M','-1.1M','-1.3M','-1.7M','-2.2M','-2.9M','-4.1M'].map((v,i)=>`Channel ${8-i} - ${v}`).join('\n')},
+  guessflag:{label:'Guess the country from its flag', mode:'guess', title:'GUESS THE COUNTRY', sub:'FROM ITS FLAG', guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, endText:'Which round was the hardest? Comment below!', unit:'', prefix:'', theme:'space', numfmt:'short',
+            list:'Japan\nBrazil\nCanada\nNepal\nGermany\nSouth Korea\nMexico\nSweden\nKenya\nArgentina'},
+  swipepop:{label:'Higher or lower: population (approx. 2024)', mode:'swipe', title:'HIGHER OR LOWER?', sub:'POPULATION', endText:'How many did you get right? Comment below!', unit:'People', prefix:'', theme:'nepal', per:4, numfmt:'short', list:''},
+  counterpop:{label:'World population climbing 1900 → 2026', mode:'counter', title:'WORLD POPULATION', sub:'1900 → 2026', endText:'Where will it be in 2050? Comment below!', unit:'People', prefix:'', theme:'space', per:2.5, numfmt:'short',
+            list:'1900 - 1.6B\n1927 - 2B [2 billion people]\n1960 - 3B [3 billion people]\n1974 - 4B [4 billion people]\n1987 - 5B [5 billion people]\n1999 - 6B [6 billion people]\n2011 - 7B [7 billion people]\n2022 - 8B [8 billion people]\n2026 - 8.3B'},
+  duel:    {label:'Career race: 3 players side by side (sample numbers)', mode:'race', title:'WHO SCORED MORE?', sub:'CAREER RUNS', unit:'Runs', prefix:'', theme:'cricket', racePer:2, raceChart:'duel', numfmt:'full',
+            list:'Name, 2010, 2012, 2014, 2016, 2018, 2020, 2022, 2024\nPlayer A, 800, 2400, 4300, 6100, 8200, 9900, 11500, 12600\nPlayer B, 1500, 3200, 4700, 6600, 7900, 9200, 10600, 12900\nPlayer C, 400, 1800, 3900, 5600, 7400, 9600, 11800, 12400'},
+  bubbles: {label:'Bubble race: market share (sample numbers)', mode:'race', title:'BIGGEST PHONE BRANDS', sub:'2014 → 2026', unit:'Phones sold', prefix:'', theme:'neon', racePer:2, raceChart:'bubbles', numfmt:'short',
+            list:'Name, 2014, 2016, 2018, 2020, 2022, 2024, 2026\nBrand A, 300M, 310M, 290M, 255M, 260M, 225M, 230M\nBrand B, 190M, 215M, 210M, 200M, 225M, 230M, 235M\nBrand C, 75M, 140M, 205M, 190M, 50M, 40M, 35M\nBrand D, 60M, 105M, 120M, 145M, 150M, 165M, 175M\nBrand E, 20M, 55M, 120M, 150M, 155M, 170M, 180M\nBrand F, 45M, 95M, 115M, 110M, 105M, 70M, 60M'},
+});
+TEMPLATES.swipepop.list = TEMPLATES.countries.list;
+const MODE_NAME = {pillars:'3D pillars countdown', map:'World map countdown', race:'Bar race over the years', versus:'Head-to-head', guess:'Guess the … quiz', swipe:'Higher or lower?', counter:'One number climbing'};
 $('tpl').innerHTML = Object.keys(MODE_NAME).map(m => `<optgroup label="${esc(MODE_NAME[m])}">` + Object.entries(TEMPLATES).filter(([, t]) => t.mode === m).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join('') + '</optgroup>').join('');
 function syncTpl(){ const t = TEMPLATES[$('tpl').value]; if(t && t.mode === S.mode) return; const k = Object.keys(TEMPLATES).find(k => TEMPLATES[k].mode === S.mode); if(k) $('tpl').value = k; }
 function modeCheck(){
@@ -493,6 +536,9 @@ function modeCheck(){
     if(!ok) m = `Your ${named.length} items are not countries, so the world map has nothing to show. Use the template “World map countdown”, write country names (e.g. “India - 1.44B”), or get a country table from Wikipedia under 1.`;
     else if(ok < named.length*0.7) m = `Only ${ok} of ${named.length} items are countries on the map; the others only get their card.`;
   } else if(S.mode === 'race' && named.length && raceLabels.length < 2) m = 'A bar race needs a number for each year. Paste a table (Name, 2020, 2021, …), or get data from the World Bank or a Wikipedia table with year columns under 1.';
+  else if(S.mode === 'guess' && named.length){ const no = named.filter(i => !i.media && !flagEntry(i.name) && !i.fact); if(no.length) m = `${no.length} of ${named.length} rounds have no clue: ${no.slice(0, 4).map(i => i.name).join(', ')}${no.length > 4 ? '…' : ''}. Countries get their flag by themselves; for others add a picture or a [clue].`; }
+  else if(S.mode === 'swipe' && named.length && named.length < 3) m = 'Higher or lower needs at least 3 items with numbers.';
+  else if(S.mode === 'counter' && named.length && named.length < 3) m = 'Add at least 3 steps, in time order (e.g. 1900 - 1.6B, 1950 - 2.5B, 2000 - 6.1B).';
   else if(S.mode === 'versus' && named.length > 5) m = `Head-to-head compares 2 to 5 items, so only your top 5 of ${named.length} are used.`;
   else if(S.mode === 'pillars' && named.length >= 3 && named.filter(i => COUNTRY.has(cnorm(i.name))).length >= named.length*0.8){ m = 'Tip: these are all countries, so the video type “World map countdown” would work too.'; warn = false; }
   el.textContent = m; el.hidden = !m; el.style.color = warn ? '#ffb4a8' : '';
@@ -506,17 +552,19 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   captions:false, capText:'#{rank}  {name}  ·  {value} {unit}', capPos:'bottom',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5,
-  raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
+  raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'2', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
   credit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
 let bgMedia = null, logo = null, music = null, narr = null, introVoice = null, pillarTex = null;
 let limitTop = 0;          // used while exporting a Short
+let limitRange = null;     // [from rank, to rank] while exporting a Shorts part
+const rankOff = () => limitRange ? limitRange[0] - 1 : 0;
 
 /* ---------- numbers & parsing ---------- */
 function parseNum(str){
-  const m = String(str).trim().toLowerCase().replace(/[,$€£₹]/g,'').match(/^([\d.]+)\s*(k|m|b|t|thousand|million|billion|trillion|mn|bn|cr|crore|lakh)?/);
+  const m = String(str).trim().toLowerCase().replace(/[,$€£₹]/g,'').replace(/^[-−–]\s*/, '').match(/^([\d.]+)\s*(k|m|b|t|thousand|million|billion|trillion|mn|bn|cr|crore|lakh)?/);
   if(!m) return NaN;
   const f = {k:1e3,thousand:1e3,m:1e6,mn:1e6,million:1e6,b:1e9,bn:1e9,billion:1e9,t:1e12,trillion:1e12,cr:1e7,crore:1e7,lakh:1e5}[m[2]||''] || 1;
   return parseFloat(m[1]) * f;
@@ -527,10 +575,10 @@ function short(v){
     if(r >= 1000 && u > 0) return short(r*d); return r.toString().replace(/\.0+$/,'') + s; } }
   return '0';
 }
-function fmtV(v){ return S.prefix + (S.numfmt === 'full' ? Math.round(v).toLocaleString('en-US') : short(v)); }
+function fmtV(v){ return (S.drops && v > 0 && L && !SEQ_MODES.includes(L.mode) ? '−' : '') + S.prefix + (S.numfmt === 'full' ? Math.round(v).toLocaleString('en-US') : short(v)); }
 function shown(it, p = 1){
   if(p < 0.999) return fmtV(it.value*p);
-  return S.numfmt === 'typed' ? S.prefix + it.raw : fmtV(it.value);
+  return S.numfmt === 'typed' ? (S.drops ? '−' : '') + S.prefix + it.raw : fmtV(it.value);
 }
 function spoken(v){
   for(const [d,w] of [[1e12,'trillion'],[1e9,'billion'],[1e6,'million']]) if(v >= d){ const x = v/d; return S.prefix + (x >= 100 ? Math.round(x) : Math.round(x*10)/10) + ' ' + w; }
@@ -546,11 +594,11 @@ function parseList(text){
     const fm = line.match(/\[([^\]]*)\]\s*$/); if(fm){ fact = fm[1].trim(); line = line.slice(0, fm.index).trim(); }
     const um = line.match(/https?:\/\/\S+/); if(um){ yt = um[0]; line = line.replace(um[0], '').replace(/[\s\-–—,|;:\t]+$/, '').trim(); }
     line = line.replace(/^#?\d+\s*[.)]\s+/, '');
-    const m = line.match(/^(.*?)\s*(?:\s[-–—]\s|[,\t:|;]|\s{2,})\s*([$€£₹]?[\d.,]+\s*[a-z]*)\s*([a-z ]*)$/i) || line.match(/^(.*\D)\s+([$€£₹]?[\d.,]+\s*[kmbt]?)$/i);
-    if(!m){ if(yt) out.push(newItem({name: line.trim(), yt})); continue; }
+    const m = line.match(/^(.*?)\s*(?:\s[-–—]\s|[,\t:|;]|\s{2,})\s*([-−]?[$€£₹]?[\d.,]+\s*[a-z]*)\s*([a-z ]*)$/i) || line.match(/^(.*\D)\s+([-−]?[$€£₹]?[\d.,]+\s*[kmbt]?)$/i);
+    if(!m){ if(yt || (S.mode === 'guess' && line.trim())) out.push(newItem({name: line.trim(), yt, fact})); continue; }
     const value = parseNum(m[2]);
     if(!isFinite(value)) continue;
-    out.push(newItem({name: m[1].trim(), raw: m[2].trim().replace(/\s+/g,'').replace(/^[$€£₹]/,''), value, yt, fact}));
+    const neg = /^[-−]/.test(m[2].trim()); out.push(newItem({name: m[1].trim(), raw: m[2].trim().replace(/\s+/g,'').replace(/^[-−]/,'').replace(/^[$€£₹]/,''), value, yt, fact, neg}));
   }
   return out;
 }
@@ -642,11 +690,16 @@ async function ytTitle(url){
 function sortedItems(){
   let a = items.filter(i => i.value > 0 && i.name);
   if(limitTop){ const keep = new Set([...a].sort((x,y) => y.value - x.value).slice(0, limitTop)); a = a.filter(i => keep.has(i)); }
+  if(limitRange){ const keep = new Set([...a].sort((x,y) => y.value - x.value).slice(limitRange[0] - 1, limitRange[1])); a = a.filter(i => keep.has(i)); }
   if(S.order === 'asc') return [...a].sort((x,y) => x.value - y.value);
   if(S.order === 'desc') return [...a].sort((x,y) => y.value - x.value);
   return a;
 }
 function modeItems(){
+  if(S.mode === 'guess') return items.filter(i => i.name);
+  if(S.mode === 'counter') return items.filter(i => i.name && isFinite(i.value));
+  if(S.mode === 'swipe'){ const a = items.filter(i => i.value > 0 && i.name); if(S.order === 'list') return a; const R = rng(a.length*7 + 3), b = [...a];
+    for(let i = b.length - 1; i > 0; i--){ const j = Math.floor(R()*(i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
   const a = sortedItems();
   if(S.mode === 'versus'){ if(a.length <= 5) return a; const keep = new Set([...a].sort((x,y) => y.value - x.value).slice(0,5)); return a.filter(i => keep.has(i)); }
   return a;
@@ -847,6 +900,7 @@ function applyText(text){
   const old = new Map(items.map(i => [norm(i.name), i]));
   if(S.mode === 'race'){ const r = parseRace(text); raceLabels = r.labels; items = r.items; }
   else items = parseList(text);
+  if(items.some(i => i.neg) && !S.drops){ S.drops = true; $('drops').checked = true; }
   items.forEach(i => { const o = old.get(norm(i.name)); if(o){ i.media = o.media; i.audio = o.audio; i.voice = o.voice; i.aStart = o.aStart; if(!i.yt) i.yt = o.yt; if(!i.fact) i.fact = o.fact; } });
 }
 const listMsg = t => { $('listMsg').textContent = t; };
@@ -880,12 +934,12 @@ listBox.addEventListener('drop', async e => {
 });
 
 /* ---------- settings UI ---------- */
-const FIELDS = ['mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
+const FIELDS = ['guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
   'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText','hookText','hookSub','ytComment'];
-const CHECKS = ['rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
-const NO_REBUILD = ['ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
-const AUDIO_KEYS = ['mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen','quiz','quizSec','hook'];
+const CHECKS = ['guessShowVal','drops','rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
+const NO_REBUILD = ['partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
+const AUDIO_KEYS = ['guessSec','mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen','quiz','quizSec','hook'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
   CHECKS.forEach(f => { $(f).checked = !!S[f]; });
@@ -894,7 +948,7 @@ function fillFields(){
   $('bulkHelp').innerHTML = S.mode === 'race'
     ? 'Paste a table. First row: <b>Name, 2020, 2021, …</b> then one row per item: <b>Channel A, 150M, 190M, …</b> (no thousands commas; or paste from a spreadsheet)'
     : 'Paste one item per line: <b>Name - 403M</b>. Optional: a YouTube link and a [fact] at the end: <b>Name - 403M - https://youtu.be/… [Released 2026]</b>';
-  $('order').disabled = S.mode === 'race';
+  $('order').disabled = ['race', 'guess', 'counter'].includes(S.mode);
   syncTpl();
 }
 FIELDS.concat(CHECKS).forEach(f => $(f).addEventListener('input', () => {
@@ -989,6 +1043,77 @@ function paintBg(g, W, H, kind){
     g.strokeStyle = 'rgba(60,242,255,.45)';
     for(let k=-30;k<=30;k++){ g.beginPath(); g.moveTo(W/2 + k*W*0.02, hz2); g.lineTo(W/2 + k*W*0.22, H); g.stroke(); }
     g.fillStyle = 'rgba(255,90,220,.9)'; g.fillRect(0, hz2-1, W, Math.max(2, H/400));
+  } else if(kind === 'stadium'){
+    g.fillStyle = grad(0, H, [[0,'#03060f'],[.45,'#0b1733'],[1,'#050a14']]); g.fillRect(0,0,W,H);
+    stars(300, H*0.3);
+    const sh = H*0.3, st = hz - sh;
+    for(let r = 0; r < 26; r++){ const y = st + r*sh/26, d = r/26; g.fillStyle = `rgb(${18+d*20|0},${20+d*22|0},${34+d*24|0})`; g.fillRect(0, y, W, sh/26 + 1);
+      for(let x = R()*6; x < W; x += (3 + R()*5)*H/1080*(1+d)){ const c = [[220,60,60],[240,240,240],[60,110,230],[240,200,60],[40,40,50]][R()*5|0]; g.fillStyle = `rgba(${c},${0.35 + d*0.45})`; g.fillRect(x, y + R()*2, H/1080*(2+d*3), H/1080*(2+d*3)); } }
+    g.fillStyle = '#0a0f1c'; g.fillRect(0, st - H*0.012, W, H*0.012);
+    for(const fx of [0.08, 0.36, 0.64, 0.92]){ const x = W*fx, y = st - H*0.2; g.fillStyle = '#111826'; g.fillRect(x - H*0.003, y, H*0.006, H*0.2);
+      for(let k = 0; k < 3; k++) for(let j = 0; j < 4; j++){ g.fillStyle = '#fffbe8'; g.fillRect(x - H*0.03 + j*H*0.016, y - H*0.03 + k*H*0.01, H*0.012, H*0.007); }
+      blob(x, y - H*0.015, H*0.22, 'rgba(255,250,220,.35)');
+      const bm = g.createLinearGradient(x, y, x, hz); bm.addColorStop(0, 'rgba(255,250,220,.12)'); bm.addColorStop(1, 'rgba(255,250,220,0)'); g.fillStyle = bm;
+      g.beginPath(); g.moveTo(x - H*0.02, y); g.lineTo(x + H*0.02, y); g.lineTo(x + W*0.12, hz); g.lineTo(x - W*0.12, hz); g.fill(); }
+    for(let k = 0; k < 14; k++){ const y0 = hz + Math.pow(k/14, 1.5)*(H - hz), y1 = hz + Math.pow((k+1)/14, 1.5)*(H - hz); g.fillStyle = k % 2 ? '#2f8a3a' : '#38a043'; g.fillRect(0, y0, W, y1 - y0 + 1); }
+    g.fillStyle = grad(hz, H, [[0,'rgba(255,255,255,.12)'],[1,'rgba(0,0,0,.35)']]); g.fillRect(0, hz, W, H - hz);
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = Math.max(1.5, H/400); g.beginPath(); g.moveTo(0, hz + (H-hz)*0.12); g.lineTo(W, hz + (H-hz)*0.12); g.stroke();
+    g.beginPath(); g.ellipse(W*0.5, hz + (H-hz)*0.55, W*0.16, (H-hz)*0.2, 0, 0, 7); g.stroke();
+  } else if(kind === 'pitch'){
+    g.fillStyle = grad(0, hz, [[0,'#3d7fd0'],[.7,'#8fc2ec'],[1,'#d6ebf7']]); g.fillRect(0,0,W,hz+2);
+    for(let k=0;k<10;k++){ const cx = R()*W, cy = R()*hz*0.5; for(let j=0;j<6;j++) blob(cx + (R()-.5)*H*0.2, cy + (R()-.5)*H*0.04, (0.03+R()*0.05)*H, `rgba(255,255,255,${0.3+R()*0.2})`); }
+    const sh = H*0.1; g.fillStyle = '#c9cdd4'; g.beginPath(); g.moveTo(0, hz - sh); for(let x = 0; x <= W; x += W/40) g.lineTo(x, hz - sh*(0.75 + 0.25*Math.cos((x/W - 0.5)*Math.PI))); g.lineTo(W, hz); g.lineTo(0, hz); g.fill();
+    for(let k = 0; k < 2600; k++){ const x = R()*W, y = hz - R()*sh*0.7; g.fillStyle = `rgba(${[[200,40,40],[40,70,170],[250,250,250],[250,200,40]][R()*4|0]},.55)`; g.fillRect(x, y, H/600, H/600); }
+    g.fillStyle = '#e8e8e8'; g.fillRect(0, hz - H*0.012, W, H*0.012);
+    for(let k = 0; k < 16; k++){ const x0 = k*W/16; g.fillStyle = k % 2 ? '#4f9a3c' : '#5aa845'; g.fillRect(x0, hz, W/16 + 1, H - hz); }
+    g.fillStyle = grad(hz, H, [[0,'rgba(255,255,255,.1)'],[1,'rgba(0,30,0,.35)']]); g.fillRect(0, hz, W, H - hz);
+    const pw = W*0.05, cx = W*0.5; g.fillStyle = '#c9b27a'; g.beginPath(); g.moveTo(cx - pw*0.5, hz); g.lineTo(cx + pw*0.5, hz); g.lineTo(cx + pw*2.4, H); g.lineTo(cx - pw*2.4, H); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = Math.max(1.5, H/500);
+    for(const f of [0.18, 0.82]){ const y = hz + f*(H - hz), hw = pw*(0.5 + f*1.9)*1.3; g.beginPath(); g.moveTo(cx - hw, y); g.lineTo(cx + hw, y); g.stroke();
+      for(const o of [-0.08, 0, 0.08]){ g.fillStyle = '#f4eedc'; g.fillRect(cx + o*hw*2 - H/700, y - (H - hz)*0.05*(0.4 + f), H/350, (H - hz)*0.05*(0.4 + f)); } }
+  } else if(kind === 'mountains' || kind === 'nepal'){
+    const nep = kind === 'nepal';
+    g.fillStyle = grad(0, hz, nep ? [[0,'#2a2350'],[.4,'#9b4a6a'],[.75,'#f2925a'],[1,'#ffd08a']] : [[0,'#5d8fd6'],[.55,'#a8c8ee'],[.85,'#f6d2c2'],[1,'#fbe6d8']]); g.fillRect(0,0,W,hz+2);
+    if(nep){ blob(W*0.3, hz*0.82, H*0.35, 'rgba(255,190,120,.45)'); g.fillStyle = '#ffe3a8'; g.beginPath(); g.arc(W*0.3, hz*0.86, H*0.05, 0, 7); g.fill(); }
+    const range = (base, amp, col, snow, seed, sharp) => { const Rr = rng(seed), pts = []; let y = base;
+      for(let x = -W*0.02; x <= W*1.02; x += W/90){ y = base - amp*(0.35 + 0.65*Math.abs(Math.sin(x/W*sharp + seed))*(0.6 + Rr()*0.4)); pts.push([x, y]); }
+      g.fillStyle = col; g.beginPath(); g.moveTo(-W*0.02, hz + 2); pts.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(W*1.02, hz + 2); g.fill();
+      if(snow){ g.save(); g.beginPath(); g.moveTo(-W*0.02, hz + 2); pts.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(W*1.02, hz + 2); g.clip();
+        g.fillStyle = snow; g.beginPath(); g.moveTo(-W*0.02, 0); for(let x = -W*0.02; x <= W*1.02; x += W/240) g.lineTo(x, base - amp*0.66 + amp*(0.07*Math.sin(x/W*61 + seed) + 0.05*Math.sin(x/W*173))); g.lineTo(W*1.02, 0); g.fill(); g.restore(); } };
+    range(hz - H*0.04, H*0.32, nep ? '#6c5a86' : '#8ea3c4', nep ? 'rgba(255,225,210,.95)' : 'rgba(255,255,255,.95)', 3, 7);
+    blob(W*0.5, hz - H*0.06, W*0.6, nep ? 'rgba(255,190,150,.18)' : 'rgba(255,255,255,.22)');
+    range(hz, H*0.16, nep ? '#3e3352' : '#5f7a98', null, 9, 11);
+    if(!nep){ range(hz + 2, H*0.07, '#3e5c4a', null, 17, 17);
+      g.fillStyle = grad(hz, H, [[0,'#4f7a3f'],[.4,'#3f6a32'],[1,'#26451f']]); g.fillRect(0, hz, W, H - hz); grass(7000, ['rgba(30,70,20,.5)','rgba(140,180,80,.4)','rgba(230,220,120,.25)'], hz); }
+    else {
+      g.fillStyle = '#21182c'; g.fillRect(0, hz - H*0.02, W, H);
+      let x = -W*0.01; const ground = hz + H*0.02;
+      while(x < W*1.02){ const R2 = R(), bw = (0.03 + R()*0.04)*W;
+        if(R2 < 0.16){ const tw = bw*1.1, tiers = 2 + (R()*3|0), cx = x + tw/2; let y = ground - H*0.05; g.fillStyle = '#1a1222'; g.fillRect(cx - tw*0.3, y, tw*0.6, H*0.06);
+          for(let k = 0; k < tiers; k++){ const w = tw*(1 - k*0.22), h = H*0.022; g.beginPath(); g.moveTo(cx - w/2, y); g.lineTo(cx + w/2, y); g.lineTo(cx + w*0.3, y - h); g.lineTo(cx - w*0.3, y - h); g.fill(); y -= h; if(k < tiers - 1){ g.fillRect(cx - w*0.22, y - H*0.014, w*0.44, H*0.014); y -= H*0.014; } }
+          g.fillRect(cx - H*0.002, y - H*0.03, H*0.004, H*0.03); g.beginPath(); g.arc(cx, y - H*0.032, H*0.005, 0, 7); g.fill(); x += tw;
+        } else if(R2 < 0.24){ const r = bw*0.5, cx = x + r; g.fillStyle = '#f2ead8'; g.globalAlpha = 0.85; g.beginPath(); g.arc(cx, ground - H*0.01, r, Math.PI, 0); g.fill(); g.globalAlpha = 1;
+          g.fillStyle = '#d9a640'; g.fillRect(cx - r*0.22, ground - H*0.01 - r - r*0.3, r*0.44, r*0.3); g.beginPath(); g.moveTo(cx - r*0.2, ground - H*0.01 - r*1.3); g.lineTo(cx + r*0.2, ground - H*0.01 - r*1.3); g.lineTo(cx, ground - H*0.01 - r*2.3); g.fill();
+          g.fillStyle = '#3a2a3a'; g.fillRect(cx - r*0.15, ground - H*0.01 - r*1.2, r*0.08, r*0.05); g.fillRect(cx + r*0.07, ground - H*0.01 - r*1.2, r*0.08, r*0.05); x += r*2 + W*0.01;
+        } else { const bh = (0.03 + R()*0.08)*H; g.fillStyle = `rgb(${30+R()*14|0},${22+R()*10|0},${38+R()*12|0})`; g.fillRect(x, ground - bh, bw, bh + H);
+          for(let wy = ground - bh + H*0.01; wy < ground - H*0.008; wy += H*0.016) for(let wx = x + bw*0.15; wx < x + bw*0.85; wx += bw*0.3) if(R() < 0.45){ g.fillStyle = `rgba(255,${180+R()*50|0},100,${0.5+R()*0.4})`; g.fillRect(wx, wy, bw*0.12, H*0.008); }
+          x += bw; } }
+      const flagsC = ['#2f6fd6','#f5f5f5','#d63a3a','#3aa655','#f2c230'];
+      for(let s = 0; s < 3; s++){ const xa = R()*W*0.6, xb = xa + W*(0.25 + R()*0.3), ya = hz - H*(0.02 + R()*0.08), yb = hz - H*(0.0 + R()*0.06), sag = H*0.05;
+        g.strokeStyle = 'rgba(40,30,40,.7)'; g.lineWidth = Math.max(1, H/900); g.beginPath(); g.moveTo(xa, ya); g.quadraticCurveTo((xa+xb)/2, (ya+yb)/2 + sag, xb, yb); g.stroke();
+        for(let k = 0; k < 24; k++){ const f = (k + 0.5)/24, px = xa + (xb - xa)*f, py = (1-f)*(1-f)*ya + 2*f*(1-f)*((ya+yb)/2 + sag) + f*f*yb; g.fillStyle = flagsC[k % 5]; g.fillRect(px - H*0.006, py, H*0.012, H*0.016); } }
+      g.fillStyle = grad(ground, H, [[0,'#2a1f30'],[1,'#120c18']]); g.fillRect(0, ground, W, H - ground);
+      for(let k = 0; k < 120; k++) blob(R()*W, ground + R()*(H - ground), (0.01 + R()*0.03)*H, `rgba(255,${170+R()*50|0},90,${0.15+R()*0.25})`);
+    }
+  } else if(kind === 'snow'){
+    g.fillStyle = grad(0, hz, [[0,'#050b1f'],[.6,'#15284f'],[1,'#3a5a88']]); g.fillRect(0,0,W,hz+2);
+    stars(900, hz*0.8); blob(W*0.75, H*0.14, H*0.2, 'rgba(220,235,255,.3)'); g.fillStyle = '#eef4ff'; g.beginPath(); g.arc(W*0.75, H*0.14, H*0.04, 0, 7); g.fill();
+    g.fillStyle = '#c8d6ee'; g.beginPath(); g.moveTo(0, hz); for(let x = 0; x <= W; x += W/60) g.lineTo(x, hz - H*(0.04 + 0.03*Math.sin(x/W*7 + 1) + 0.02*Math.sin(x/W*19))); g.lineTo(W, hz + 2); g.lineTo(0, hz + 2); g.fill();
+    const tree = (x, y, h) => { g.fillStyle = '#0e1c2c'; for(let k = 0; k < 4; k++){ const w = h*(0.42 - k*0.08), yy = y - k*h*0.22; g.beginPath(); g.moveTo(x - w, yy); g.lineTo(x + w, yy); g.lineTo(x, yy - h*0.38); g.fill();
+      g.fillStyle = 'rgba(235,243,255,.9)'; g.beginPath(); g.moveTo(x - w*0.55, yy - h*0.17); g.lineTo(x, yy - h*0.38); g.lineTo(x + w*0.4, yy - h*0.2); g.lineTo(x, yy - h*0.24); g.fill(); g.fillStyle = '#0e1c2c'; } };
+    for(let k = 0; k < 70; k++){ const x = R()*W, y = hz + R()*H*0.03; tree(x, y, H*(0.04 + R()*0.06)); }
+    g.fillStyle = grad(hz, H, [[0,'#dbe6f6'],[.4,'#b8c9e4'],[1,'#7f96bd']]); g.fillRect(0, hz, W, H - hz);
+    for(let k = 0; k < 3000; k++){ g.fillStyle = `rgba(255,255,255,${R()*0.7})`; const s = H/1080*(1 + R()*2); g.fillRect(R()*W, hz + R()*(H - hz), s, s); }
   } else if(kind === 'night'){
     g.fillStyle = grad(0, H, [[0, '#00010f'], [1, '#080c2c']]); g.fillRect(0, 0, W, H);
   } else if(kind === 'space'){
@@ -1117,7 +1242,7 @@ function drawCard(card){
   const val = card.mystery ? '???' : shown(it, p), vy = by+bh+W*0.15;
   fitFont(g, val, 900, W*0.165, W*0.9);
   g.lineJoin = 'round'; g.lineWidth = W*0.022; g.strokeStyle = style === 'dark' ? '#000' : '#3b3436'; g.strokeText(val, W/2, vy);
-  g.fillStyle = style === 'dark' ? S.unitc : '#eef0f2'; g.fillText(val, W/2, vy);
+  g.fillStyle = S.drops && !card.mystery ? '#ff6b6b' : style === 'dark' ? S.unitc : '#eef0f2'; g.fillText(val, W/2, vy);
   g.font = `600 ${W*0.07}px ${FAM}`; g.fillStyle = style === 'dark' ? '#fff' : S.unitc; g.fillText(S.unit, W/2, vy + W*0.12);
   if(it.fact){ g.globalAlpha = 0.92; fitFont(g, it.fact, 600, W*0.058, W*0.9); g.fillStyle = '#fff'; g.fillText(it.fact, W/2, vy + W*0.215); g.globalAlpha = 1; }
   card.tex.needsUpdate = true;
@@ -1225,7 +1350,7 @@ function rebuild(){
   modeCheck();
   disposeGroup();
   let arr = S.mode === 'race' ? items.filter(i => i.name) : modeItems(), hm = [];
-  if(S.mode === 'pillars' && S.hm > 0 && !limitTop && arr.length - S.hm >= 2){
+  if(S.mode === 'pillars' && S.hm > 0 && !limitTop && !limitRange && arr.length - S.hm >= 2){
     const small = new Set([...arr].sort((a,b) => a.value - b.value).slice(0, S.hm|0));
     hm = [...small].sort((a,b) => a.value - b.value); arr = arr.filter(i => !small.has(i));
   }
@@ -1241,8 +1366,9 @@ function rebuild(){
     $('mapMsg').textContent = !worldShapes() ? 'The world map could not be loaded.' : miss.length ? `Not found on the map, so shown with their card only: ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? '…' : ''}` : `All ${arr.length} items were found on the map.`;
     mixKey = ''; updateTimeline(); draw(cur); return;
   }
+  if(SEQ_MODES.includes(S.mode)){ L = {mode:S.mode, arr, n:arr.length}; mixKey = ''; updateTimeline(); draw(cur); return; }
   group = new THREE.Group(); scene.add(group);
-  const ranks = new Map([...arr].sort((a,b)=>b.value-a.value).map((it,k)=>[it,k+1]));
+  const ranks = new Map([...arr].sort((a,b)=>b.value-a.value).map((it,k)=>[it,k+1+rankOff()]));
   const n = arr.length, R = rng(11);
   const colorOf = k => new THREE.Color(itemColor(arr[k], k, n)).convertSRGBToLinear();
   const pillars = [];
@@ -1275,7 +1401,7 @@ function rebuild(){
 let rbT; const rebuildSoon = () => { clearTimeout(rbT); rbT = setTimeout(rebuild, 250); };
 
 /* ---------- timeline & camera ---------- */
-const mainDur = () => !L ? 1 : L.mode === 'race' ? raceYearsDur() + raceTailDur() : L.mode === 'versus' ? 0.3 + S.vsGrow : Math.max(0.001, (L.n-1)*S.per) + quizLen() + (L.mode === 'map' ? Math.max(1.2, S.per*0.7) : 0);
+const mainDur = () => !L ? 1 : L.mode === 'guess' ? L.n*guessRound() : L.mode === 'swipe' ? Math.max(1, (L.n - 1)*S.per) : L.mode === 'counter' ? Math.max(1, (L.n - 1)*S.per) + 1.5 : L.mode === 'race' ? raceYearsDur() + raceTailDur() : L.mode === 'versus' ? 0.3 + S.vsGrow : Math.max(0.001, (L.n-1)*S.per) + quizLen() + (L.mode === 'map' ? Math.max(1.2, S.per*0.7) : 0);
 const hmDur = () => L && L.hm && L.hm.length ? clamp(1.4 + L.hm.length*0.75, 3, 12) : 0;
 const hookDur = () => S.hook ? 2.4 : 0;
 const IN = () => S.intro + hookDur();
@@ -1313,7 +1439,7 @@ function camAt(t, aspect, shift = 0){
   return {pos:[fx - 0.55 + sway, ty + 0.55, zz + PW3/2 + dist], look:[fx + 0.1, ty + 0.25, zz]};
 }
 function updateScene(t, all){
-  if(!L || L.mode === 'race' || L.mode === 'map') return;
+  if(!L || FLAT_MODES.includes(L.mode)) return;
   if(L.mode === 'versus'){
     const g = growAt(t);
     for(const P of L.pillars){
@@ -1391,8 +1517,8 @@ function flagEntry(name){
 }
 const flagFor = name => { if(!S.raceFlags) return null; const f = flagEntry(name); return f && f.ok ? f.img : null; };
 async function preloadFlags(){
-  if(!L || (L.mode !== 'race' && L.mode !== 'map') || !S.raceFlags) return;
-  const ps = L.arr.map(it => flagEntry(it.name)).filter(Boolean).map(f => f.done);
+  if(!L || !FLAT_MODES.includes(L.mode) || ((L.mode === 'race' || L.mode === 'map') && !S.raceFlags)) return;
+  const ps = L.arr.flatMap(it => SEQ_MODES.includes(L.mode) && !it.media ? [flagEntry(it.name), bigFlag(it.name)] : [flagEntry(it.name)]).filter(Boolean).map(f => f.done);
   await Promise.race([Promise.all(ps), new Promise(r => setTimeout(r, 6000))]);
 }
 const racePic = it => it.media ? it.media.el : flagFor(it.name);
@@ -1426,7 +1552,7 @@ function themeBar(g, x, y, w, h, col){
 function themeValue(g, text, x, y, fs, align){
   g.font = `900 ${fs}px ${FAM}`; g.textAlign = align; g.lineJoin = 'round'; g.lineWidth = fs*0.14;
   g.strokeStyle = S.card === 'dark' ? '#000' : '#3b3436'; g.strokeText(text, x, y);
-  g.fillStyle = S.card === 'dark' ? S.unitc : '#eef0f2'; g.fillText(text, x, y);
+  g.fillStyle = S.drops && /^−/.test(text) ? '#ff5a5a' : S.card === 'dark' ? S.unitc : '#eef0f2'; g.fillText(text, x, y);
 }
 function themeName(g, name, xR, y, maxW, fs){
   g.font = `700 ${fs}px ${FAM}`; let w = g.measureText(name).width; if(w > maxW - fs){ fs *= (maxW - fs)/w; g.font = `700 ${fs}px ${FAM}`; w = g.measureText(name).width; }
@@ -1533,6 +1659,8 @@ function drawRaceClean(g, W, H, t, A){
   if(P.theme){ fitFont(g, year, 900, ys, port ? W*0.36 : W*0.26); themeValue(g, year, W*0.965, yy, parseFloat(g.font.match(/(\d+(?:\.\d+)?)px/)[1]), 'right'); }
   else { g.textAlign = 'right'; g.fillStyle = P.ink; fitFont(g, year, 900, ys, port ? W*0.36 : W*0.26); g.fillText(year, W*0.965, yy); }
   if(S.raceChart === 'lines') drawRaceLines(g, P, W, H, t, tp, vals, pos, N, cL, cR, top, bot, u, A, port);
+  else if(S.raceChart === 'bubbles') drawRaceBubbles(g, P, W, H, t, tp, vals, pos, N, cL, cR, top, bot, u, A, port);
+  else if(S.raceChart === 'duel') drawRaceDuel(g, P, W, H, t, tp, vals, pos, N, cL, cR, top, bot, u, A, port);
   else {
   const nameR = cL + W*(port ? 0.25 : 0.125), x0 = nameR + W*0.012;
   const ph = bh*0.8, pw = ph*1.45, valW = W*(port ? 0.17 : 0.075);
@@ -2169,13 +2297,16 @@ function draw(t, o = {}){
   if(showIn > 0){
     const p = makePlate(W, H), prog = clamp((t - IN())/Math.max(1, T - IN()), 0, 1);
     const back = () => { if(cleanRace){ g.fillStyle = '#f5efe3'; g.fillRect(0,0,W,H); return; }
-      g.drawImage(p, -prog*(p.width - W), 0); if(L.mode === 'race' || L.mode === 'map'){ g.fillStyle = `rgba(0,0,0,${0.3 + S.dim/200})`; g.fillRect(0,0,W,H); g.drawImage(vignette(W, H), 0, 0); } };
+      g.drawImage(p, -prog*(p.width - W), 0); if(FLAT_MODES.includes(L.mode)){ g.fillStyle = `rgba(0,0,0,${0.3 + S.dim/200})`; g.fillRect(0,0,W,H); g.drawImage(vignette(W, H), 0, 0); } };
     back();
     if(L.mode === 'race'){
       drawRaceAll(g, W, H, t, back);
     } else if(L.mode === 'map'){
       drawMap(g, W, H, t); if(!o.thumb) drawQuiz(g, W, H, t);
-    } else {
+    } else if(L.mode === 'guess') drawGuess(g, W, H, t);
+    else if(L.mode === 'swipe') drawSwipe(g, W, H, t);
+    else if(L.mode === 'counter') drawCounter(g, W, H, t);
+    else {
       const cp = camAt(t, W/H, o.shift || 0);
       camera.position.set(...cp.pos); camera.lookAt(...cp.look);
       const sun = scene.userData.sun; sun.position.set(cp.look[0]-6, cp.look[1]+10, cp.look[2]+12); sun.target.position.set(...cp.look);
@@ -2184,6 +2315,7 @@ function draw(t, o = {}){
       g.drawImage(vignette(W, H), 0, 0);
       if(!o.thumb){ drawWinner(g, W, H, t); drawHM(g, W, H, t); drawQuiz(g, W, H, t); }
     }
+    if(S.bg === 'snow') drawSnowfall(g, W, H, t);
     if(o.thumb) return;
     g.fillStyle = cleanRace ? `rgba(245,239,227,${1-showIn})` : `rgba(0,0,0,${1-showIn})`; g.fillRect(0,0,W,H);
   }
@@ -2206,7 +2338,7 @@ function draw(t, o = {}){
   const fo = clamp((t - (T - 1))/1, 0, 1);
   if(fo > 0){ g.fillStyle = `rgba(0,0,0,${sstep(fo)})`; g.fillRect(0,0,W,H); }
 }
-const rankMap = arr => new Map([...arr].sort((a,b) => b.value - a.value).map((it,k) => [it, k+1]));
+const rankMap = arr => new Map([...arr].sort((a,b) => b.value - a.value).map((it,k) => [it, k+1+rankOff()]));
 function drawHook(g, W, H, t){
   const d = hookDur(), u = Math.min(W, H), port = W/H < 1, it = [...L.arr].sort((a, b) => b.value - a.value)[0]; if(!it) return;
   const pic = it.media ? it.media.el : null;
@@ -2222,7 +2354,7 @@ function drawHook(g, W, H, t){
   g.restore();
   g.save(); g.shadowColor = S.unitc; g.shadowBlur = u*0.05; g.lineWidth = u*0.009; g.strokeStyle = S.unitc; rrect(g, x, y, s, s, s*0.07); g.stroke(); g.restore();
   const r = s*0.13; g.fillStyle = S.unitc; g.beginPath(); g.arc(x + r*0.9, y + r*0.9, r, 0, 7); g.fill(); g.lineWidth = r*0.13; g.strokeStyle = '#fff'; g.stroke();
-  g.fillStyle = S.labelc; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, '#1', 900, r*1.05, r*1.7); g.fillText('#1', x + r*0.9, y + r*0.95);
+  g.fillStyle = S.labelc; g.textAlign = 'center'; g.textBaseline = 'middle'; const hb = '#' + (rankOff() + 1); fitFont(g, hb, 900, r*1.05, r*1.7); g.fillText(hb, x + r*0.9, y + r*0.95);
   const jx = t < 0.5 ? Math.sin(t*55)*u*0.006*(1 - t/0.5) : 0, txt = S.hookText || 'WAIT FOR THE #1…';
   const fs = fitFont(g, txt, 900, u*(port ? 0.085 : 0.105), W*0.92, FAM_T), ty = Math.max(fs*0.75, y - fs*0.85);
   g.lineWidth = fs*0.16; g.strokeStyle = '#000'; g.strokeText(txt, W/2 + jx, ty); g.fillStyle = '#fff'; g.fillText(txt, W/2 + jx, ty);
@@ -2275,7 +2407,7 @@ function drawEndScreen(g, W, H, k){
     fitFont(g, 'THANKS FOR WATCHING', 800, u*0.04, W*0.8); g.fillText('THANKS FOR WATCHING', W/2, by + bh + u*0.06); g.restore(); }
 }
 function activeVideos(t){
-  if(!L || L.mode === 'race' || L.mode === 'map') return L ? L.arr.filter(i => i.media && i.media.kind === 'video').map(i => ({it:i})) : [];
+  if(!L || FLAT_MODES.includes(L.mode)) return L ? L.arr.filter(i => i.media && i.media.kind === 'video').map(i => ({it:i})) : [];
   if(L.mode === 'versus') return L.cards.filter(c => c.it.media && c.it.media.kind === 'video');
   const s = sAt(t);
   return L.cards.filter(c => c.it.media && c.it.media.kind === 'video' && Math.abs(c.k - s) < 3.2);
@@ -2297,7 +2429,7 @@ function voiceSlots(){
   if(introVoice && S.voiceIntro) slots.push({buf: introVoice.buf, at: hookDur() + 0.4});
   if(!L || L.mode === 'race') return slots;
   if(L.mode === 'versus') L.pillars.forEach(P => { if(P.it.voice) slots.push({buf: P.it.voice.buf, at: timeVsStop(P.frac) - 0.2}); });
-  else L.arr.forEach((it, k) => { if(it.voice) slots.push({buf: it.voice.buf, at: Math.max(IN(), timeAtItem(k) - 0.35)}); });
+  else L.arr.forEach((it, k) => { if(it.voice) slots.push({buf: it.voice.buf, at: Math.max(IN(), itemTime(k) - 0.35)}); });
   return slots;
 }
 function speechWindows(buf, offset){
@@ -2356,6 +2488,15 @@ async function buildMix(rate){
     if(quizOn()){ const q0 = quizCount(), Q = quizSecs(); for(let k = 0; k < Q; k++){ const tb = q0 + k + 0.02, o = off.createOscillator(), gn = off.createGain(); o.type = 'triangle'; o.frequency.value = k === Q - 1 ? 1320 : 880;
       gn.gain.setValueAtTime(0, tb); gn.gain.linearRampToValueAtTime(0.35*fx, tb + 0.005); gn.gain.exponentialRampToValueAtTime(0.001, tb + 0.14); o.connect(gn).connect(master); o.start(tb); o.stop(tb + 0.16); } }
     if(S.whooshFinal && n > 1){ const a = quizOn() ? quizStart() + quizLen() + 0.05 : times[n-2] + (times[n-1]-times[n-2])*0.15; whoosh(a, Math.min(2, (times[n-1]-a)*0.95), 0.55*fx); boom(times[n-1] - 0.05); }
+  } else if(SEQ_MODES.includes(L.mode)){
+    const tick = (tb, f, v) => { const o = off.createOscillator(), gn = off.createGain(); o.type = 'triangle'; o.frequency.value = f; gn.gain.setValueAtTime(0, tb); gn.gain.linearRampToValueAtTime(v*fx, tb + 0.005); gn.gain.exponentialRampToValueAtTime(0.001, tb + 0.16); o.connect(gn).connect(master); o.start(tb); o.stop(tb + 0.18); };
+    const ding = tb => { [880, 1320].forEach((f, j) => tick(tb + j*0.09, f, 0.3)); };
+    for(let k = 0; k < n; k++){
+      if(L.mode === 'guess'){ const r0 = mainStart() + k*guessRound(), Q = guessQ(); if(S.whooshEach) whoosh(r0 - 0.3, 0.7, 0.22*fx); for(let j = 0; j < Q; j++) tick(r0 + j + 0.02, 760, 0.22); ding(r0 + Q); }
+      else if(L.mode === 'swipe'){ if(k === 0) continue; const s0 = mainStart() + (k - 1)*S.per; if(S.whooshEach && k > 1) whoosh(s0 - 0.1, 0.6, 0.22*fx); tick(itemTime(k), L.arr[k].value >= L.arr[k-1].value ? 1320 : 520, 0.35); }
+      else if(k > 0 && (L.arr[k].fact || L.arr[k].media)) ding(itemTime(k));
+    }
+    if(S.whooshFinal) boom(endStart() - 0.05);
   } else if(L.mode === 'versus'){
     if(S.whooshEach) whoosh(mainStart() + 0.3, Math.min(2, S.vsGrow*0.5), 0.35*fx);
     if(S.whooshFinal) boom(endStart() - 0.05);
@@ -2807,13 +2948,14 @@ async function runExport(jobs, keep){
   pause();
   if(typeof VideoEncoder === 'undefined' || typeof Mp4Muxer === 'undefined'){ if(keep){ setStatus('This browser cannot render for upload. Please use Chrome or Edge.'); return null; } return exportRealtime(); }
   cancelled = false; lock(true);
-  const saved = {aspect:S.aspect}, done = [], results = [];
+  const saved = {aspect:S.aspect, txt:{title:S.title, endText:S.endText, hook:S.hook, hookText:S.hookText}}, done = [], results = [];
   try {
     for(const job of jobs){
       if(cancelled) break;
       if(job.aspect && job.aspect !== S.aspect) S.aspect = job.aspect;
-      limitTop = job.top || 0;
-      if(job.aspect || job.top) rebuild();
+      limitTop = job.top || 0; limitRange = job.range || null;
+      Object.assign(S, saved.txt, job.over || {});
+      if(job.aspect || job.top || job.range) rebuild();
       const [W, H] = job.draft ? exportDims(S.aspect, 360) : exportDims(S.aspect, +S.res);
       const r = await exportVideo({W, H, fps: job.draft ? 15 : +S.fps, draft: job.draft, name: job.label, clips: clipsFor(job)});
       if(!r) break;
@@ -2825,7 +2967,7 @@ async function runExport(jobs, keep){
   } catch(e) {
     setStatus('Export failed: ' + (e.message || e));
   } finally {
-    limitTop = 0; S.aspect = saved.aspect; lock(false); rebuild(); setPreviewSize(); updateScene(cur, true); draw(cur);
+    limitTop = 0; limitRange = null; Object.assign(S, saved.txt); S.aspect = saved.aspect; lock(false); rebuild(); setPreviewSize(); updateScene(cur, true); draw(cur);
   }
   return cancelled ? null : results;
 }
@@ -3087,6 +3229,12 @@ function chapterList(){
     let s = mainStart() + raceYearsDur() + RACE_HOLD;
     if(sceneLen() >= 10) for(const k of raceScenes()){ ch.push([s, k === 'then' ? 'Then vs now' : 'Biggest climbers']); s += sceneLen(); }
     if(S.racePodium && m > 1 && total() - endStart() >= 10) ch.push([endStart(), 'Final ranking']);
+  } else if(L.mode === 'guess'){
+    L.arr.forEach((it, k) => ch.push([mainStart() + k*guessRound() - 0.3, `Round ${k + 1}`])); ch.push([endStart(), 'Your score']);
+  } else if(L.mode === 'swipe'){
+    L.arr.forEach((it, k) => { if(k) ch.push([mainStart() + (k - 1)*S.per, `${L.arr[k-1].name} vs ${it.name}`]); });
+  } else if(L.mode === 'counter'){
+    const stp = Math.max(1, Math.ceil(L.n/12)); L.arr.forEach((it, k) => { if(k % stp === 0 || it.fact) ch.push([itemTime(k) - 0.3, `${it.name}${it.fact ? ': ' + it.fact : ''} – ${fmtV(it.value)} ${S.unit}`.trim()]); });
   } else {
     const w = [...L.arr].sort((a,b) => b.value - a.value)[0];
     ch.push([mainStart(), L.arr.map(i => i.name).join(' vs ')], [endStart(), `Winner: ${w.name} – ${shown(w)} ${S.unit}`]);
@@ -3097,6 +3245,9 @@ function chapterList(){
 function pinComment(w){
   const next = 'Which ranking should I make next? 👇';
   if(quizOn()) return `Did you guess the #1 right? 🤔 Write the guess you had before the reveal!\n${next}`;
+  if(L.mode === 'guess') return `How many did you get right out of ${L.n}? Write your score below! 👇\n${next}`;
+  if(L.mode === 'swipe') return `How many did you guess right? Which one surprised you the most? 👇\n${next}`;
+  if(L.mode === 'counter') return `${L.arr[L.n-1].name}: ${fmtV(L.arr[L.n-1].value)} ${S.unit}. What do you think it will be in 10 years? 👇\n${next}`;
   if(L.mode === 'race') return `${w.name} ends on top in ${raceLabels[raceLabels.length-1]}. Which climb surprised you the most?\n${next}`;
   if(L.mode === 'versus') return `${L.arr.map(i => i.name).join(' or ')}: who are you supporting? 👇\nWhich head-to-head should I make next?`;
   if(L.mode === 'map') return `${w.name} is #1! Where is your country in this ranking? 🌍\n${next}`;
@@ -3113,9 +3264,15 @@ function ytGenerate(){
     const head = S.sub && S.sub.length <= 24 ? base : `${S.title} ${span}`.trim();
     title = `${/[a-z]/.test(head) ? head : tc(head)} | Bar Chart Race`; }
   else if(L.mode === 'versus') title = `${names.join(' vs ')} | ${tc(base)}`;
+  else if(L.mode === 'guess') title = `${tc(S.guessAsk || S.title)}${/\?$/.test(S.guessAsk) ? '' : '?'} | ${L.n} Rounds Quiz`;
+  else if(L.mode === 'swipe') title = `Higher or Lower? ${tc(base.replace(/higher or lower\??/i, '').trim() || S.unit)}`.trim();
+  else if(L.mode === 'counter') title = tc(base);
   else title = (/top\s*\d+/i.test(S.title) ? '' : `Top ${n} `) + tc(base);
   title = title.slice(0, 100);
-  const lead = L.mode === 'race' ? `${tc(base)}: watch the ranking change from ${raceLabels[0]} to ${raceLabels[raceLabels.length-1]}.`
+  const lead = L.mode === 'guess' ? `${tc(S.guessAsk || S.title)}: ${L.n} rounds, ${guessQ()} seconds each. How many can you get right? Write your score in the comments!`
+    : L.mode === 'swipe' ? `${tc(base)}: is the next one higher or lower? Play along and count how many you get right.`
+    : L.mode === 'counter' ? `${tc(base)}: from ${fmtV(L.arr[0].value)} in ${L.arr[0].name} to ${fmtV(L.arr[L.n-1].value)} in ${L.arr[L.n-1].name}.`
+    : L.mode === 'race' ? `${tc(base)}: watch the ranking change from ${raceLabels[0]} to ${raceLabels[raceLabels.length-1]}.`
     : L.mode === 'versus' ? `${names.join(' vs ')}: who has more ${S.unit.toLowerCase()}? Winner: ${winner.name} with ${shown(winner)} ${S.unit}.`
     : `${title}${S.order === 'asc' ? `, counted down from #${n} to #1` : ''}. ${quizOn() ? 'Can you guess the #1 before it is revealed? Write your guess in the comments!' : `Number one: ${winner.name} with ${shown(winner)} ${S.unit}.`}`;
   const raw = [base, S.title, S.sub && `${S.title} ${S.sub}`, `top ${n} ${S.title}`, L.mode === 'race' ? 'bar chart race' : L.mode === 'versus' ? 'comparison' : 'ranking', 'top ' + n, S.unit && `most ${S.unit}`,
@@ -3144,6 +3301,9 @@ function srtText(){
   } else if(L.mode === 'race'){
     raceLabels.forEach((y, j) => { const a = mainStart() + (j - 0.5)*S.racePer, top = L.arr.map(it => [it, it.series[j]]).sort((x, z) => z[1] - x[1])[0];
       cues.push([Math.max(IN(), a), a + S.racePer - 0.1, `${y}: ${top[0].name} leads with ${fmtV(top[1])} ${S.unit}`]); });
+  } else if(SEQ_MODES.includes(L.mode)){
+    L.arr.forEach((it, k) => { const a = itemTime(k), v = it.value > 0 ? ` – ${shown(it)} ${S.unit}` : '';
+      cues.push([a, a + (L.mode === 'guess' ? 2.4 : Math.max(0.8, S.per*0.4)), L.mode === 'guess' ? `Round ${k + 1}: ${it.name}${S.guessShowVal ? v : ''}` : `${it.name}${it.fact ? ': ' + it.fact : ''}${v}`]); });
   } else {
     const w = [...L.arr].sort((a,b) => b.value - a.value)[0];
     cues.push([mainStart(), endStart() - 0.2, L.arr.map(i => i.name).join(' vs ')], [endStart(), endStart() + S.outro, `Winner: ${w.name} – ${shown(w)} ${S.unit}`]);
@@ -3558,6 +3718,316 @@ $('ysGo').onclick = async () => {
   b.disabled = false;
 };
 
+/* ---------- shared for the new 2D video types ---------- */
+const FLAT_MODES = ['race', 'map', 'guess', 'swipe', 'counter'];
+const SEQ_MODES = ['guess', 'swipe', 'counter'];
+const bigFlags = new Map();
+function bigFlag(name){
+  const c = COUNTRY.get(cnorm(name)); if(!c) return null;
+  let f = bigFlags.get(c);
+  if(!f){ f = {img: new Image(), ok: false}; f.img.crossOrigin = 'anonymous'; f.done = new Promise(res => { f.img.onload = () => { f.ok = true; res(); if(!playing && !busy) draw(cur); }; f.img.onerror = () => res(); });
+    f.img.src = `https://flagcdn.com/w640/${c}.png`; bigFlags.set(c, f); }
+  return f;
+}
+const picOf = it => { if(!it) return null; if(it.media) return it.media.el; const b = bigFlag(it.name); if(b && b.ok) return b.img; const f = flagEntry(it.name); return f && f.ok ? f.img : null; };
+const guessQ = () => clamp(Math.round(+S.guessSec || 5), 2, 15);
+const guessRound = () => guessQ() + 2.6;
+function itemTime(k){
+  if(L.mode === 'guess') return mainStart() + k*guessRound() + guessQ();
+  if(L.mode === 'swipe') return k ? mainStart() + (k - 1)*S.per + S.per*0.55 : mainStart();
+  if(L.mode === 'counter') return mainStart() + k*S.per;
+  return timeAtItem(k);
+}
+function headerText(g, W, H, u, port, text, sub){
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const fs = fitFont(g, text, 900, u*(port ? 0.07 : 0.085), W*0.9, FAM_T), y = H*(port ? 0.09 : 0.1);
+  g.lineWidth = fs*0.15; g.strokeStyle = '#000'; g.strokeText(text, W/2, y); g.fillStyle = '#fff'; g.fillText(text, W/2, y);
+  if(sub){ const f2 = fitFont(g, sub, 800, u*0.04, W*0.8); g.lineWidth = f2*0.15; g.strokeText(sub, W/2, y + fs*0.85); g.fillStyle = S.unitc; g.fillText(sub, W/2, y + fs*0.85); }
+  g.restore();
+}
+
+/* ---------- Guess the … quiz ---------- */
+let pixC = null;
+function drawGuess(g, W, H, t){
+  const n = L.n, u = Math.min(W, H), port = W/H < 1, R0 = guessRound(), Q = guessQ();
+  if(t >= endStart()){
+    const a = sstep((t - endStart())/0.6);
+    g.save(); g.globalAlpha = a; g.translate(0, H*(port ? 0.25 : 0.22)); headerText(g, W, H, u, port, 'HOW MANY DID YOU GET?', `Comment your score out of ${n}!`); g.restore(); return;
+  }
+  const u0 = Math.max(0, t - mainStart()), k = clamp(Math.floor(u0/R0), 0, n - 1), f = u0 - k*R0, it = L.arr[k];
+  headerText(g, W, H, u, port, S.guessAsk || 'GUESS THE ANSWER', `ROUND ${k + 1} / ${n}`);
+  if(t < mainStart() - 0.6) return;
+  const inA = t < mainStart() ? sstep((t - (mainStart() - 0.6))/0.6) : sstep(f/0.35), outA = 1 - sstep((f - (R0 - 0.35))/0.35);
+  const pic = picOf(it), asp = !it.media && pic ? 1.5 : 1, r = sstep((f - Q)/0.35);
+  const s = Math.min(W*(port ? 0.86 : 0.62)/asp, H*(port ? 0.4 : 0.55)), sw = s*asp;
+  const x = W/2 - sw/2 + (1 - inA)*W*0.7 - (1 - outA)*W*0.7, y = H*(port ? 0.24 : 0.22), rnd = rng(k + 5);
+  g.save(); g.shadowColor = r > 0.5 ? '#3ddc84' : S.unitc; g.shadowBlur = u*0.04; g.fillStyle = r > 0.5 ? '#3ddc84' : '#fff'; rrect(g, x - u*0.008, y - u*0.008, sw + u*0.016, s + u*0.016, s*0.07); g.fill(); g.restore();
+  g.save(); rrect(g, x, y, sw, s, s*0.06); g.clip(); g.fillStyle = '#12121a'; g.fillRect(x, y, sw, s);
+  const prog = clamp(f/Q, 0, 1);
+  if(pic){
+    if(r >= 1) cover(g, pic, x, y, sw, s);
+    else if(S.guessClue === 'zoom'){ const z = 1 + (4.5 - 3.2*prog)*(1 - r), fx = 0.25 + rnd()*0.5, fy = 0.25 + rnd()*0.5; cover(g, pic, x + sw*fx*(1 - z), y + s*fy*(1 - z), sw*z, s*z); }
+    else if(S.guessClue === 'pixel'){ const cells = Math.round(4 + 16*prog*prog); if(!pixC) pixC = mkCanvas(64, 64); pixC.width = Math.round(cells*asp); pixC.height = cells; cover(pixC.getContext('2d'), pic, 0, 0, pixC.width, cells);
+      g.imageSmoothingEnabled = false; g.globalAlpha = 1 - r; g.drawImage(pixC, x, y, sw, s); g.imageSmoothingEnabled = true; g.globalAlpha = r; cover(g, pic, x, y, sw, s); g.globalAlpha = 1; }
+    else { const b = s*0.12*(1 - 0.75*prog)*(1 - r); g.filter = `blur(${b.toFixed(1)}px)`; cover(g, pic, x - sw*0.08, y - s*0.08, sw*1.16, s*1.16); g.filter = 'none'; }
+  } else {
+    const clue = it.fact || '?'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const ws = clue.split(/\s+/), ls = []; for(const w of ws){ const l = ls[ls.length-1]; if(l && (l + ' ' + w).length <= 18) ls[ls.length-1] = l + ' ' + w; else ls.push(w); }
+    ls.slice(0, 5).forEach((l, i, A) => { fitFont(g, l, 800, s*0.1, sw*0.88); g.fillText(l, x + sw/2, y + s/2 + (i - (A.length - 1)/2)*s*0.13); });
+  }
+  g.restore();
+  const cy = port ? y + s + u*0.12 : y + s/2, cx = port ? W/2 : Math.min(W - u*0.08, x + sw + u*0.11), R = u*0.065;
+  if(r < 1){
+    const rem = Q - f, left = clamp(Math.ceil(rem), 1, Q);
+    g.save(); g.globalAlpha = inA*outA*(1 - r); g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+    g.lineWidth = R*0.14; g.strokeStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.arc(cx, cy, R*0.88, 0, 7); g.stroke();
+    g.strokeStyle = S.unitc; g.lineCap = 'round'; g.beginPath(); g.arc(cx, cy, R*0.88, -Math.PI/2, -Math.PI/2 + clamp(rem/Q, 0, 1)*Math.PI*2); g.stroke();
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${R*1.05}px ${FAM}`; g.fillText(String(left), cx, cy + R*0.05); g.restore();
+  }
+  if(r > 0){
+    const ny = port ? y + s + u*0.1 : y + s + u*0.075, sc = 0.7 + 0.3*sstep(r*1.4);
+    g.save(); g.globalAlpha = r*outA; g.translate(W/2, ny); g.scale(sc, sc); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const fs = fitFont(g, it.name, 900, u*0.075, W*0.9, FAM_T); g.lineWidth = fs*0.15; g.strokeStyle = '#000'; g.strokeText(it.name, 0, 0); g.fillStyle = '#fff'; g.fillText(it.name, 0, 0);
+    if(S.guessShowVal && it.value > 0){ const v = `${shown(it)} ${S.unit}`.trim(); const f2 = fitFont(g, v, 800, u*0.045, W*0.8); g.lineWidth = f2*0.15; g.strokeText(v, 0, fs*0.95); g.fillStyle = S.unitc; g.fillText(v, 0, fs*0.95); }
+    g.restore();
+  }
+}
+
+/* ---------- Higher or lower swipe game ---------- */
+function swipeCard(g, it, cx, cy, w, h, val, u, ring){
+  const x = cx - w/2, y = cy - h/2;
+  g.save(); g.shadowColor = ring || 'rgba(0,0,0,.6)'; g.shadowBlur = u*(ring ? 0.05 : 0.03); g.fillStyle = 'rgba(8,8,12,.78)'; rrect(g, x, y, w, h, u*0.025); g.fill(); g.restore();
+  if(ring){ g.lineWidth = u*0.007; g.strokeStyle = ring; rrect(g, x, y, w, h, u*0.025); g.stroke(); }
+  const pic = picOf(it), asp = !it.media && pic ? 1.5 : 1, pw = Math.min(w*0.86, h*0.56*asp), ps = h*0.56, ph = pw/asp, px = cx - pw/2, py = y + h*0.06 + (ps - ph)/2;
+  g.save(); rrect(g, px, py, pw, ph, ph*0.07); g.clip(); if(pic){ g.fillStyle = '#111'; g.fillRect(px, py, pw, ph); cover(g, pic, px, py, pw, ph); } else placeholder(g, it.name, px, py, pw, ph); g.restore();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  const py0 = y + h*0.06, ny = py0 + ps + (h - (py0 - y) - ps)*0.22; fitFont(g, it.name, 800, h*0.075, w*0.9); g.fillText(it.name, cx, ny);
+  const vy = py0 + ps + (h - (py0 - y) - ps)*0.58; themeValue(g, val, cx, vy, fitFont(g, val, 900, h*0.12, w*0.9), 'center');
+  g.fillStyle = S.unitc; fitFont(g, S.unit, 700, h*0.05, w*0.9); g.fillText(S.unit, cx, py0 + ps + (h - (py0 - y) - ps)*0.85);
+}
+function drawSwipe(g, W, H, t){
+  const n = L.n, u = Math.min(W, H), port = W/H < 1, per = S.per;
+  headerText(g, W, H, u, port, S.title, S.sub);
+  if(n < 2 || t < mainStart() - 0.6) return;
+  const end = t >= endStart(), u0 = clamp(t - mainStart(), 0, (n - 1)*per - 1e-3), step = 1 + Math.floor(u0/per), f = end ? per : u0 - (step - 1)*per;
+  const cw = port ? W*0.6 : W*0.3, ch = port ? H*0.34 : H*0.66, L0 = port ? [W/2, H*0.38] : [W*0.27, H*0.58], R0 = port ? [W/2, H*0.76] : [W*0.73, H*0.58];
+  const off = port ? [0, H*0.7] : [W*0.6, 0], sl = t < mainStart() ? sstep((t - (mainStart() - 0.6))/0.6) : step === 1 ? 1 : sstep(f/(per*0.2));
+  const A = L.arr[step - 1], B = L.arr[step], rev = end ? 1 : sstep((f - per*0.5)/(per*0.16));
+  const lerp2 = (p, q, e) => [p[0] + (q[0] - p[0])*e, p[1] + (q[1] - p[1])*e];
+  if(step >= 2 && sl < 1){ const Z = L.arr[step - 2], p = lerp2(L0, [L0[0] - off[0], L0[1] - off[1]], sl); swipeCard(g, Z, p[0], p[1], cw, ch, shown(Z), u); }
+  const pa = step >= 2 ? lerp2(R0, L0, sl) : lerp2([L0[0] - off[0], L0[1] - off[1]], L0, sl);
+  swipeCard(g, A, pa[0], pa[1], cw, ch, shown(A), u);
+  const up = B.value >= A.value, col = up ? '#3ddc84' : '#ff5a5a', pb = lerp2([R0[0] + off[0], R0[1] + off[1]], R0, sl);
+  swipeCard(g, B, pb[0], pb[1], cw, ch, rev > 0 ? shown(B, rev) : '?', u, rev >= 1 ? col : null);
+  const vx = (L0[0] + R0[0])/2, vy = (L0[1] + R0[1])/2, vr = u*0.06;
+  g.save(); g.globalAlpha = sl; g.fillStyle = S.unitc; g.beginPath(); g.arc(vx, vy, vr, 0, 7); g.fill(); g.lineWidth = vr*0.12; g.strokeStyle = '#fff'; g.stroke();
+  g.fillStyle = S.labelc; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, 'VS', 900, vr*0.8, vr*1.5); g.fillText('VS', vx, vy + 1); g.restore();
+  if(rev <= 0 && sl >= 1){ const q = 'HIGHER OR LOWER?', fs = fitFont(g, q, 900, u*0.045, cw*1.1); g.save(); g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = fs*0.16; g.strokeStyle = '#000';
+    const qy = R0[1] + ch/2 + fs*(port ? -0.2 : 0.9); g.strokeText(q, R0[0], qy); g.fillStyle = '#fff'; g.fillText(q, R0[0], qy); g.restore(); }
+  if(rev >= 1){ const pop = sstep((f - per*0.66)/(per*0.1)), ax = R0[0] + cw*0.36, ay = R0[1] - ch*0.36, ar = u*0.055*(0.6 + 0.4*pop);
+    g.save(); g.globalAlpha = pop; g.fillStyle = col; g.beginPath(); g.arc(ax, ay, ar, 0, 7); g.fill(); g.lineWidth = ar*0.12; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); const d = up ? -1 : 1; g.moveTo(ax, ay + d*ar*0.55); g.lineTo(ax - ar*0.5, ay - d*ar*0.15); g.lineTo(ax - ar*0.18, ay - d*ar*0.15); g.lineTo(ax - ar*0.18, ay - d*ar*0.55);
+    g.lineTo(ax + ar*0.18, ay - d*ar*0.55); g.lineTo(ax + ar*0.18, ay - d*ar*0.15); g.lineTo(ax + ar*0.5, ay - d*ar*0.15); g.closePath(); g.fill();
+    const w = up ? 'HIGHER' : 'LOWER', fs = fitFont(g, w, 900, u*0.05, cw); g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = fs*0.16; g.strokeStyle = '#000';
+    const wy = R0[1] + ch/2 + fs*(port ? -0.2 : 0.9); g.strokeText(w, R0[0], wy); g.fillStyle = col; g.fillText(w, R0[0], wy); g.restore(); }
+}
+
+/* ---------- number counter ---------- */
+function drawCounter(g, W, H, t){
+  const n = L.n, u = Math.min(W, H), port = W/H < 1, per = S.per, arr = L.arr;
+  const sr = clamp((t - mainStart())/per, 0, Math.max(0, n - 1)), k = Math.max(0, Math.min(n - 2, Math.floor(sr))), f = n < 2 ? 0 : sr - k, e = sstep(clamp((f - 0.25)/0.75, 0, 1));
+  const v = n < 2 ? arr[0].value : arr[k].value + (arr[k+1].value - arr[k].value)*e;
+  const a0 = arr[k].name, a1 = n > 1 ? arr[k+1].name : a0, num = /^\s*-?\d+(\.\d+)?\s*$/;
+  const label = num.test(a0) && num.test(a1) ? String(Math.round(+a0 + (+a1 - +a0)*e)) : (e < 0.5 ? a0 : a1);
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const ttl = fitFont(g, S.title, 800, u*(port ? 0.05 : 0.06), W*0.9, FAM_T); g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = u*0.015; g.fillText(S.title, W/2, H*(port ? 0.1 : 0.09)); g.shadowBlur = 0;
+  const ly = H*(port ? 0.2 : 0.22), lf = fitFont(g, label, 900, u*0.1, W*0.8); const lx = port ? W/2 : W*0.4; g.lineWidth = lf*0.12; g.strokeStyle = '#000'; g.strokeText(label, lx, ly); g.fillStyle = S.unitc; g.fillText(label, lx, ly);
+  const big = fmtV(v), by = H*(port ? 0.32 : 0.38), bx = port ? W/2 : W*0.4; themeValue(g, big, bx, by, fitFont(g, big, 900, u*(port ? 0.16 : 0.2), port ? W*0.92 : W*0.55), 'center');
+  if(S.unit){ g.fillStyle = '#fff'; fitFont(g, S.unit, 700, u*0.045, W*0.5); g.fillText(S.unit, bx, by + u*(port ? 0.1 : 0.13)); }
+  g.restore();
+  // milestone card
+  const mk = f > 0.97 && k + 1 < n ? k + 1 : k, ma = t < mainStart() ? 0 : mk === k ? 1 - sstep((f - 0.3)/0.1) : sstep((f - 0.97)/0.03), it = arr[mk];
+  if(ma > 0 && (it.fact || it.media)){
+    const cw = W*(port ? 0.86 : 0.27), chh = H*(port ? 0.11 : 0.16), cx = port ? W/2 - cw/2 : W*0.7, cy = H*(port ? 0.5 : 0.3) + (1 - ma)*u*0.05;
+    g.save(); g.globalAlpha = ma; g.fillStyle = 'rgba(8,8,12,.75)'; rrect(g, cx, cy, cw, chh, u*0.02); g.fill(); g.fillStyle = S.unitc; rrect(g, cx, cy, u*0.01, chh, u*0.005); g.fill();
+    let tx = cx + u*0.03; const pic = it.media ? it.media.el : null;
+    if(pic){ const ps = chh*0.8; g.save(); rrect(g, tx, cy + chh*0.1, ps, ps, ps*0.1); g.clip(); cover(g, pic, tx, cy + chh*0.1, ps, ps); g.restore(); tx += ps + u*0.025; }
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = S.unitc; fitFont(g, it.name, 800, chh*0.24, cw*0.6); g.fillText(it.name, tx, cy + chh*0.3);
+    if(it.fact){ g.fillStyle = '#fff'; fitFont(g, it.fact, 700, chh*0.26, cx + cw - tx - u*0.02); g.fillText(it.fact, tx, cy + chh*0.66); }
+    g.restore();
+  }
+  // growing line along the bottom
+  if(n > 1){
+    const gx0 = W*0.08, gx1 = W*0.92, gy0 = H*(port ? 0.66 : 0.63), gy1 = H*(port ? 0.88 : 0.9), mx = Math.max(...arr.map(i => i.value)) || 1, mn = Math.min(0, ...arr.map(i => i.value));
+    const X = j => gx0 + (gx1 - gx0)*j/(n - 1), Y = val => gy1 - (gy1 - gy0)*(val - mn)/(mx - mn || 1);
+    g.save(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = Math.max(1, u*0.002); g.beginPath(); g.moveTo(gx0, gy1); g.lineTo(gx1, gy1); g.stroke();
+    g.strokeStyle = S.unitc; g.lineWidth = u*0.006; g.lineCap = g.lineJoin = 'round'; g.shadowColor = S.unitc; g.shadowBlur = u*0.015; g.beginPath();
+    for(let j = 0; j <= k; j++){ const x = X(j), y = Y(arr[j].value); j ? g.lineTo(x, y) : g.moveTo(x, y); }
+    const hx = X(k + e), hy = Y(v); g.lineTo(hx, hy); g.stroke(); g.shadowBlur = 0;
+    const ar = g.createLinearGradient(0, gy0, 0, gy1); ar.addColorStop(0, S.unitc); ar.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = 0.28; g.fillStyle = ar; g.beginPath(); g.moveTo(gx0, gy1);
+    for(let j = 0; j <= k; j++) g.lineTo(X(j), Y(arr[j].value)); g.lineTo(hx, hy); g.lineTo(hx, gy1); g.closePath(); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(hx, hy, u*0.009, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `600 ${u*0.022}px ${FAM}`; g.textAlign = 'center'; g.textBaseline = 'top';
+    const stp = Math.max(1, Math.ceil(n/8)); for(let j = 0; j < n; j += stp) if(j <= k + e + 0.01) g.fillText(arr[j].name, X(j), gy1 + u*0.012);
+    g.restore();
+  }
+}
+
+/* ---------- bubble race ---------- */
+let bubSim = null;
+function bubStep(x, y, r, asp, k){
+  const n = x.length, cx = asp/2, cy = 0.5;
+  for(let i = 0; i < n; i++){ if(r[i] <= 0) continue; x[i] += (cx - x[i])*0.03*k; y[i] += (cy - y[i])*0.03*k; }
+  for(let it = 0; it < 3; it++) for(let i = 0; i < n; i++){ if(r[i] <= 0) continue; for(let j = i + 1; j < n; j++){ if(r[j] <= 0) continue;
+    let dx = x[j] - x[i], dy = y[j] - y[i]; const d = Math.hypot(dx, dy) || 1e-6, m = r[i] + r[j] + 0.008 - d;
+    if(m > 0){ dx /= d; dy /= d; const wi = r[j]/(r[i] + r[j]), wj = 1 - wi; x[i] -= dx*m*wi; y[i] -= dy*m*wi; x[j] += dx*m*wj; y[j] += dy*m*wj; } } }
+  for(let i = 0; i < n; i++){ if(r[i] <= 0) continue; x[i] = clamp(x[i], r[i], asp - r[i]); y[i] = clamp(y[i], r[i], 1 - r[i]); }
+}
+function bubbleState(t, N, asp){
+  const key = [L.n, N, asp.toFixed(3), S.racePer, raceLabels.length, mainStart(), L.arr.map(i => i.name + i.value).join('|')].join('/'), dt = 1/30;
+  if(!bubSim || bubSim.key !== key || bubSim.L !== L) bubSim = {key, L, st: []};
+  const st = bubSim.st, n = L.n;
+  const radii = tt => { const {vals} = raceVals(tt), rk = ranksAt(tt); let tot = 0; vals.forEach((v, i) => { if(rk[i] < N) tot += Math.max(0, v); });
+    const k = Math.sqrt(0.5*asp/(Math.PI*(tot || 1))); return Float32Array.from(vals.map((v, i) => rk[i] < N ? k*Math.sqrt(Math.max(0, v)) : 0)); };
+  if(!st.length){
+    const r = radii(mainStart()), x = new Float32Array(n), y = new Float32Array(n);
+    [...r.keys()].sort((a, b) => r[b] - r[a]).forEach((i, j) => { const a = j*2.4, d = 0.07*Math.sqrt(j); x[i] = asp/2 + Math.cos(a)*d; y[i] = 0.5 + Math.sin(a)*d; });
+    for(let s = 0; s < 300; s++) bubStep(x, y, r, asp, 1);
+    st.push({x, y, r});
+  }
+  const idx = Math.max(0, Math.floor((t - mainStart())/dt));
+  while(st.length <= idx){ const p = st[st.length - 1], x = Float32Array.from(p.x), y = Float32Array.from(p.y), r = radii(mainStart() + st.length*dt); for(let s = 0; s < 2; s++) bubStep(x, y, r, asp, 0.6); st.push({x, y, r}); }
+  return st[idx];
+}
+function drawRaceBubbles(g, P, W, H, t, tp, vals, pos, N, cL, cR, top, bot, u, A, port){
+  const ph = bot - top, asp = (cR - cL)/ph, B = bubbleState(t, N, asp);
+  const ord = L.arr.map((_, i) => i).filter(i => B.r[i] > 0).sort((a, b) => B.r[b] - B.r[a]);
+  for(const i of ord){
+    const it = L.arr[i], r = B.r[i]*ph, x = cL + B.x[i]*ph, y = top + B.y[i]*ph, c = S.raceStyle === 'clean' || S.colorMode === 'rainbow' ? raceColor(i) : RACE_PAL[i % RACE_PAL.length], pic = racePic(it);
+    if(r < 2) continue;
+    g.globalAlpha = A; g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c; if(P.theme){ g.shadowColor = c; g.shadowBlur = r*0.3; } g.fill(); g.restore();
+    if(pic && r > u*0.03){ g.save(); g.beginPath(); g.arc(x, y, r*0.9, 0, 7); g.clip(); cover(g, pic, x - r*0.9, y - r*0.9, r*1.8, r*1.8); g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(x - r, y - r, 2*r, 2*r); g.restore(); }
+    if(r > u*0.04){ g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = r*0.12;
+      fitFont(g, it.name, 800, r*0.28, r*1.6); g.fillText(it.name, x, y - r*0.14); fitFont(g, fmtV(vals[i]), 900, r*0.3, r*1.6); g.fillText(fmtV(vals[i]), x, y + r*0.24); g.restore(); }
+  }
+  g.globalAlpha = A;
+}
+
+/* ---------- 2–3 way duel ---------- */
+function drawRaceDuel(g, P, W, H, t, tp, vals, pos, N, cL, cR, top, bot, u, A, port){
+  const ids = L.arr.map((_, i) => i).sort((a, b) => L.arr[b].value - L.arr[a].value).slice(0, 3).sort((a, b) => a - b), k = ids.length;
+  const cols = ['#e8679a', '#43aedb', '#efb43f'], colW = (cR - cL)/k, maxV = Math.max(...ids.map(i => vals[i]), 1e-9), lead = ids.reduce((a, b) => vals[b] > vals[a] ? b : a);
+  let changes = 0, prev = -1; for(let j = 0; j <= Math.floor(tp); j++){ const l = ids.reduce((a, b) => L.arr[b].series[j] > L.arr[a].series[j] ? b : a); if(prev >= 0 && l !== prev) changes++; prev = l; }
+  const baseY = bot - u*0.07, maxH = Math.max(u*0.1, baseY - top - u*0.26);
+  ids.forEach((i, j) => {
+    const it = L.arr[i], cx = cL + colW*(j + 0.5), bw = Math.min(colW*0.42, u*0.2), h = Math.max(u*0.012, vals[i]/maxV*maxH), c = S.raceStyle === 'clean' ? raceColor(j) : cols[j], isL = i === lead;
+    g.globalAlpha = A;
+    if(P.theme) themeBar(g, cx - bw/2, baseY - h, bw, h, c); else { g.fillStyle = c; rrect(g, cx - bw/2, baseY - h, bw, h, bw*0.08); g.fill(); }
+    const pr = Math.min(bw*0.42, u*0.062), py = baseY - h - pr*1.2, pic = racePic(it);
+    g.save(); g.beginPath(); g.arc(cx, py, pr, 0, 7); g.fillStyle = '#111'; g.fill(); g.clip(); if(pic) cover(g, pic, cx - pr, py - pr, pr*2, pr*2); else placeholder(g, it.name, cx - pr, py - pr, pr*2, pr*2); g.restore();
+    g.lineWidth = pr*0.12; g.strokeStyle = isL ? '#ffd54a' : c; if(isL){ g.save(); g.shadowColor = '#ffd54a'; g.shadowBlur = u*0.03; } g.beginPath(); g.arc(cx, py, pr, 0, 7); g.stroke(); if(isL) g.restore();
+    const vt = fmtV(vals[i]), vy = py - pr - u*0.045;
+    if(P.theme) themeValue(g, vt, cx, vy, fitFont(g, vt, 900, u*0.06, colW*0.9), 'center'); else { g.textAlign = 'center'; g.fillStyle = P.ink; fitFont(g, vt, 900, u*0.055, colW*0.9); g.fillText(vt, cx, vy); }
+    if(isL){ g.save(); g.textAlign = 'center'; g.fillStyle = '#ffd54a'; g.font = `900 ${u*0.026}px ${FAM}`; if('letterSpacing' in g) g.letterSpacing = (u*0.003) + 'px'; g.fillText('LEADING', cx, vy - u*0.05); g.restore(); }
+    g.textAlign = 'center'; g.fillStyle = P.ink; fitFont(g, it.name, 800, u*0.04, colW*0.9); g.fillText(it.name, cx, baseY + u*0.035);
+  });
+  g.globalAlpha = A; g.textAlign = 'left'; g.fillStyle = P.theme ? P.accent : P.sub; g.font = `800 ${u*0.026}px ${FAM}`; g.fillText(`LEAD CHANGES: ${changes}`, cL, top - u*0.04);
+}
+
+/* ---------- Shorts cutter ---------- */
+$('cutShorts').onclick = () => {
+  const N = modeItems().length, P = clamp(parseInt(S.partsN) || 2, 2, 4);
+  if(N < P*2){ setStatus(`Add at least ${P*2} items to cut into ${P} Shorts.`); return; }
+  const b = j => N - Math.round(N*j/P), jobs = [];
+  for(let j = 0; j < P; j++){
+    const hi = b(j), lo = b(j + 1) + 1, nx = j + 1 < P ? [b(j + 1), b(j + 2) + 1] : null;
+    jobs.push({label: `Short part ${j + 1}`, aspect: '9:16', range: [lo, hi], suffix: `-short-part${j + 1}`, over: {title: `${S.title} (PART ${j + 1}/${P})`,
+      endText: nx ? `Part ${j + 2} is next: #${nx[0]} to #${nx[1]}!` : S.endText, hook: true, hookText: lo === 1 ? 'WAIT FOR THE #1…' : `WAIT FOR #${lo}…`}});
+  }
+  runExport(jobs);
+};
+
+/* ---------- trending ideas from YouTube ---------- */
+const TR_CATS = [['','All'], ['10','Music'], ['17','Sports'], ['20','Gaming'], ['24','Entertainment'], ['23','Comedy'], ['1','Film & Animation'], ['25','News & Politics']], TR_CAT = Object.fromEntries(TR_CATS);
+$('trCat').innerHTML = TR_CATS.map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+$('trGo').onclick = async () => {
+  const b = $('trGo'), reg = $('trRegion').value, cat = $('trCat').value, box = $('trOut'), rn = $('trRegion').selectedOptions[0].text;
+  b.disabled = true; box.innerHTML = '<p class="note">Looking at what is trending…</p>';
+  try {
+    const j = await ytApi('videos', {part:'snippet,statistics', chart:'mostPopular', regionCode: reg, maxResults: 50, ...(cat ? {videoCategoryId: cat} : {})});
+    const vids = (j.items || []).filter(v => v.statistics && v.statistics.viewCount); if(!vids.length) throw new Error('YouTube returned no trending videos for that choice');
+    const catName = cat ? TR_CAT[cat].toLowerCase() + ' ' : '';
+    const chans = new Map(); vids.forEach(v => chans.set(v.snippet.channelId, (chans.get(v.snippet.channelId) || 0) + 1));
+    const stop = new Set('the a an and of to in on for with by from is are official video music full song new audio lyrics lyric ft feat x vs 2024 2025 2026 hd 4k episode ep part live trailer teaser shorts'.split(' '));
+    const words = new Map(); vids.forEach(v => new Set(v.snippet.title.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w.length > 2 && !stop.has(w) && !/^\d+$/.test(w))).forEach(w => words.set(w, (words.get(w) || 0) + 1)));
+    const hot = [...words].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([w]) => w);
+    TR = {vids, reg, rn, catName};
+    box.innerHTML = `<div class="trI"><b>Top 10 trending ${esc(catName)}videos in ${esc(rn)} right now</b><button data-tr="vids">Make this list</button></div>
+      <div class="trI"><b>Channels behind today's trending ${esc(catName)}videos in ${esc(rn)}, by subscribers</b><button data-tr="chans">Make this list</button></div>
+      ${hot.length ? `<p class="note">Popular words in trending titles (press one to rank the most viewed videos about it):</p><div class="btns">${hot.map(w => `<button data-trw="${esc(w)}">${esc(w)}</button>`).join('')}</div>` : ''}`;
+  } catch(e){ box.innerHTML = `<p class="note">Could not get trending videos: ${esc(e.message)}</p>`; }
+  b.disabled = false;
+};
+let TR = null;
+$('trOut').addEventListener('click', async e => {
+  const bt = e.target.closest('button'); if(!bt || !TR) return;
+  if(bt.dataset.trw){ $('ysKind').value = 'search'; ysKindUI(); $('ysIn').value = bt.dataset.trw; $('ysSince').value = new Date(Date.now() - 30*864e5).toISOString().slice(0, 10); $('ysGo').click(); return; }
+  bt.disabled = true;
+  try {
+    if(S.mode !== 'pillars' && S.mode !== 'swipe') S.mode = 'pillars';
+    if(bt.dataset.tr === 'vids'){
+      const rows = [...TR.vids].sort((a, b) => b.statistics.viewCount - a.statistics.viewCount).slice(0, 10); let done = 0;
+      const list = rows.map(v => newItem({name: S.ytShort ? cleanTitle(v.snippet.title) : v.snippet.title, value: +v.statistics.viewCount, raw: rawOf(+v.statistics.viewCount), yt: 'https://youtu.be/' + v.id}));
+      await mapLimit(list, 6, async it => { it.media = await fetchThumb(ytId(it.yt)); $('ysMsg').textContent = `Getting thumbnails… ${++done} of ${list.length}`; });
+      useRows(list, {title: `TRENDING ${TR.catName.toUpperCase()}VIDEOS IN ${TR.rn.toUpperCase()}`, sub: new Date().toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}).toUpperCase(), unit:'Views', prefix:'', credit:`Data: YouTube trending, ${new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})}`});
+      $('ysMsg').textContent = `Loaded the top ${list.length} trending videos with today's views.`;
+    } else {
+      const ids = [...new Set(TR.vids.map(v => v.snippet.channelId))].slice(0, 50); $('ysIn').value = ids.map(i => 'https://www.youtube.com/channel/' + i).join('\n');
+      $('ysKind').value = 'chSubs'; ysKindUI(); $('ysTop').value = 10; $('ysGo').click();
+    }
+  } catch(err){ $('ysMsg').textContent = 'Could not make the list: ' + err.message; }
+  bt.disabled = false;
+});
+
+/* ---------- share a project as a link ---------- */
+async function b64z(str){ const cs = new Blob([str]).stream().pipeThrough(new CompressionStream('deflate-raw')); const buf = new Uint8Array(await new Response(cs).arrayBuffer()); let s = ''; buf.forEach(c => s += String.fromCharCode(c)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+async function unb64z(s){ const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/')), u8 = Uint8Array.from(bin, c => c.charCodeAt(0)); return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }
+const SHARE_SKIP = ['ytTitle','ytDesc','ytTags','ytComment','ytPrivacy','channel','raceTotalVals','brandName','brandPos','bop'];
+$('shareBtn').onclick = async () => {
+  try {
+    const s = {}; Object.keys(DEF).forEach(k => { if(!SHARE_SKIP.includes(k) && JSON.stringify(S[k]) !== JSON.stringify(DEF[k])) s[k] = S[k]; });
+    const data = {v:1, S:s, labels: raceLabels, items: items.map(i => [i.name, i.raw, i.value, i.yt || '', i.fact || '', i.series || 0])};
+    const url = location.origin + location.pathname + '#p=' + await b64z(JSON.stringify(data));
+    $('shareUrl').value = url; $('shareUrl').hidden = false;
+    try { await navigator.clipboard.writeText(url); $('projMsg').textContent = 'Share link copied. Whoever opens it gets this project (list, look and settings) and can watch it play.'; }
+    catch(e){ $('shareUrl').select(); $('projMsg').textContent = 'Copy the link below (Ctrl+C or Cmd+C).'; }
+  } catch(e){ $('projMsg').textContent = 'Could not make a link: ' + e.message; }
+};
+async function openShared(){
+  const m = location.hash.match(/^#p=([\w-]+)/); if(!m) return false;
+  try {
+    const d = JSON.parse(await unb64z(m[1]));
+    history.replaceState(null, '', location.pathname + location.search);
+    await saveProject();
+    await startFresh({...(d.S || {})});
+    raceLabels = d.labels || [];
+    items = (d.items || []).map(([name, raw, value, yt, fact, series]) => newItem({name, raw, value, yt, fact, series: series || null}));
+    $('bulk').value = listText(); renderList(); rebuild(); await saveProject();
+    setStatus('Opened a shared project. It is saved in your Recent projects.');
+    const need = items.filter(i => i.yt && ytId(i.yt));
+    await mapLimit(need, 6, async it => { it.media = await fetchThumb(ytId(it.yt)); });
+    if(need.length){ renderList(); rebuild(); autosave(); }
+    return true;
+  } catch(e){ setStatus('That share link could not be opened: ' + e.message); return false; }
+}
+
+function drawSnowfall(g, W, H, t){
+  const u = Math.min(W, H); g.save(); g.fillStyle = '#fff';
+  for(let k = 0; k < 160; k++){ const R = rng(k + 1), sp = 0.04 + R()*0.06, x0 = R(), y0 = R(), d = 0.4 + R()*0.6, y = ((y0 + t*sp) % 1.05) - 0.02, x = (x0 + Math.sin(t*0.7 + k)*0.012 + 1) % 1;
+    g.globalAlpha = 0.35 + d*0.5; g.beginPath(); g.arc(x*W, y*H, u*0.0022*d*1.6, 0, 7); g.fill(); }
+  g.restore();
+}
+
 async function boot(){
   fillFields(); showNames();
   if(typeof THREE === 'undefined'){ $('loadnote').textContent = 'The 3D engine could not load. Reload the page.'; return; }
@@ -3581,6 +4051,7 @@ async function boot(){
   renderChanUI(); renderProjects();
   $('loadnote').textContent = restored ? 'Your last project was restored. Find others under 7. Projects.' : 'Sample list from a most-viewed-songs ranking: replace it with your own, or start from a template.';
   cur = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
+  if(await openShared()){ cur = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur); }
 }
 boot();
 document.addEventListener('keydown', e => { if(e.code === 'Space' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)){ e.preventDefault(); playing ? pause() : play(); } });
