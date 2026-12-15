@@ -51,6 +51,11 @@ button:disabled{opacity:.5;cursor:default}
 .it.over{outline:2px dashed var(--pink)}
 .it .n{color:var(--mute);font-size:12px;text-align:center;cursor:grab;line-height:1.1;user-select:none}
 .it .n b{display:block;font-size:16px;letter-spacing:-2px;color:#7d6670}
+.ith{display:grid;grid-template-columns:40px 52px minmax(0,1fr) 80px 78px;gap:6px;font-size:12px;color:var(--mute);margin-top:12px}
+.ith span:nth-child(2){text-align:center}
+.it .th small{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:10px;line-height:1.1;color:var(--mute)}
+.it.over .th{outline:2px solid var(--pink)}
+#listMsg{min-height:0;color:var(--pink2)}
 .it .th{width:52px;height:52px;border-radius:6px;border:1px dashed #5a4550;background:#16100f center/cover no-repeat;cursor:pointer;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:20px}
 .it .th input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .it input[type=text]{padding:7px 8px}
@@ -90,6 +95,7 @@ button:disabled{opacity:.5;cursor:default}
   .row3{grid-template-columns:repeat(2,minmax(0,1fr))}
   .it{grid-template-columns:30px 44px minmax(0,1fr) 66px 36px 36px;gap:4px}
   .it .th{width:44px;height:44px}
+  .ith{grid-template-columns:30px 44px minmax(0,1fr) 66px 76px;gap:4px}
   .screen,#out{max-height:46vh}
   .transport{flex-wrap:wrap} .transport input[type=range]{flex-basis:100%;order:3}
   .hist{margin-left:0}
@@ -122,23 +128,22 @@ button:disabled{opacity:.5;cursor:default}
     <textarea id="bulk" spellcheck="false"></textarea>
     <div class="btns">
       <button id="applyBulk">Use this list</button>
-      <button id="addRow">Add one item</button>
-      <button id="addMediaBtn">Add pictures / clips…</button>
+      <button id="addMediaBtn">Add many pictures…</button>
       <input id="addMedia" type="file" accept="image/*,video/*" multiple hidden>
-      <button id="ytAll">Get YouTube thumbnails</button>
       <button id="importBtn">Import CSV / Excel…</button>
       <input id="importFile" type="file" accept=".csv,.tsv,.txt,.xlsx" hidden>
     </div>
-    <h3>Fill from YouTube</h3>
-    <p class="note">Paste only YouTube links (or one playlist link), one per line, press <b>Use this list</b>, then <b>Fill from YouTube</b>: names, today's numbers and thumbnails are filled in and sorted.</p>
+    <p class="note" id="listMsg"></p>
+    <h3>Get from YouTube</h3>
+    <p class="note">Each item needs a YouTube link: put it at the end of its line (<i>Bairan - 403M - https://youtu.be/…</i>), or paste only links, one per line, then press <b>Use this list</b>. <b>Get from YouTube</b> then adds each video's thumbnail as its picture. With an API key (or after signing in under 9.) it also fills in names and today's numbers.</p>
     <div class="row2" style="grid-template-columns:minmax(0,1fr) 130px">
       <div><label for="ytKey">YouTube API key (kept only in this browser; not needed if signed in under 9.)</label><input id="ytKey" type="password" autocomplete="off"></div>
       <div><label for="ytStat">Number</label><select id="ytStat"><option value="viewCount">Views</option><option value="likeCount">Likes</option><option value="commentCount">Comments</option></select></div>
     </div>
     <label class="chk"><input id="ytShort" type="checkbox"> Shorten video titles (drop “Official Video”, “| Movie name” and so on)</label>
-    <div class="btns"><button id="ytFill">Fill from YouTube</button></div>
+    <div class="btns"><button id="ytFill">Get from YouTube</button></div>
     <p class="note" id="ytFillMsg"></p>
-    <p class="note">Pictures are matched to items by file name (e.g. <i>Bairan.jpg</i>), otherwise given out in order. Drop files on the list, click a square for one item, or press ⋯ on a row for its YouTube link, fact line and sound. Drag ⋮⋮ to reorder.</p>
+    <p class="note"><b>Picture for one item:</b> click its square in the list below, or drop a picture onto its row. <b>Add many pictures</b> matches files to items by file name (e.g. <i>Bairan.jpg</i> → Bairan). Press ⋯ on a row for its YouTube link, fact line and sound. Drag ⋮⋮ to reorder.</p>
     <div id="warn"></div>
     <label for="order">Order</label>
     <select id="order">
@@ -147,6 +152,7 @@ button:disabled{opacity:.5;cursor:default}
       <option value="list">Keep my list order</option>
     </select>
     <div class="mode-only" data-modes="pillars"><label for="hm">Honourable mentions: show this many of the smallest items as a quick picture strip before the countdown (0 = off)</label><input id="hm" type="number" min="0" max="20" step="1"></div>
+    <div class="ith" id="listHead"><span></span><span>Picture</span><span>Name</span><span>Number</span><span></span></div>
     <div id="list"></div>
   </details>
   <details open>
@@ -480,17 +486,19 @@ async function loadSound(file, name){
 }
 const norm = s => String(s).toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[^a-z0-9ऀ-ॿ]+/g,'');
 async function addFiles(files){
+  const report = [];
   const loaded = (await Promise.all([...files].map(f => loadMedia(f)))).filter(Boolean);
   const left = [];
   for(const md of loaded){
     const k = norm(md.name);
     const hit = items.find(i => !i._taken && norm(i.name) === k) || items.find(i => !i._taken && k.length > 2 && (norm(i.name).includes(k) || k.includes(norm(i.name))));
-    if(hit){ hit.media = md; hit._taken = true; } else left.push(md);
+    if(hit){ hit.media = md; hit._taken = true; report.push(`${md.name} → ${hit.name}`); } else left.push(md);
   }
   const free = sortedItems().filter(i => !i.media);
-  left.forEach((md, j) => { if(free[j]) free[j].media = md; });
+  left.forEach((md, j) => { if(free[j]){ free[j].media = md; report.push(`${md.name} → ${free[j].name} (no name match, given in order)`); } else report.push(`${md.name}: no item left without a picture`); });
   items.forEach(i => delete i._taken);
   changed(true);
+  listMsg(report.length ? report.join(' · ') + '. To change one, click that item\'s square.' : 'Those files could not be read.');
 }
 async function fetchThumb(id){
   for(const q of ['maxresdefault','sddefault','hqdefault']){
@@ -515,17 +523,6 @@ async function ytTitle(url){
   try { const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`); if(r.ok) return (await r.json()).title || ''; } catch(e) {}
   return '';
 }
-$('ytAll').onclick = async () => {
-  const todo = items.filter(i => ytId(i.yt));
-  if(!todo.length){ setStatus('No YouTube links yet. Add them at the end of a line in the list, or with ⋯ on a row.'); return; }
-  let ok = 0;
-  for(const [k, it] of todo.entries()){
-    setStatus(`Getting YouTube thumbnail ${k+1} of ${todo.length}…`);
-    const md = await fetchThumb(ytId(it.yt)); if(md){ it.media = md; ok++; }
-  }
-  setStatus(`Got ${ok} of ${todo.length} YouTube thumbnails.`);
-  changed(true);
-};
 
 /* ---------- list UI ---------- */
 function sortedItems(){
@@ -545,7 +542,7 @@ function renderList(){
   const rankOf = new Map(); [...items].filter(i=>i.value>0).sort((x,y)=>y.value-x.value).forEach((it,k)=>rankOf.set(it,k+1));
   $('list').innerHTML = items.map((it, k) => `<div class="it" data-k="${k}">
     <span class="n" draggable="true" title="Drag to reorder"><b>⋮⋮</b>#${rankOf.get(it)||'–'}</span>
-    <span class="th" title="Set picture or clip" style="${it.media && it.media.kind==='img' ? `background-image:url('${it.media.url}')` : ''}">${it.media ? (it.media.kind==='video' ? '🎬' : '') : '+'}<input type="file" accept="image/*,video/*" aria-label="Picture for ${esc(it.name)}"></span>
+    <span class="th" title="Choose a picture or clip for ${esc(it.name)}" style="${it.media && it.media.kind==='img' ? `background-image:url('${it.media.url}')` : ''}">${it.media ? (it.media.kind==='video' ? '🎬' : '') : '+<small>picture</small>'}<input type="file" accept="image/*,video/*" aria-label="Picture for ${esc(it.name)}"></span>
     <input type="text" class="nm" value="${esc(it.name)}" aria-label="Name">
     <input type="text" class="vl" value="${esc(race ? short(it.value) : it.raw)}" aria-label="Number" ${race ? 'readonly title="Edit the years in the table above"' : ''}>
     <button class="more" aria-expanded="${!!it._open}" aria-label="More for ${esc(it.name)}" title="YouTube link, fact and sound">⋯</button>
@@ -629,17 +626,32 @@ function applyText(text){
   else items = parseList(text);
   items.forEach(i => { const o = old.get(norm(i.name)); if(o){ i.media = o.media; i.audio = o.audio; i.voice = o.voice; i.aStart = o.aStart; if(!i.yt) i.yt = o.yt; if(!i.fact) i.fact = o.fact; } });
 }
+const listMsg = t => { $('listMsg').textContent = t; };
 $('applyBulk').onclick = () => {
   applyText($('bulk').value); changed(true);
-  setStatus(items.length ? `${items.length} items loaded.` : S.mode === 'race' ? 'No rows could be read. First row: Name, 2020, 2021… then one row per item.' : 'No lines could be read. Use the form “Name - 403M”.');
+  listMsg(items.length ? `${items.length} items loaded.` : S.mode === 'race' ? 'No rows could be read. First row: Name, 2020, 2021… then one row per item.' : 'No lines could be read. Use the form “Name - 403M”.');
 };
-$('addRow').onclick = () => { items.push(newItem({name:'New item', raw:'1M', value:1e6, series: S.mode === 'race' ? raceLabels.map(() => 1e6) : null})); changed(true); };
 $('addMediaBtn').onclick = () => $('addMedia').click();
 $('addMedia').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 const listBox = $('list').parentElement;
-listBox.addEventListener('dragover', e => { if(dragK !== null) return; e.preventDefault(); listBox.classList.add('drop'); });
-listBox.addEventListener('dragleave', () => listBox.classList.remove('drop'));
-listBox.addEventListener('drop', e => { listBox.classList.remove('drop'); if(dragK !== null) return; e.preventDefault(); if(e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+listBox.addEventListener('dragover', e => {
+  if(dragK !== null) return; e.preventDefault(); listBox.classList.add('drop');
+  document.querySelectorAll('.it.over').forEach(r => r.classList.remove('over'));
+  const row = e.target.closest('.it'); if(row) row.classList.add('over');
+});
+listBox.addEventListener('dragleave', e => { if(!listBox.contains(e.relatedTarget)){ listBox.classList.remove('drop'); document.querySelectorAll('.it.over').forEach(r => r.classList.remove('over')); } });
+listBox.addEventListener('drop', async e => {
+  listBox.classList.remove('drop'); document.querySelectorAll('.it.over').forEach(r => r.classList.remove('over'));
+  if(dragK !== null) return; e.preventDefault();
+  const files = e.dataTransfer.files; if(!files.length) return;
+  const row = e.target.closest('.it');
+  if(row && files.length === 1){
+    const it = items[+row.dataset.k], md = await loadMedia(files[0]);
+    if(md && it){ it.media = md; changed(true); listMsg(`${files[0].name} → ${it.name}`); }
+    return;
+  }
+  addFiles(files);
+});
 
 /* ---------- settings UI ---------- */
 const FIELDS = ['mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
@@ -1798,6 +1810,21 @@ $('ytFill').onclick = async () => {
   const msg = t => { $('ytFillMsg').textContent = t; };
   const b = $('ytFill'); b.disabled = true;
   try {
+    if(!items.some(i => i.yt)) throw new Error('there are no YouTube links in the list yet. Put a link at the end of each line (Bairan - 403M - https://youtu.be/…) or paste only links, press Use this list, then try again');
+    if(!tokenOk() && !$('ytKey').value.trim()){
+      if(items.some(i => /[?&]list=/.test(i.yt||'') && !ytId(i.yt))) throw new Error('playlist links need a YouTube API key (see 9. YouTube → One-time setup)');
+      const todo = items.filter(i => ytId(i.yt)); let ok = 0;
+      for(const [k, it] of todo.entries()){
+        msg(`Getting thumbnail ${k+1} of ${todo.length}…`);
+        const [md, title] = await Promise.all([fetchThumb(ytId(it.yt)), it.name ? '' : ytTitle(it.yt)]);
+        if(md){ it.media = md; ok++; }
+        if(title){ it.name = S.ytShort ? cleanTitle(title) : title; }
+      }
+      changed(true);
+      const noNum = todo.filter(i => !(i.value > 0)).length;
+      msg(`Got ${ok} of ${todo.length} thumbnails${ok < todo.length ? ' (some videos have no thumbnail or are private)' : ''}.` + (noNum ? ` ${noNum} item${noNum === 1 ? ' has' : 's have'} no number yet: type ${noNum === 1 ? 'it' : 'them'} in, or add a YouTube API key above to fill today's views.` : ''));
+      b.disabled = false; return;
+    }
     const out = [];
     for(const it of items){
       const pl = String(it.yt||'').match(/[?&]list=([\w-]+)/);
@@ -1833,7 +1860,7 @@ $('ytFill').onclick = async () => {
     S.order = 'asc'; fillFields(); changed(true);
     const missing = todo.length - got;
     msg(`Filled ${got} of ${todo.length} videos with today's numbers.` + (missing ? ` ${missing} could not be read (private, removed or hidden counts).` : '') + ' Check the names: you can edit them in the list.');
-  } catch(e) { msg('Could not fill from YouTube: ' + e.message); }
+  } catch(e) { msg(/^there are no/.test(e.message) ? 'Nothing to get yet: ' + e.message.replace(/^there are/, 'there are') + '.' : 'Could not get from YouTube: ' + e.message); }
   b.disabled = false;
 };
 
@@ -1913,8 +1940,8 @@ $('importFile').onchange = async e => {
     const r = rowsToText(rows);
     if(r.mode === 'race' || S.mode === 'race'){ S.mode = r.mode; fillFields(); }
     $('bulk').value = r.text; applyText(r.text); changed(true);
-    setStatus(`Imported ${items.length} items from ${f.name}.` + (r.mode === 'race' ? ' Several number columns found, so it is set up as a bar race.' : ''));
-  } catch(err) { setStatus('Could not import that file: ' + err.message); }
+    listMsg(`Imported ${items.length} items from ${f.name}.` + (r.mode === 'race' ? ' Several number columns found, so it is set up as a bar race.' : ''));
+  } catch(err) { listMsg('Could not import that file: ' + err.message); }
 };
 
 /* ---------- YouTube text ---------- */
