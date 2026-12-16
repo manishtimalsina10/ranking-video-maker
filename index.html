@@ -3548,21 +3548,24 @@ let cur = 0, playing = false, t0 = 0, raf = 0, srcNode = null, recorder = null, 
 function fmtT(x){ x = Math.max(0, x); const h = Math.floor(x/3600), m = Math.floor(x/60)%60, s = String(Math.floor(x%60)).padStart(2,'0'); return h ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${Math.floor(x/60)}:${s}`; }
 function updateTimeline(){ const T = total(); $('scrub').max = T.toFixed(2); cur = Math.min(cur, T); $('scrub').value = cur; $('time').textContent = `${fmtT(cur)} / ${fmtT(T)}`; }
 let sndW = null;
-function stopSound(){ if(srcNode){ try { srcNode.stop(); } catch(e){} srcNode = null; } if(sndW){ sndW.nodes.forEach(n => { try { n.stop(); } catch(e){} }); sndW = null; } }
+// every preview sound node is tracked, and each start gets a number, so Pause always silences everything even if Play, Pause or the timeline were pressed while a mix was still being built
+let sndGen = 0; const liveSnd = new Set();
+function trackSnd(nd){ liveSnd.add(nd); nd.onended = () => liveSnd.delete(nd); return nd; }
+function stopSound(){ sndGen++; liveSnd.forEach(n => { try { n.stop(); } catch(e){} }); liveSnd.clear(); if(srcNode){ try { srcNode.stop(); } catch(e){} srcNode = null; } if(sndW){ sndW.nodes.forEach(n => { try { n.stop(); } catch(e){} }); sndW = null; } }
 async function queueSnd(ctx){
   const s = sndW; if(!s || s.busy) return; const T = total(), a = s.next, b = Math.min(T, a + 45); if(a >= T) return;
   s.busy = true; s.next = b; const buf = await buildMix(ctx.sampleRate, [a, b]); s.busy = false;
   if(sndW !== s || !playing) return;
-  const nd = ctx.createBufferSource(); nd.buffer = buf; nd.connect(ctx.destination); const at = s.offs + a, late = ctx.currentTime - at;
+  const nd = trackSnd(ctx.createBufferSource()); nd.buffer = buf; nd.connect(ctx.destination); const at = s.offs + a, late = ctx.currentTime - at;
   if(late > 0){ if(late < buf.duration) nd.start(0, late); } else nd.start(at);
   s.nodes.push(nd); if(s.nodes.length > 3) s.nodes.shift();
 }
 async function startSound(){
-  stopSound(); if(silent || !hasSound()) return;
-  const ctx = audioCtx(); await ctx.resume();
+  stopSound(); if(silent || !hasSound()) return; const gen = sndGen;
+  const ctx = audioCtx(); await ctx.resume(); if(gen !== sndGen || !playing) return;
   if(total() > LONG_SEC){ const now = clamp(performance.now()/1000 - t0, 0, total()); sndW = {offs: ctx.currentTime - now, next: now, nodes: [], busy: false}; queueSnd(ctx); return; }
-  const buf = await getMix(ctx.sampleRate); if(!playing || silent) return;
-  srcNode = ctx.createBufferSource(); srcNode.buffer = buf; srcNode.connect(ctx.destination);
+  const buf = await getMix(ctx.sampleRate); if(gen !== sndGen || !playing || silent) return;
+  srcNode = trackSnd(ctx.createBufferSource()); srcNode.buffer = buf; srcNode.connect(ctx.destination);
   cur = performance.now()/1000 - t0; srcNode.start(0, clamp(cur, 0, buf.duration));
 }
 let clipPhase = null;
