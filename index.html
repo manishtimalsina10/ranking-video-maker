@@ -3544,6 +3544,7 @@ async function getMix(rate){
 }
 
 /* ---------- preview playback & voice recording ---------- */
+let openPos = -1; // the title frame shown when a project opens; Play from there means play from the start
 let cur = 0, playing = false, t0 = 0, raf = 0, srcNode = null, recorder = null, silent = false;
 function fmtT(x){ x = Math.max(0, x); const h = Math.floor(x/3600), m = Math.floor(x/60)%60, s = String(Math.floor(x%60)).padStart(2,'0'); return h ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${Math.floor(x/60)}:${s}`; }
 function updateTimeline(){ const T = total(); $('scrub').max = T.toFixed(2); cur = Math.min(cur, T); $('scrub').value = cur; $('time').textContent = `${fmtT(cur)} / ${fmtT(T)}`; }
@@ -3594,7 +3595,8 @@ $('clipSkip').onclick = endClip;
 function play(){
   if(!L) return;
   if(clipPhase){ playing = true; $('play').textContent = '❚❚ Pause'; $('clipv').play().catch(()=>{}); return; }
-  if(cur >= total() - 0.05) cur = 0;
+  // from the end, from 0:00, or from the title frame a project opens on, Play starts at the very beginning with the intro clip
+  if(cur >= total() - 0.05 || cur === openPos) cur = 0;
   if(cur < 0.05 && startClip('intro')) return;
   playMain();
 }
@@ -3776,7 +3778,7 @@ $('tplGo').onclick = async () => {
   if(THEMES[over.theme]) Object.assign(over, (({bg,color,labelc,unitc,card,pillar}) => ({bg,color,labelc,unitc,card,pillar}))(THEMES[over.theme]));
   await startFresh(over, list);
   loadPicLinks();
-  cur = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
+  cur = openPos = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
   $('projMsg').textContent = `Started “${label}”. Your previous project is in Recent projects.`;
   setStatus(`Template loaded: ${label}. Replace the sample list with your own.`);
   if(ys){ $('ysKind').value = ys.kind; ysKindUI(); $('ysIn').value = ys.input; $('ysTop').value = ys.top;
@@ -5315,8 +5317,8 @@ async function boot(){
   }
   renderChanUI(); renderProjects();
   $('loadnote').textContent = restored ? 'Your last project was restored. Find others under 7. Projects.' : 'Sample list from a most-viewed-songs ranking: replace it with your own, or start from a template.';
-  cur = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
-  if(await openShared()){ cur = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur); }
+  cur = openPos = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
+  if(await openShared()){ cur = openPos = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur); }
 }
 boot();
 document.addEventListener('keydown', e => { if(e.code === 'Space' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)){ e.preventDefault(); playing ? pause() : play(); } });
