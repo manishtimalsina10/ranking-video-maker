@@ -20,6 +20,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 430px;min-height:calc(100v
 @media(max-width:980px){.stage{position:static}}
 .screen{position:relative;background:#000;border-radius:10px;overflow:hidden;display:flex;justify-content:center;align-items:center;max-height:72vh}
 #out{display:block;max-width:100%;max-height:72vh;width:auto;height:auto}
+.expov{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(10,8,12,.62);color:#fff;text-align:center;padding:16px}
+.expov[hidden]{display:none}
+.expov .spin{width:46px;height:46px;border-radius:50%;border:5px solid rgba(255,255,255,.2);border-top-color:#fff;animation:spin .9s linear infinite}
+.expov.ok .spin{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.expov b{font-size:30px}.expov span{font-size:14px;opacity:.9;max-width:90%}
+.expov .eb{width:min(70%,420px);height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.expov .eb i{display:block;height:100%;width:0;background:#fff}
 .clipv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:2}
 .clipskip{position:absolute;right:10px;bottom:10px;z-index:3;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.35)}
 .clipv[hidden],.clipskip[hidden]{display:none}
@@ -113,7 +120,7 @@ button:disabled{opacity:.5;cursor:default}
 <header><h1>Ranking pillars video maker</h1><p>3D pillar countdowns, bar races and head-to-heads. Paste a list, add pictures, press Export.</p><div class="hist"><button id="undo" disabled title="Undo (Ctrl+Z)">↶ Undo</button><button id="redo" disabled title="Redo (Ctrl+Shift+Z)">↷ Redo</button></div></header>
 <main>
 <section class="stage">
-  <div class="screen"><canvas id="out" width="1280" height="720"></canvas><video id="clipv" class="clipv" playsinline hidden></video><button id="clipSkip" class="clipskip" hidden>Skip ▸</button></div>
+  <div class="screen"><canvas id="out" width="1280" height="720"></canvas><video id="clipv" class="clipv" playsinline hidden></video><button id="clipSkip" class="clipskip" hidden>Skip ▸</button><div id="expOv" class="expov" hidden role="status" aria-live="polite"><div class="spin"></div><b id="expPct">0%</b><span id="expTxt">Getting ready…</span><div class="eb"><i id="expBar"></i></div><button id="expCancel">Cancel</button></div></div>
   <div class="transport">
     <button id="play" class="main" aria-label="Play">▶ Play</button>
     <input id="scrub" type="range" min="0" max="10" step="0.01" value="0" aria-label="Timeline">
@@ -1801,6 +1808,65 @@ function drawRacePanel(g, W, H, tp, jr, P, port, u, vals){
     g.globalAlpha = ga;
   });
 }
+function titleLines(g, text, size, maxW){
+  g.font = `800 ${size}px ${FAM_T}`;
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  if(words.length < 2 || g.measureText(words.join(' ')).width <= maxW) return [words.join(' ')];
+  let best = null;
+  for(let i = 1; i < words.length; i++){
+    const l = [words.slice(0, i).join(' '), words.slice(i).join(' ')], w = Math.max(...l.map(s => g.measureText(s).width));
+    if(!best || w < best.w) best = {l, w};
+  }
+  return best.l;
+}
+function drawTitleCard(g, W, H, t, a){
+  const u = Math.min(W, H), port = W/H < 1, t0 = t - hookDur(), dur = Math.max(1, S.intro), p = clamp(t0/dur, 0, 1);
+  const acc = S.color || '#e0587a', hx = acc.replace('#',''), rgb = hx.length === 6 ? [0,2,4].map(i => parseInt(hx.slice(i, i+2), 16)) : [224,88,122];
+  const onAcc = (0.299*rgb[0] + 0.587*rgb[1] + 0.114*rgb[2]) > 160 ? '#111' : '#fff';
+  g.save(); g.globalAlpha = a;
+  const pl = makePlate(W, H); g.drawImage(pl, -(pl.width - W)*p, 0);
+  const pics = L.arr.filter(i => i.media && i.media.el).map(i => i.media.el);
+  if(pics.length){
+    const cols = port ? 3 : 5, tw = W/cols, th = tw*9/16, rows = Math.ceil(H/th) + 2, off = (t0*u*0.05) % th;
+    g.globalAlpha = a*0.28;
+    for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){
+      const img = pics[(r*cols + c*2 + r*3) % pics.length], x = c*tw + u*0.006, y = (r - 1)*th - off + u*0.006;
+      g.save(); rrect(g, x, y, tw - u*0.012, th - u*0.012, u*0.012); g.clip(); cover(g, img, x, y, tw - u*0.012, th - u*0.012); g.restore();
+    }
+  }
+  g.globalAlpha = a;
+  const gr = g.createRadialGradient(W/2, H/2, u*0.1, W/2, H/2, Math.max(W, H)*0.75);
+  gr.addColorStop(0, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0.85)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const k1 = sstep((t0 - 0.05)/0.45), k2 = sstep((t0 - 0.2)/0.6), k3 = sstep((t0 - 0.6)/0.5), k4 = sstep((t0 - 0.8)/0.5);
+  // title, up to two lines
+  const maxW = W*(port ? 0.88 : 0.84);
+  let size = u*(port ? 0.095 : 0.11), lines = titleLines(g, S.title, size, maxW);
+  for(const l of lines) size = Math.min(size, fitFont(g, l, 800, size, maxW, FAM_T));
+  const lh = size*1.08, cy = H*(port ? 0.44 : 0.46), top = cy - lh*(lines.length - 1)/2;
+  // label above
+  const n = L.arr.length, showTop = (L.mode === 'pillars' || L.mode === 'map') && n > 1;
+  if(showTop && k1 > 0){
+    const ls = size*0.36; g.font = `800 ${ls}px ${FAM_T}`; const txt = `TOP ${n}`, tw = g.measureText(txt).width + ls*1.4;
+    g.globalAlpha = a*k1; const y = top - lh*0.5 - ls*1.1 - (1 - k1)*u*0.02;
+    rrect(g, W/2 - tw/2, y - ls*0.75, tw, ls*1.5, ls*0.75); g.fillStyle = acc; g.fill();
+    g.fillStyle = onAcc; g.fillText(txt, W/2, y + ls*0.04);
+  }
+  if(k2 > 0){
+    g.save(); g.globalAlpha = a*k2; const sc = 0.94 + 0.06*k2;
+    g.translate(W/2, cy + (1 - k2)*u*0.03); g.scale(sc, sc); g.translate(-W/2, -cy);
+    g.font = `800 ${size}px ${FAM_T}`; g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = size*0.25;
+    lines.forEach((l, i) => g.fillText(l, W/2, top + i*lh));
+    g.restore();
+  }
+  const by = top + lh*(lines.length - 0.5) + size*0.3;
+  if(k3 > 0){ const bw = Math.min(maxW, W*0.5)*k3; g.globalAlpha = a; g.fillStyle = acc; rrect(g, W/2 - bw/2, by, bw, Math.max(3, u*0.008), u*0.004); g.fill(); }
+  if(S.sub && k4 > 0){
+    const ss = size*0.5; g.font = `700 ${ss}px ${FAM_T}`; g.globalAlpha = a*k4;
+    g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillText(S.sub, W/2, by + ss*1.5 + (1 - k4)*u*0.02);
+  }
+  g.restore();
+}
 function drawCleanIntro(g, W, H, a){
   const P = racePal(), u = Math.min(W, H), m = raceLabels.length;
   g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -2375,12 +2441,7 @@ function draw(t, o = {}){
   if(S.intro > 0 && t > hookDur() - 0.2 && t < IN() + 0.3){
     const a = sstep((t - hookDur())/0.5) * (1 - sstep((t - (IN() - 0.7))/0.6));
     if(a > 0 && cleanRace) drawCleanIntro(g, W, H, a);
-    else if(a > 0){
-      g.globalAlpha = a; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      fitFont(g, S.title, 500, Math.min(W,H)*0.055, W*0.9, FAM_T); g.fillText(S.title, W/2, H*0.17);
-      fitFont(g, S.sub, 700, Math.min(W,H)*0.055, W*0.9, FAM_T); g.fillText(S.sub, W/2, H*0.5);
-      g.globalAlpha = 1;
-    }
+    else if(a > 0) drawTitleCard(g, W, H, t, a);
   }
   drawCaption(g, W, H, t);
   drawBrand(g, W, H, showIn);
@@ -2679,7 +2740,18 @@ $('aiGen').onclick = async () => {
 $('aiClear').onclick = () => { introVoice = null; items.forEach(i => i.voice = null); mixKey = ''; $('aiMsg').textContent = 'AI voice removed.'; changed(); };
 
 /* ---------- projects ---------- */
-const setStatus = s => { $('status').textContent = s; };
+const setStatus = s => { $('status').textContent = s; if(busy) $('expTxt').textContent = s; };
+function setProg(pc){
+  pc = clamp(pc, 0, 100); $('bar').style.width = pc.toFixed(1) + '%'; $('expBar').style.width = pc.toFixed(1) + '%';
+  $('expPct').textContent = Math.floor(pc) + '%'; if(busy) $('export').textContent = `Exporting… ${Math.floor(pc)}%`;
+}
+let expOvT = 0;
+function showExportDone(msg){
+  clearTimeout(expOvT); const o = $('expOv'); o.hidden = false; o.classList.add('ok');
+  $('expPct').textContent = msg.ok ? '✓ Done' : msg.head; $('expTxt').textContent = msg.text; $('expBar').style.width = msg.ok ? '100%' : '0%';
+  $('expCancel').textContent = 'Close'; expOvT = setTimeout(() => { o.hidden = true; }, msg.ok ? 9000 : 6000);
+}
+$('expCancel').onclick = () => { if(busy) cancelled = true; else { clearTimeout(expOvT); $('expOv').hidden = true; } };
 const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 let curId = null;
 try { curId = localStorage.getItem('rpvm-cur'); } catch(e) {}
@@ -2823,7 +2895,12 @@ async function pickCodec(W, H, fps, draft){
   }
   return null;
 }
-function lock(on){ busy = on; ['export','thumb','draft','batch','tplGo'].forEach(id => $(id).disabled = on); $('cancel').hidden = !on; }
+function lock(on){
+  busy = on; ['export','thumb','draft','batch','tplGo'].forEach(id => $(id).disabled = on); $('cancel').hidden = !on;
+  $('export').textContent = on ? 'Exporting… 0%' : 'Export MP4';
+  if(on){ clearTimeout(expOvT); const o = $('expOv'); o.hidden = false; o.classList.remove('ok'); $('expCancel').textContent = 'Cancel'; setProg(0); $('expTxt').textContent = 'Getting ready…'; }
+  else $('expOv').hidden = true;
+}
 /* ---------- channel intro / outro clips ---------- */
 const chClips = {intro:null, outro:null};
 const clipsFor = job => S.useClips && (!job.top || S.clipsShorts) ? {pre: chClips.intro, post: chClips.outro} : {};
@@ -2998,7 +3075,7 @@ async function exportVideo({W, H, fps, draft = false, name, clips = {}}){
     ve.encode(vf, {keyFrame: f % (fps*2) === 0}); vf.close();
     if(ve.encodeQueueSize > 12) await new Promise(r => { const chk = () => ve.encodeQueueSize > 4 ? setTimeout(chk, 1) : r(); chk(); });
     if(f % 15 === 0){
-      $('bar').style.width = (f/N*100).toFixed(1)+'%';
+      setProg(f/N*100);
       const el = (performance.now()-started)/1000, eta = el/(f+1)*(N-f-1);
       setStatus(`${name ? name + ': ' : ''}frame ${f+1} of ${N} — about ${fmtT(eta)} left`);
       await new Promise(r => setTimeout(r, 0));
@@ -3022,7 +3099,7 @@ async function exportVideo({W, H, fps, draft = false, name, clips = {}}){
     if(err) throw err;
   }
   muxer.finalize();
-  $('bar').style.width = '100%';
+  setProg(100);
   return {blob: new Blob([muxer.target.buffer], {type:'video/mp4'}), secs: (performance.now()-started)/1000, T: pre + T + post, silent: !!(audio && !acfg)};
 }
 async function runExport(jobs, keep){
@@ -3032,6 +3109,7 @@ async function runExport(jobs, keep){
   if(typeof VideoEncoder === 'undefined' || typeof Mp4Muxer === 'undefined'){ if(keep){ setStatus('This browser cannot render for upload. Please use Chrome or Edge.'); return null; } return exportRealtime(); }
   cancelled = false; lock(true);
   const saved = {aspect:S.aspect, txt:{title:S.title, endText:S.endText, hook:S.hook, hookText:S.hookText}}, done = [], results = [];
+  let doneMsg = null;
   try {
     for(const job of jobs){
       if(cancelled) break;
@@ -3047,10 +3125,12 @@ async function runExport(jobs, keep){
       else if(await saveBlob(r.blob, fname)) done.push(`${fname} (${(r.blob.size/1048576).toFixed(1)} MB, ${fmtT(r.T)} long, made in ${Math.round(r.secs)} s)${r.silent ? ' — no sound: this browser could not encode it' : ''}`);
     }
     setStatus(cancelled ? 'Cancelled.' + (done.length ? ' Saved: ' + done.join('; ') : '') : (keep ? 'Rendered: ' : 'Saved to your Downloads folder: ') + done.join('; '));
+    doneMsg = cancelled ? {head:'Cancelled', text: done.length ? 'Saved: ' + done.join('; ') : 'Nothing was saved.'} : !keep && done.length ? {ok:true, text:'Saved to your Downloads folder: ' + done.join('; ')} : !keep ? {head:'Not saved', text:'The file was not saved.'} : null;
   } catch(e) {
-    setStatus('Export failed: ' + (e.message || e));
+    setStatus('Export failed: ' + (e.message || e)); doneMsg = {head:'Export failed', text: String(e.message || e)};
   } finally {
     limitTop = 0; limitRange = null; Object.assign(S, saved.txt); S.aspect = saved.aspect; lock(false); rebuild(); setPreviewSize(); updateScene(cur, true); draw(cur);
+    if(doneMsg) showExportDone(doneMsg);
   }
   return cancelled ? null : results;
 }
@@ -3081,7 +3161,7 @@ async function exportRealtime(){
       const t = (performance.now()-start)/1000;
       if(t >= T || cancelled) return res();
       updateScene(t); draw(t);
-      $('bar').style.width = (t/T*100).toFixed(1)+'%';
+      setProg(t/T*100);
       requestAnimationFrame(step);
     };
     step();
