@@ -140,7 +140,7 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     <p class="note" id="modeMsg" hidden></p>
     <div class="mode-only" data-modes="guess">
       <label for="guessAsk">Question at the top</label><input id="guessAsk" type="text" maxlength="60">
-      <div class="row2"><div><label for="guessClue">Clue</label><select id="guessClue"><option value="blur">Blurred picture that gets clearer</option><option value="zoom">Zoomed-in picture that zooms out</option><option value="pixel">Pixelated picture</option></select></div>
+      <div class="row2"><div><label for="guessClue">Clue</label><select id="guessClue"><option value="blur">Blurred picture that gets clearer</option><option value="zoom">Zoomed-in picture that zooms out</option><option value="pixel">Pixelated picture</option><option value="shape">Map outline (Nepal districts &amp; provinces, countries)</option></select></div>
       <div><label for="guessSec">Seconds to guess</label><input id="guessSec" type="number" min="2" max="15" step="1"></div></div>
       <label class="chk"><input id="guessShowVal" type="checkbox"> Show the number under the answer</label>
       <p class="note">Each line is one round and the name is the answer; a number is optional. Countries get their flag by themselves. For anything else, give the item a picture, or a [clue] to show as text.</p>
@@ -274,8 +274,10 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     <label for="blur">Background blur: <span id="blurv"></span>px</label><input id="blur" type="range" min="0" max="20" step="1">
     <label for="dim">Darken: <span id="dimv"></span>%</label><input id="dim" type="range" min="0" max="60" step="1">
     <div class="mode-only" data-modes="map">
-      <h3>World map</h3>
-      <p class="note">Write country names as the items (e.g. “India - 1.44B”). The map flies to each country, lights it up and shows its card; countries without a picture get their flag. Very small countries (e.g. Singapore) are not on the map and only get their card.</p>
+      <h3>Map</h3>
+      <label for="mapArea">Map area</label><select id="mapArea"><option value="auto">Automatic (from your list)</option><option value="world">World (countries)</option><option value="nepal">Nepal (7 provinces, 77 districts)</option></select>
+      <p class="note">For Nepal, write province or district names as the items (e.g. “Kathmandu - 2041587” or “Bagmati - 6116866”). Map: Survey Department of Nepal via UN OCHA / HDX (CC BY-IGO); the credit is added to your YouTube description.</p>
+      <p class="note">For the world, write country names as the items (e.g. “India - 1.44B”). The map flies to each country, lights it up and shows its card; countries without a picture get their flag. Very small countries (e.g. Singapore) are not on the map and only get their card.</p>
       <p class="note" id="mapMsg"></p>
     </div>
     <div class="mode-only" data-modes="race">
@@ -464,6 +466,7 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
 <script src="lib/three.min.js"></script>
 <script src="lib/mp4-muxer.min.js"></script>
 <script src="lib/world.js"></script>
+<script src="lib/nepal.js"></script>
 <script>
 {
 /* ==== M2 START (extra video types) ==== */
@@ -988,6 +991,9 @@ Object.assign(TEMPLATES, {
   zoomarea:{label:"Size comparison: Nepal and its neighbours by area (World Bank)", mode:"zoom", title:"HOW BIG IS NEPAL?", sub:"AREA COMPARED", unit:"km²", prefix:"", theme:"nepal", per:2.8, numfmt:"full", zoomBy:"area", credit:"Data: World Bank (AG.SRF.TOTL.K2)", endText:"Did China surprise you? Comment below!", list:"Maldives - 300\nBhutan - 38390\nSri Lanka - 65610\nNepal - 147180\nBangladesh - 147570\nAfghanistan - 652860\nPakistan - 796100\nIndia - 3287260\nChina - 9562910"},
   timelinenepal:{label:"Timeline: history of modern Nepal", mode:"timeline", title:"HISTORY OF NEPAL", sub:"1768 → 2015", unit:"", prefix:"", theme:"nepal", per:4, numfmt:"full", endText:"Which moment changed Nepal the most? Comment below!", list:"Prithvi Narayan Shah takes Kathmandu - 1768 [The start of modern, unified Nepal]\nRana rule begins - 1846 [Jung Bahadur Rana takes power after the Kot massacre]\nEnd of Rana rule - 1951 [King Tribhuvan returns and democracy is announced]\nFirst ascent of Mount Everest - 1953 [Tenzing Norgay and Edmund Hillary reach the top]\nDemocracy restored - 1990 [The first People's Movement brings back multi-party politics]\nSecond People's Movement - 2006 [Weeks of protest end direct rule by the king]\nNepal becomes a republic - 2008 [The Constituent Assembly ends the monarchy]\nGorkha earthquake - 2015 [A 7.8 earthquake on 25 April kills about 9,000 people]\nNew constitution - 2015 [Nepal becomes a federal republic with 7 provinces]"},
   factmyth:{label:"Fact or myth? Nepal edition", mode:"choice", title:"FACT OR MYTH?", sub:"NEPAL EDITION", unit:"", prefix:"", theme:"nepal", choiceA:"FACT", choiceB:"MYTH", choiceSec:5, numfmt:"short", endText:"How many did you get right? Comment your score!", list:"Nepal's flag is the only national flag that is not a rectangle - FACT [Its two stacked triangles make it unique]\nMount Everest is entirely inside Nepal - MYTH [The border with China (Tibet) runs over the summit]\nNepal was never colonised - FACT [Nepal stayed independent through the colonial era]\nNepal uses the same time as India - MYTH [Nepal is 5 hours 45 minutes ahead of UTC, 15 minutes ahead of India]\nLumbini, the birthplace of the Buddha, is in Nepal - FACT [It is a UNESCO World Heritage Site]\nNepal has a coastline - MYTH [Nepal is landlocked between China and India]\n8 of the world's 14 highest mountains are in Nepal - FACT [Including Everest, Kangchenjunga and Lhotse]\nNepal's calendar year is the same as the English year - MYTH [Bikram Sambat is about 56 to 57 years ahead]\nNepal has 7 provinces - FACT [Set out in the 2015 constitution]"},
+  npdistmap:{label:"Nepal map: most populated districts (Census 2021)", mode:"map", mapArea:"nepal", title:"MOST POPULATED DISTRICTS OF NEPAL", sub:"CENSUS 2021", unit:"People", prefix:"", theme:"nepal", per:3.5, numfmt:"full", order:"desc", credit:"Data: National Population and Housing Census 2021, National Statistics Office (NSO) Nepal", endText:"Is your district on the list? Comment below!", list:"Kathmandu - 2041587\nMorang - 1148156\nRupandehi - 1121957\nJhapa - 998054\nSunsari - 926962\nKailali - 904666\nDhanusha - 867747\nSarlahi - 862470\nRautahat - 813573\nBara - 763137\nSiraha - 739953\nChitwan - 719859"},
+  npprovmap:{label:"Nepal map: provinces by population (Census 2021)", mode:"map", mapArea:"nepal", title:"PROVINCES OF NEPAL BY POPULATION", sub:"CENSUS 2021", unit:"People", prefix:"", theme:"nepal", per:4, numfmt:"full", order:"desc", credit:"Data: National Population and Housing Census 2021, National Statistics Office (NSO) Nepal", endText:"Which province do you live in? Comment below!", list:"Bagmati - 6116866\nMadhesh - 6114600\nLumbini - 5122078\nKoshi - 4961412\nSudurpashchim - 2694783\nGandaki - 2466427\nKarnali - 1688412"},
+  npguessdist:{label:"Guess the district from its shape (Nepal map)", mode:"guess", guessClue:"shape", guessAsk:"GUESS THE DISTRICT", guessSec:5, title:"GUESS THE DISTRICT", sub:"FROM ITS SHAPE", unit:"", prefix:"", theme:"nepal", numfmt:"short", endText:"How many did you get right? Comment your score!", list:"Kathmandu\nMustang\nJhapa\nChitwan\nHumla\nKaski\nSolukhumbu\nBhaktapur\nDolpa\nIlam\nRupandehi\nManang"},
   counterpop:{label:'World population climbing 1900 → 2026', mode:'counter', title:'WORLD POPULATION', sub:'1900 → 2026', endText:'Where will it be in 2050? Comment below!', unit:'People', prefix:'', theme:'space', per:2.5, numfmt:'short',
             list:'1900 - 1.6B\n1927 - 2B [2 billion people]\n1960 - 3B [3 billion people]\n1974 - 4B [4 billion people]\n1987 - 5B [5 billion people]\n1999 - 6B [6 billion people]\n2011 - 7B [7 billion people]\n2022 - 8B [8 billion people]\n2026 - 8.3B'},
   goals:   {label:'Most international goals 2000 → 2026 (real data, Wikipedia)', mode:'race', title:'MOST INTERNATIONAL GOALS', sub:"Men's football · 2000 → 2026", unit:'Goals', prefix:'', theme:'stadium', racePer:2.2, raceTop:10, raceChart:'bars', raceStyle:'theme', numfmt:'full',
@@ -1006,11 +1012,11 @@ function syncTpl(){ const t = TEMPLATES[$('tpl').value]; if(t && t.mode === S.mo
 function modeCheck(){
   const el = $('modeMsg'), named = items.filter(i => i.name); let m = '', warn = true;
   if(S.mode === 'map' && named.length){
-    const ok = named.filter(i => mapShapeFor(i.name)).length;
-    if(!ok) m = `Your ${named.length} items are not countries, so the world map has nothing to show. Use the template “World map countdown”, write country names (e.g. “India - 1.44B”), or get a country table from Wikipedia under 1.`;
-    else if(ok < named.length*0.7) m = `Only ${ok} of ${named.length} items are countries on the map; the others only get their card.`;
+    const np = mapIsNepal(named), ok = named.filter(i => np ? nepalShapeFor(i.name) : mapShapeFor(i.name)).length;
+    if(!ok) m = np ? `None of your ${named.length} items is a province or district of Nepal. Write names like “Kathmandu - 2041587” or “Bagmati - 6116866”.` : `Your ${named.length} items are not countries, so the world map has nothing to show. Use the template “World map countdown”, write country names (e.g. “India - 1.44B”), or get a country table from Wikipedia under 1.`;
+    else if(ok < named.length*0.7) m = `Only ${ok} of ${named.length} items are ${np ? 'Nepal provinces or districts' : 'countries'} on the map; the others only get their card.`;
   } else if(S.mode === 'race' && named.length && raceLabels.length < 2) m = 'A bar race needs a number for each year. Paste a table (Name, 2020, 2021, …), or get data from the World Bank or a Wikipedia table with year columns under 1.';
-  else if(S.mode === 'guess' && named.length){ const no = named.filter(i => !i.media && !flagEntry(i.name) && !i.fact); if(no.length) m = `${no.length} of ${named.length} rounds have no clue: ${no.slice(0, 4).map(i => i.name).join(', ')}${no.length > 4 ? '…' : ''}. Countries get their flag by themselves; for others add a picture or a [clue].`; }
+  else if(S.mode === 'guess' && named.length){ const no = named.filter(i => !i.media && !(S.guessClue === 'shape' ? anyShapeFor(i.name) : flagEntry(i.name)) && !i.fact); if(no.length) m = `${no.length} of ${named.length} rounds have no clue: ${no.slice(0, 4).map(i => i.name).join(', ')}${no.length > 4 ? '…' : ''}. Countries get their flag by themselves; for others add a picture or a [clue].`; }
   else if(S.mode === 'swipe' && named.length && named.length < 3) m = 'Higher or lower needs at least 3 items with numbers.';
   else if(S.mode === 'counter' && named.length && named.length < 3) m = 'Add at least 3 steps, in time order (e.g. 1900 - 1.6B, 1950 - 2.5B, 2000 - 6.1B).';
   else if(M2.check[S.mode]) m = M2.check[S.mode](named);
@@ -1028,7 +1034,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5,
   raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'2', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
-  choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
+  mapArea:'auto', choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
@@ -1506,7 +1512,7 @@ listBox.addEventListener('drop', async e => {
 });
 
 /* ---------- settings UI ---------- */
-const FIELDS = ['choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
+const FIELDS = ['mapArea','choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
   'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText','hookText','hookSub','ytComment'];
 const CHECKS = ['guessShowVal','drops','rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
@@ -1964,9 +1970,10 @@ function rebuild(){
     mixKey = ''; updateTimeline(); draw(cur); return;
   }
   if(S.mode === 'map'){
-    L = {mode:'map', arr, n:arr.length, rank: rankMap(arr), shapes: arr.map(it => mapShapeFor(it.name))};
+    const np = mapIsNepal(arr);
+    L = {mode:'map', arr, n:arr.length, rank: rankMap(arr), np, shapes: arr.map(it => np ? nepalShapeFor(it.name) : mapShapeFor(it.name))};
     const miss = arr.filter((_, k) => !L.shapes[k]).map(i => i.name);
-    $('mapMsg').textContent = !worldShapes() ? 'The world map could not be loaded.' : miss.length ? `Not found on the map, so shown with their card only: ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? '…' : ''}` : `All ${arr.length} items were found on the map.`;
+    $('mapMsg').textContent = !(np ? nepalShapes() : worldShapes()) ? 'The map could not be loaded.' : miss.length ? `Not found on the map, so shown with their card only: ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? '…' : ''}` : `All ${arr.length} items were found on the map.`;
     mixKey = ''; updateTimeline(); draw(cur); return;
   }
   if(SEQ_MODES.includes(S.mode)){ L = {mode:S.mode, arr, n:arr.length}; if(M2.prep[S.mode]) M2.prep[S.mode](L); mixKey = ''; updateTimeline(); draw(cur); return; }
@@ -2606,6 +2613,41 @@ function worldShapes(){
   });
   return WORLD = {list, box: all};
 }
+/* Nepal provinces and districts (lib/nepal.js) */
+let NEPAL = null;
+const NP_ALIAS = {chitwan:'chitawan', dhanusha:'dhanusa', tanahun:'tanahu', kavre:'kavrepalanchok', kabhre:'kavrepalanchok', kabhrepalanchok:'kavrepalanchok', kavrepalanchowk:'kavrepalanchok',
+  makawanpur:'makwanpur', makwanpurgadhi:'makwanpur', sindhupalchowk:'sindhupalchok', nawalpur:'nawalparasieast', nawalparasibardaghatsustaeast:'nawalparasieast', nawalparasibardaghatsustapurba:'nawalparasieast',
+  parasi:'nawalparasiwest', nawalparasibardaghatsustawest:'nawalparasiwest', nawalparasibardaghatsustapaschim:'nawalparasiwest', easternrukum:'rukumeast', rukumpurba:'rukumeast', rukumeastern:'rukumeast',
+  westernrukum:'rukumwest', rukumpaschim:'rukumwest', rukumwestern:'rukumwest', tehrathum:'terhathum', sudurpashchim:'sudurpaschim', sudurpaschhim:'sudurpaschim', farwest:'sudurpaschim', farwestern:'sudurpaschim',
+  madhes:'madhesh', province1:'koshi', provinceno1:'koshi', province2:'madhesh', provinceno2:'madhesh', okhaldunga:'okhaldhunga', ilaam:'ilam', sankhuwasava:'sankhuwasabha', kapilvastu:'kapilbastu',
+  dangdeukhuri:'dang', syanja:'syangja', acham:'achham', bardia:'bardiya', panchather:'panchthar', ramechap:'ramechhap', dolkha:'dolakha', solukhambu:'solukhumbu', kathmanduvalley:'kathmandu'};
+const npKey = s => { const k = String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(district|province|pradesh|jilla)\b/g, '').replace(/[^a-z0-9]/g, ''); return NP_ALIAS[k] || k; };
+function nepalShapes(){
+  if(NEPAL) return NEPAL; const D = window.NEPAL_MAP; if(!D) return null;
+  const kx = Math.cos(28.3*Math.PI/180), Q = D.q, all = [1e9, 1e9, -1e9, -1e9];
+  const mk = (o, over) => { const path = new Path2D(); let box = null, best = -1;
+    o.p.forEach(e => { const v = e.split(',').map(Number); let x = 0, y = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for(let i = 0; i < v.length; i += 2){ x += v[i]; y += v[i + 1]; const X = x/Q*kx, Y = -y/Q; i ? path.lineTo(X, Y) : path.moveTo(X, Y);
+        x0 = Math.min(x0, X); y0 = Math.min(y0, Y); x1 = Math.max(x1, X); y1 = Math.max(y1, Y); }
+      path.closePath(); all[0] = Math.min(all[0], x0); all[1] = Math.min(all[1], y0); all[2] = Math.max(all[2], x1); all[3] = Math.max(all[3], y1);
+      const A = (x1 - x0)*(y1 - y0); if(A > best){ best = A; box = [x0, y0, x1, y1]; } });
+    return {name: o.n, prov: o.pr, area: o.a, key: npKey(o.n), path, box, over}; };
+  const list = D.dist.map(o => mk(o, false)), over = D.prov.map(o => mk(o, true));
+  return NEPAL = {list, over, all: list.concat(over), box: all, nepal: true, credit: D.credit};
+}
+function nepalShapeFor(name){ const N = nepalShapes(); if(!N) return null; const k = npKey(name); return k ? N.over.find(s => s.key === k) || N.list.find(s => s.key === k) || null : null; }
+function mapIsNepal(arr){
+  if(S.mapArea === 'nepal') return true; if(S.mapArea === 'world') return false;
+  const named = arr.filter(i => i.name); let np = 0, wd = 0; named.forEach(i => { if(nepalShapeFor(i.name)) np++; else if(mapShapeFor(i.name)) wd++; }); return np > 0 && np >= wd;
+}
+const anyShapeFor = name => nepalShapeFor(name) || mapShapeFor(name);
+function drawShapeIn(g, sh, x, y, w, h, fill, stroke, ctx){
+  const b = sh.box, bw = b[2] - b[0] || 1e-3, bh = b[3] - b[1] || 1e-3, z = Math.min(w/bw, h/bh);
+  g.save(); g.translate(x + w/2, y + h/2); g.scale(z, z); g.translate(-(b[0] + b[2])/2, -(b[1] + b[3])/2); g.lineJoin = 'round';
+  if(ctx){ for(const o of ctx){ g.fillStyle = 'rgba(255,255,255,.1)'; g.fill(o.path); g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1.2/z; g.stroke(o.path); } }
+  g.fillStyle = fill; g.fill(sh.path); if(stroke){ g.strokeStyle = stroke; g.lineWidth = 2.5/z; g.stroke(sh.path); }
+  g.restore();
+}
 function mapShapeFor(name){
   const Wd = worldShapes(); if(!Wd) return null;
   const iso = (COUNTRY.get(cnorm(name)) || '').replace(/^gb-.*/, 'gb'), key = cnorm(name);
@@ -2618,11 +2660,11 @@ function mapLayout(W, H){
     focus: port ? [W*0.5, H*0.39] : [W*0.64, H*0.54],
     card: port ? {x: W*0.05, y: H*0.67, w: W*0.9, h: H*0.19} : {x: W*0.03, y: H*0.57, w: W*0.34, h: H*0.33}};
 }
-function mapWorldView(Lo){ const b = worldShapes().box, a = Lo.area, z = Math.min(a.w/(b[2] - b[0]), a.h/(b[3] - b[1]))*0.97; return {cx: (b[0] + b[2])/2, cy: (b[1] + b[3])/2, z, fx: a.x + a.w/2, fy: a.y + a.h/2}; }
+function mapWorldView(Lo){ const b = (L.np ? nepalShapes() : worldShapes()).box, a = Lo.area, z = Math.min(a.w/(b[2] - b[0]), a.h/(b[3] - b[1]))*0.97; return {cx: (b[0] + b[2])/2, cy: (b[1] + b[3])/2, z, fx: a.x + a.w/2, fy: a.y + a.h/2}; }
 function mapItemView(k, Lo, wv){
   const sh = L.shapes[k]; if(!sh) return wv;
   const b = sh.box, bw = Math.max(b[2] - b[0], 0.02), bh = Math.max(b[3] - b[1], 0.02);
-  const z = clamp(Math.min(Lo.area.w*0.4/bw, Lo.area.h*0.48/bh), wv.z*1.3, wv.z*9);
+  const z = clamp(Math.min(Lo.area.w*0.4/bw, Lo.area.h*0.48/bh), wv.z*(L.np ? 1.1 : 1.3), wv.z*(L.np ? 2.4 : 9));
   return {cx: (b[0] + b[2])/2, cy: (b[1] + b[3])/2, z, fx: Lo.focus[0], fy: Lo.focus[1]};
 }
 function mixView(A, B, e){
@@ -2647,6 +2689,7 @@ function drawMapCard(g, Lo, it, rank, a, mys, p){
   const pic = mys ? null : racePic(it);
   if(mys){ g.fillStyle = '#16161e'; g.fillRect(px, py, ps, ps); g.fillStyle = S.unitc; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${ps*0.7}px ${FAM}`; g.fillText('?', px + ps/2, py + ps/2 + ps*0.04); }
   else if(pic){ g.fillStyle = '#111'; g.fillRect(px, py, ps, ps); cover(g, pic, px, py, ps, ps); }
+  else if(L.np && L.shapes[L.arr.indexOf(it)]){ g.fillStyle = '#16161e'; g.fillRect(px, py, ps, ps); drawShapeIn(g, L.shapes[L.arr.indexOf(it)], px + ps*0.1, py + ps*0.1, ps*0.8, ps*0.8, S.unitc, '#fff'); }
   else placeholder(g, it.name, px, py, ps, ps);
   g.restore();
   const r = ps*0.17; g.fillStyle = S.unitc; g.beginPath(); g.arc(px + r*1.1, py + r*1.1, r, 0, 7); g.fill();
@@ -2659,7 +2702,7 @@ function drawMapCard(g, Lo, it, rank, a, mys, p){
   g.restore();
 }
 function drawMap(g, W, H, t){
-  const Wd = worldShapes(), Lo = mapLayout(W, H), u = Lo.u, n = L.n;
+  const Wd = L.np ? nepalShapes() : worldShapes(), Lo = mapLayout(W, H), u = Lo.u, n = L.n;
   if(!Wd){ g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `600 ${u*0.04}px ${FAM}`; g.fillText('The world map could not be loaded.', W/2, H/2); return; }
   const V = mapViewAt(t, Lo), s = t < mainStart() ? -1 : sAt(t), q = quizOn(), qEnd = q ? quizStart() + quizLen() : 0;
   const hidden = k => q && k === n - 1 && (t < qEnd || s < n - 1.1);
@@ -2668,14 +2711,14 @@ function drawMap(g, W, H, t){
   const byShape = new Map(); L.shapes.forEach((sh, k) => { if(sh && !byShape.has(sh)) byShape.set(sh, k); });
   g.save(); g.translate(V.fx, V.fy); g.scale(V.z, V.z); g.translate(-V.cx, -V.cy);
   const lw = u*0.0011/V.z; g.lineJoin = 'round';
-  for(const sh of Wd.list){
-    g.fillStyle = 'rgba(255,255,255,.13)'; g.fill(sh.path);
+  for(const sh of Wd.all || Wd.list){
+    if(!sh.over){ g.fillStyle = 'rgba(255,255,255,.13)'; g.fill(sh.path); }
     const k = byShape.get(sh);
     if(k != null){ const r = rev(k); if(r > 0){
       g.globalAlpha = r*(S.colorMode === 'rainbow' ? 0.92 : 0.45 + 0.55*Math.sqrt(L.arr[k].value/max)); g.fillStyle = itemColor(L.arr[k], k, n);
       if(k === curK){ g.globalAlpha = r; g.shadowColor = S.unitc; g.shadowBlur = u*0.035*(0.75 + 0.25*Math.sin(t*4)); }
       g.fill(sh.path); g.shadowBlur = 0; g.globalAlpha = 1; } }
-    g.strokeStyle = 'rgba(255,255,255,.34)'; g.lineWidth = lw; g.stroke(sh.path);
+    g.strokeStyle = sh.over ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.34)'; g.lineWidth = sh.over ? lw*2.2 : lw; g.stroke(sh.path);
   }
   if(curK >= 0 && L.shapes[curK] && rev(curK) > 0){ g.globalAlpha = rev(curK); g.strokeStyle = '#fff'; g.lineWidth = lw*2.6; g.stroke(L.shapes[curK].path); g.globalAlpha = 1; }
   g.restore();
@@ -2687,6 +2730,7 @@ function drawMap(g, W, H, t){
     g.fillStyle = S.labelc; g.textAlign = 'center'; g.textBaseline = 'middle'; const lab = '#' + L.rank.get(L.arr[k]); fitFont(g, lab, 800, rr*0.95, rr*1.7); g.fillText(lab, x, y + 1);
   });
   g.globalAlpha = 1; g.textBaseline = 'middle'; g.textAlign = 'left';
+  if(L.np){ g.save(); g.fillStyle = 'rgba(255,255,255,.45)'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.font = `500 ${u*0.016}px ${FAM}`; g.fillText('Map: Survey Department of Nepal / OCHA (CC BY-IGO)', W*0.985, H*0.99); g.restore(); }
   g.save(); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = u*0.015; g.fillStyle = '#fff';
   fitFont(g, S.title, 800, H*(Lo.port ? 0.032 : 0.055), W*(Lo.port ? 0.58 : 0.6), FAM_T); g.fillText(S.title, W*0.035, H*(Lo.port ? 0.06 : 0.075));
   if(S.sub){ g.fillStyle = S.unitc; fitFont(g, S.sub, 700, H*(Lo.port ? 0.02 : 0.03), W*0.6); g.fillText(S.sub, W*0.035, H*(Lo.port ? 0.095 : 0.13)); }
@@ -4057,6 +4101,7 @@ function ytGenerate(){
   const hash = [tc(S.title).replace(/[^\p{L}\p{N}]+/gu, ''), S.sub.replace(/[^\p{L}\p{N}]+/gu, ''), L.mode === 'race' ? 'BarChartRace' : 'Ranking'].filter(Boolean).map(h => '#' + h);
   const desc = [lead, '', S.credit ? S.credit.replace(/^Data:/, 'Source:') : '', S.credit ? '' : null, 'Timestamps', ...chapterList().map(([t, l], i) => `${fmtT(i ? t + clipOffset() : 0)} ${l}`), '', S.endText,
     S.musicCredit ? '' : null, S.musicCredit ? 'Music: ' + S.musicCredit : null,
+    (L.np || (L.mode === 'guess' && S.guessClue === 'shape' && L.arr.some(i => nepalShapeFor(i.name)))) ? 'Map: Survey Department of Nepal, via UN OCHA / HDX (CC BY-IGO)' : null,
     S.brandName ? `Subscribe to ${S.brandName} for more rankings.` : 'Subscribe for more rankings.', '', hash.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n').trim();
   S.ytTitle = title; S.ytDesc = desc.slice(0, 4900); S.ytTags = tags.join(', '); S.ytComment = pinComment(winner);
   fillFields(); autosave(); recordHist();
@@ -4535,13 +4580,30 @@ function drawGuess(g, W, H, t){
   headerText(g, W, H, u, port, S.guessAsk || 'GUESS THE ANSWER', `ROUND ${k + 1} / ${n}`);
   if(t < mainStart() - 0.6) return;
   const inA = t < mainStart() ? sstep((t - (mainStart() - 0.6))/0.6) : sstep(f/0.35), outA = 1 - sstep((f - (R0 - 0.35))/0.35);
-  const pic = picOf(it), asp = !it.media && pic ? 1.5 : 1, r = sstep((f - Q)/0.35);
+  const shp = S.guessClue === 'shape' && !it.media ? anyShapeFor(it.name) : null;
+  const pic = picOf(it), asp = shp ? 1.3 : !it.media && pic ? 1.5 : 1, r = sstep((f - Q)/0.35);
   const s = Math.min(W*(port ? 0.86 : 0.62)/asp, H*(port ? 0.4 : 0.55)), sw = s*asp;
   const x = W/2 - sw/2 + (1 - inA)*W*0.7 - (1 - outA)*W*0.7, y = H*(port ? 0.24 : 0.22), rnd = rng(k + 5);
   g.save(); g.shadowColor = r > 0.5 ? '#3ddc84' : S.unitc; g.shadowBlur = u*0.04; g.fillStyle = r > 0.5 ? '#3ddc84' : '#fff'; rrect(g, x - u*0.008, y - u*0.008, sw + u*0.016, s + u*0.016, s*0.07); g.fill(); g.restore();
   g.save(); rrect(g, x, y, sw, s, s*0.06); g.clip(); g.fillStyle = '#12121a'; g.fillRect(x, y, sw, s);
   const prog = clamp(f/Q, 0, 1);
-  if(pic){
+  if(shp){
+    const N = nepalShapes() && nepalShapes().all.includes(shp) ? nepalShapes() : null;
+    const bob = 1 + 0.03*Math.sin(f*2.2);
+    g.save(); g.translate(x + sw/2, y + s/2); g.scale(bob, bob); g.translate(-(x + sw/2), -(y + s/2));
+    g.shadowColor = r > 0.5 ? '#3ddc84' : S.unitc; g.shadowBlur = u*0.03;
+    drawShapeIn(g, shp, x + sw*0.1, y + s*0.1, sw*0.8, s*0.8, r > 0.5 ? '#3ddc84' : '#ffffff', null);
+    g.restore();
+    if(N && r > 0){ const iw = sw*0.34, ih = iw*0.5, ix = x + sw - iw - s*0.04, iy = y + s - ih - s*0.04;
+      g.save(); g.globalAlpha = r; g.fillStyle = 'rgba(0,0,0,.65)'; rrect(g, ix, iy, iw, ih, ih*0.1); g.fill();
+      g.restore();
+      const b = N.box, z = Math.min(iw*0.88/(b[2] - b[0]), ih*0.84/(b[3] - b[1])); g.save(); g.globalAlpha = r;
+      g.translate(ix + iw/2, iy + ih/2); g.scale(z, z); g.translate(-(b[0] + b[2])/2, -(b[1] + b[3])/2);
+      for(const o of N.over){ g.fillStyle = 'rgba(255,255,255,.12)'; g.fill(o.path); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1/z; g.stroke(o.path); }
+      g.fillStyle = '#3ddc84'; g.fill(shp.path);
+      const sb = shp.box, pr = 0.5 + 0.5*Math.sin(f*6); g.strokeStyle = '#3ddc84'; g.lineWidth = 2.2/z; g.beginPath(); g.arc((sb[0] + sb[2])/2, (sb[1] + sb[3])/2, (ih*(0.12 + 0.05*pr))/z, 0, 7); g.stroke();
+      g.restore(); }
+  } else if(pic){
     if(r >= 1) cover(g, pic, x, y, sw, s);
     else if(S.guessClue === 'zoom'){ const z = 1 + (4.5 - 3.2*prog)*(1 - r), fx = 0.25 + rnd()*0.5, fy = 0.25 + rnd()*0.5; cover(g, pic, x + sw*fx*(1 - z), y + s*fy*(1 - z), sw*z, s*z); }
     else if(S.guessClue === 'pixel'){ const cells = Math.round(4 + 16*prog*prog); if(!pixC) pixC = mkCanvas(64, 64); pixC.width = Math.round(cells*asp); pixC.height = cells; cover(pixC.getContext('2d'), pic, 0, 0, pixC.width, cells);
