@@ -413,7 +413,7 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     <div><label for="esLen">End-screen seconds (YouTube allows 5–20)</label><input id="esLen" type="number" min="5" max="20" step="1"></div>
     <div class="btns"><button id="export" class="main">Export MP4</button><button id="draft">Quick draft</button><button id="thumb">YouTube thumbnail</button><button id="cancel" hidden>Cancel</button></div>
     <div class="row2">
-      <div><label for="thumbLayout">Thumbnail layout</label><select id="thumbLayout"><option value="scene">Scene from the video + title</option><option value="top3">Top 3 pictures + big text + arrow</option><option value="big1">Big #1 picture + text + arrow</option><option value="quiz">Hidden #1: “Guess the #1”</option></select></div>
+      <div><label for="thumbLayout">Thumbnail layout</label><select id="thumbLayout"><option value="scene">Scene from the video + title</option><option value="top3">Top 3 pictures + big text + arrow</option><option value="big1">Big #1 picture + text + arrow</option><option value="quiz">Hidden #1: “Guess the #1”</option><option value="ndMap">Nepal Data Desk: Nepal map + big title</option><option value="ndVs">Nepal Data Desk: top 2 face-off (VS)</option><option value="ndStat">Nepal Data Desk: one giant number</option></select></div>
       <div><label for="thumbText">Thumbnail text (empty = video title)</label><input id="thumbText" type="text" maxlength="40"></div>
     </div>
     <div class="btns" style="margin-top:6px"><button id="thumbPv">Preview thumbnail</button></div>
@@ -423,9 +423,11 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
       <div><label for="shortTop">Top</label><input id="shortTop" type="number" min="2" max="20" step="1"></div>
     </div>
     <div class="row2" style="grid-template-columns:minmax(0,1fr) 90px;align-items:end">
-      <button id="cutShorts" style="margin-top:6px">Cut into 9:16 Shorts (e.g. #10–#6, then #5–#1)</button>
+      <button id="cutShorts" style="margin-top:6px">Make Shorts: cut this video into 9:16 parts</button>
       <div><label for="partsN">Parts</label><select id="partsN"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
     </div>
+    <div><label for="shortSec">Longest Short, in seconds (rankings speed up to fit; 0 = no limit)</label><input id="shortSec" type="number" min="0" max="180" step="5"></div>
+    <p class="note">Rankings are cut by rank (#10–#7, #6–#4, #3–#1); other video types are cut by time. Each part gets a “PART 1/3” tag and an ending that points to the next part.</p>
     <div class="prog"><i id="bar"></i></div>
     <div id="status">Quick draft makes a small, fast 360p video to check timing. Use Chrome or Edge.</div>
   </details>
@@ -1046,8 +1048,8 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   per:3.5, racePer:2.5, raceTop:10, vsGrow:6, intro:3, outro:5, mstart:0, mvol:100, ivol:100, duck:30, whooshEach:true, whooshFinal:true, sfx:70,
   captions:false, capText:'#{rank}  {name}  ·  {value} {unit}', capPos:'bottom',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
-  aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5,
-  raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'2', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
+  aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5, shortSec:30,
+  raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'3', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
   mapArea:'auto', choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
@@ -1526,11 +1528,11 @@ listBox.addEventListener('drop', async e => {
 });
 
 /* ---------- settings UI ---------- */
-const FIELDS = ['mapArea','choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
+const FIELDS = ['shortSec','mapArea','choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
   'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText','hookText','hookSub','ytComment'];
 const CHECKS = ['guessShowVal','drops','rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
-const NO_REBUILD = ['partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
+const NO_REBUILD = ['shortSec','partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
 const AUDIO_KEYS = ['guessSec','mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen','quiz','quizSec','hook'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
@@ -2835,7 +2837,62 @@ function thumbArrow(g, x0, y0, x1, y1, w, bend = 0.3){
   g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = w*1.6; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, bx, by); g.stroke(); head(); g.lineWidth = w*0.6; g.fill(); g.stroke();
   g.strokeStyle = '#ff1f1f'; g.fillStyle = '#ff1f1f'; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, bx, by); g.stroke(); head(); g.fill();
 }
+function ndBg(g, W, H){
+  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#dc143c'); gr.addColorStop(0.55, '#8b0f2b'); gr.addColorStop(1, '#003893'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.save(); g.globalAlpha = 0.08; g.strokeStyle = '#fff'; g.lineWidth = H*0.004; for(let i = -H; i < W; i += H*0.08){ g.beginPath(); g.moveTo(i, H); g.lineTo(i + H, 0); g.stroke(); } g.restore();
+  const vg = g.createRadialGradient(W*0.5, H*0.5, H*0.2, W*0.5, H*0.5, W*0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+}
+function ndText(g, text, x, y, maxW, maxH, align = 'left', hi = '#ffd24a'){
+  const ls = thumbLines(text, 12), n = ls.length, lh = Math.min(maxH/n, maxH*0.42);
+  g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  ls.forEach((l, i) => { const fs = fitFont(g, l, 900, lh*0.95, maxW, FAM_T), yy = y + lh*i + lh/2; g.lineWidth = fs*0.2; g.strokeStyle = '#000'; g.strokeText(l, x, yy); g.fillStyle = i === n - 1 && n > 1 ? hi : '#fff'; g.fillText(l, x, yy); });
+  return lh*n;
+}
+function ndRibbon(g, W, H, text){
+  const fs = H*0.05; g.save(); g.font = `800 ${fs}px ${FAM}`; const tw = g.measureText(text).width + fs*1.6;
+  g.fillStyle = '#fff'; rrect(g, W*0.04, H*0.87, tw, fs*1.6, fs*0.3); g.fill(); g.fillStyle = '#dc143c'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, W*0.04 + fs*0.8, H*0.87 + fs*0.82); g.restore();
+}
+function ndNepal(g, x, y, w, h, hl){
+  const N = nepalShapes(); if(!N) return; const b = N.box, z = Math.min(w/(b[2] - b[0]), h/(b[3] - b[1]));
+  g.save(); g.translate(x + w/2, y + h/2); g.scale(z, z); g.translate(-(b[0] + b[2])/2, -(b[1] + b[3])/2); g.lineJoin = 'round';
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = h*0.06; for(const o of N.over){ g.fillStyle = '#fff'; g.fill(o.path); } g.shadowBlur = 0;
+  for(const o of N.over){ g.strokeStyle = '#003893'; g.lineWidth = 2.2/z; g.stroke(o.path); }
+  (hl || []).forEach((sh, k) => { if(!sh) return; g.fillStyle = k === 0 ? '#ffd24a' : '#dc143c'; g.fill(sh.path); g.strokeStyle = '#fff'; g.lineWidth = 1.5/z; g.stroke(sh.path); });
+  g.restore();
+}
+function drawNdThumb(g, W, H, kind, top, txt){
+  ndBg(g, W, H);
+  const brand = (S.brandName || 'NEPAL DATA DESK').toUpperCase();
+  if(kind === 'ndMap'){
+    const hl = top.slice(0, 5).map(it => nepalShapeFor(it.name));
+    ndNepal(g, W*0.5, H*0.14, W*0.48, H*0.56, hl);
+    ndText(g, txt, W*0.04, H*0.07, W*0.44, H*0.7);
+    if(top[0]){ const v = shown(top[0]) + (S.unit ? ' ' + S.unit : ''), fs = H*0.07; g.save(); g.font = `900 ${fs}px ${FAM_T}`; const lab = `#1 ${top[0].name.toUpperCase()}`;
+      const tw = Math.max(g.measureText(lab).width, g.measureText(v).width*0.8) + fs*1.2, x = W*0.56, y = H*0.72;
+      g.fillStyle = 'rgba(0,0,0,.78)'; rrect(g, x, y, tw, fs*2.5, fs*0.3); g.fill(); g.fillStyle = '#ffd24a'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitFont(g, lab, 900, fs, tw - fs*1.2, FAM_T); g.fillText(lab, x + fs*0.6, y + fs*0.75);
+      g.fillStyle = '#fff'; fitFont(g, v, 800, fs*0.8, tw - fs*1.2, FAM); g.fillText(v, x + fs*0.6, y + fs*1.75); g.restore(); }
+    ndRibbon(g, W, H, brand);
+  } else if(kind === 'ndVs'){
+    g.save(); g.beginPath(); g.moveTo(W*0.5 + H*0.12, 0); g.lineTo(W, 0); g.lineTo(W, H); g.lineTo(W*0.5 - H*0.12, H); g.closePath(); g.fillStyle = 'rgba(0,56,147,.75)'; g.fill(); g.restore();
+    const hh = ndText(g, txt, W/2, H*0.03, W*0.9, H*0.26, 'center');
+    const s = H*0.5, y = H*0.33;
+    const pair = L.mode === 'versus' ? L.arr.slice(0, 2) : [top[0], top[1]];
+    pair.forEach((it, j) => { if(!it) return; const x = j ? W*0.74 - s/2 : W*0.26 - s/2; thumbPic(g, it, x, y, s, 0);
+      const v = shown(it); g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const fs = fitFont(g, it.name.toUpperCase(), 900, H*0.075, W*0.4, FAM_T);
+      g.lineWidth = fs*0.2; g.strokeStyle = '#000'; g.strokeText(it.name.toUpperCase(), x + s/2, y + s + H*0.07); g.fillStyle = '#fff'; g.fillText(it.name.toUpperCase(), x + s/2, y + s + H*0.07); g.restore(); });
+    g.save(); g.translate(W/2, H*0.58); g.rotate(-0.08); const vs = H*0.2; g.font = `900 ${vs}px ${FAM_T}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.lineWidth = vs*0.16; g.strokeStyle = '#000'; g.strokeText('VS', 0, 0); g.fillStyle = '#ffd24a'; g.fillText('VS', 0, 0); g.restore();
+  } else {
+    g.save(); g.globalAlpha = 0.22; ndNepal(g, W*0.46, H*0.1, W*0.52, H*0.5, []); g.restore();
+    const it = top[0]; ndText(g, txt, W*0.04, H*0.06, W*0.9, H*0.36);
+    if(it){ const v = (S.prefix || '') + shown(it).replace(/^\$/, ''), fsV = H*0.3; g.save(); g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      const f1 = fitFont(g, v, 900, fsV, W*0.9, FAM_T); g.lineWidth = f1*0.12; g.strokeStyle = '#000'; g.strokeText(v, W*0.04, H*0.6); g.fillStyle = '#ffd24a'; g.fillText(v, W*0.04, H*0.6);
+      const sub = `${it.name}${S.unit ? ' · ' + S.unit : ''}`.toUpperCase(), f2 = fitFont(g, sub, 800, H*0.06, W*0.9, FAM); g.lineWidth = f2*0.18; g.strokeText(sub, W*0.04, H*0.6 + f1*0.62); g.fillStyle = '#fff'; g.fillText(sub, W*0.04, H*0.6 + f1*0.62); g.restore(); }
+    ndRibbon(g, W, H, brand);
+  }
+}
 function drawThumbLayout(g, W, H, kind){
+  if(kind.startsWith('nd')){ const top = [...L.arr].sort((a, b) => b.value - a.value); drawNdThumb(g, W, H, kind, top, S.thumbText || S.title); return; }
   const p = makePlate(W, H); g.drawImage(p, 0, 0);
   const sh = g.createLinearGradient(0, 0, W, 0); sh.addColorStop(0, 'rgba(0,0,0,.72)'); sh.addColorStop(0.6, 'rgba(0,0,0,.35)'); sh.addColorStop(1, 'rgba(0,0,0,.2)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
   const top = [...L.arr].sort((a, b) => b.value - a.value), txt = S.thumbText || (kind === 'quiz' ? 'GUESS THE #1' : S.title), u = H;
@@ -3521,7 +3578,7 @@ function lock(on){
 }
 /* ---------- channel intro / outro clips ---------- */
 const chClips = {intro:null, outro:null};
-const clipsFor = job => S.useClips && (!job.top || S.clipsShorts) ? {pre: chClips.intro, post: chClips.outro} : {};
+const clipsFor = job => S.useClips && (!(job.top || job.range || job.win) || S.clipsShorts) ? {pre: chClips.intro, post: chClips.outro} : {};
 const clipOffset = () => S.useClips && chClips.intro ? chClips.intro.dur : 0;
 async function loadClip(blob, name){
   const md = await loadMedia(blob, name);
@@ -3649,6 +3706,20 @@ async function drawClip(clip, t, W, H){
   }
   g.drawImage(v, (W - dw)/2, (H - dh)/2, dw, dh);
 }
+function sliceAudio(buf, t0, T){
+  const sr = buf.sampleRate, a = Math.round(t0*sr), n = Math.max(1, Math.ceil(T*sr)), out = new AudioBuffer({length: n, numberOfChannels: 2, sampleRate: sr}), fd = Math.round(0.25*sr);
+  for(let ch = 0; ch < 2; ch++){ const src = buf.getChannelData(Math.min(ch, buf.numberOfChannels - 1)).subarray(a, a + n), d = out.getChannelData(ch); d.set(src);
+    for(let i = 0; i < Math.min(fd, n); i++){ if(a > 0) d[i] *= i/fd; d[n - 1 - i] *= i/fd; } }
+  return out;
+}
+function drawPartTag(g, W, H, tag, nextTag, lt, T){
+  const u = Math.min(W, H), fs = u*0.045; g.save(); g.font = `900 ${fs}px ${FAM_T}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const tw = g.measureText(tag).width + fs*1.4, x = W/2 - tw/2, y = H*0.2, ta = 1 - sstep(clamp((lt - 2.5)/0.4, 0, 1));
+  if(ta > 0){ g.globalAlpha = ta; g.fillStyle = S.unitc || '#e0587a'; rrect(g, x, y - fs*0.85, tw, fs*1.7, fs*0.85); g.fill(); g.fillStyle = S.labelc || '#111'; g.fillText(tag, W/2, y + fs*0.04); g.globalAlpha = 1; }
+  if(nextTag && lt > T - 3){ const a = sstep(clamp((lt - (T - 3))/0.5, 0, 1)), f2 = u*0.06; g.globalAlpha = a; g.font = `900 ${f2}px ${FAM_T}`;
+    const w2 = g.measureText(nextTag).width + f2*1.4, y2 = H*0.72; g.fillStyle = '#ff2d2d'; rrect(g, W/2 - w2/2, y2 - f2*0.85, w2, f2*1.7, f2*0.85); g.fill(); g.fillStyle = '#fff'; g.fillText(nextTag, W/2, y2 + f2*0.04); }
+  g.restore();
+}
 function joinAudio(pre, mix, T, post){
   const sr = 48000, a = pre ? Math.round(pre.dur*sr) : 0, m = Math.ceil(T*sr), b = post ? Math.ceil(post.dur*sr) : 0;
   const out = new AudioBuffer({length: a + m + b, numberOfChannels: 2, sampleRate: sr});
@@ -3656,16 +3727,18 @@ function joinAudio(pre, mix, T, post){
   put(pre && pre.audio, 0, a); put(mix, a, m); put(post && post.audio, a + m, b);
   return out;
 }
-async function exportVideo({W, H, fps, draft = false, name, clips = {}}){
+async function exportVideo({W, H, fps, draft = false, name, clips = {}, win = null, tag = '', nextTag = ''}){
   await preloadFlags();
-  const T = total(), pre = clips.pre ? clips.pre.dur : 0, post = clips.post ? clips.post.dur : 0, N = Math.ceil((pre + T + post)*fps);
+  const t0 = win ? win[0] : 0, T = win ? win[1] - win[0] : total(), pre = clips.pre ? clips.pre.dur : 0, post = clips.post ? clips.post.dur : 0, N = Math.ceil((pre + T + post)*fps);
   const cfg = await pickCodec(W, H, fps, draft);
   if(!cfg) return exportRealtime();
   setStatus('Preparing sound…');
   let audio = null, acfg = null;
   const clipAudio = !!((clips.pre && clips.pre.audio) || (clips.post && clips.post.audio));
   if(hasSound() || clipAudio){
-    audio = joinAudio(clips.pre, hasSound() ? await buildMix(48000) : null, T, clips.post);
+    let mix = hasSound() ? await buildMix(48000) : null;
+    if(mix && win) mix = sliceAudio(mix, t0, T);
+    audio = joinAudio(clips.pre, mix, T, clips.post);
     for(const codec of ['mp4a.40.2','opus']){
       const c = {codec, sampleRate:48000, numberOfChannels:2, bitrate: draft ? 96000 : 192000};
       try { if((await AudioEncoder.isConfigSupported(c)).supported){ acfg = c; break; } } catch(e) {}
@@ -3685,9 +3758,10 @@ async function exportVideo({W, H, fps, draft = false, name, clips = {}}){
     if(tt < pre) await drawClip(clips.pre, tt, W, H);
     else if(tt >= pre + T) await drawClip(clips.post, tt - pre - T, W, H);
     else {
-      const t = tt - pre;
+      const t = t0 + tt - pre;
       for(const c of activeVideos(t)){ const v = c.it.media.el; await seekTo(v, t % Math.max(0.1, v.duration||1)); }
       updateScene(t); draw(t);
+      if(tag) drawPartTag(octx, W, H, tag, nextTag, tt - pre, T);
     }
     const vf = new VideoFrame(out, {timestamp: Math.round(f*1e6/fps), duration: Math.round(1e6/fps)});
     ve.encode(vf, {keyFrame: f % (fps*2) === 0}); vf.close();
@@ -3726,7 +3800,7 @@ async function runExport(jobs, keep){
   pause();
   if(typeof VideoEncoder === 'undefined' || typeof Mp4Muxer === 'undefined'){ if(keep){ setStatus('This browser cannot render for upload. Please use Chrome or Edge.'); return null; } return exportRealtime(); }
   cancelled = false; lock(true);
-  const saved = {aspect:S.aspect, txt:{title:S.title, endText:S.endText, hook:S.hook, hookText:S.hookText}}, done = [], results = [];
+  const saved = {aspect:S.aspect, txt:{title:S.title, endText:S.endText, hook:S.hook, hookText:S.hookText, per:S.per}}, done = [], results = [];
   let doneMsg = null;
   try {
     for(const job of jobs){
@@ -3735,8 +3809,9 @@ async function runExport(jobs, keep){
       limitTop = job.top || 0; limitRange = job.range || null;
       Object.assign(S, saved.txt, job.over || {});
       if(job.aspect || job.top || job.range) rebuild();
+      if(job.fit && L && L.n){ const cl = clipsFor(job), over = total() + (cl.pre ? cl.pre.dur : 0) + (cl.post ? cl.post.dur : 0) - job.fit; if(over > 0){ S.per = Math.max(1.2, S.per - over/L.n); rebuild(); } }
       const [W, H] = job.draft ? exportDims(S.aspect, 360) : exportDims(S.aspect, +S.res);
-      const r = await exportVideo({W, H, fps: job.draft ? 15 : +S.fps, draft: job.draft, name: job.label, clips: clipsFor(job)});
+      const r = await exportVideo({W, H, fps: job.draft ? 15 : +S.fps, draft: job.draft, name: job.label, clips: clipsFor(job), win: job.win, tag: job.tag, nextTag: job.nextTag});
       if(!r) break;
       const fname = `${baseName()}${job.suffix || ''}-${S.aspect.replace(':','x')}-${Math.min(W,H)}p.mp4`;
       if(keep){ results.push({blob:r.blob, fname, job}); done.push(fname); }
@@ -3800,7 +3875,7 @@ async function makeThumb(type = 'image/png', q){
   setSize(W, H); plateKey = '';
   const g = octx, lay = S.thumbLayout || 'scene';
   if(lay !== 'scene'){
-    const fl = [...L.arr].sort((a, b) => b.value - a.value).slice(0, 3).filter(i => !i.media).map(i => flagEntry(i.name)).filter(Boolean).map(f => f.done);
+    const fl = [...new Set([...L.arr.slice(0, 2), ...[...L.arr].sort((a, b) => b.value - a.value).slice(0, 3)])].filter(i => !i.media).map(i => flagEntry(i.name)).filter(Boolean).map(f => f.done);
     await Promise.race([Promise.all(fl), new Promise(r => setTimeout(r, 5000))]);
     drawThumbLayout(g, W, H, lay);
   } else { updateScene(t, true); draw(t, {thumb:true, shift: L.mode === 'pillars' ? -SP*0.62 : 0}); }
@@ -4796,12 +4871,18 @@ function drawRaceDuel(g, P, W, H, t, tp, vals, pos, N, cL, cR, top, bot, u, A, p
 
 /* ---------- Shorts cutter ---------- */
 $('cutShorts').onclick = () => {
-  const N = modeItems().length, P = clamp(parseInt(S.partsN) || 2, 2, 4);
+  const N = modeItems().length, P = clamp(parseInt(S.partsN) || 3, 2, 4), fit = Math.max(0, +S.shortSec || 0);
+  if(!L){ setStatus('Add items first.'); return; }
+  if(!['pillars', 'map'].includes(L.mode)){
+    const T = total(), jobs = [], cut = j => j === 0 ? 0 : j === P ? T : mainStart() + (endStart() - mainStart())*j/P;
+    for(let j = 0; j < P; j++) jobs.push({label: `Short part ${j + 1}`, aspect: '9:16', win: [cut(j), cut(j + 1)], tag: `PART ${j + 1}/${P}`, nextTag: j + 1 < P ? `PART ${j + 2} NEXT ▶` : '', suffix: `-short-part${j + 1}`});
+    runExport(jobs); return;
+  }
   if(N < P*2){ setStatus(`Add at least ${P*2} items to cut into ${P} Shorts.`); return; }
   const b = j => N - Math.round(N*j/P), jobs = [];
   for(let j = 0; j < P; j++){
     const hi = b(j), lo = b(j + 1) + 1, nx = j + 1 < P ? [b(j + 1), b(j + 2) + 1] : null;
-    jobs.push({label: `Short part ${j + 1}`, aspect: '9:16', range: [lo, hi], suffix: `-short-part${j + 1}`, over: {title: `${S.title} (PART ${j + 1}/${P})`,
+    jobs.push({label: `Short part ${j + 1}`, aspect: '9:16', range: [lo, hi], fit, tag: `PART ${j + 1}/${P}`, suffix: `-short-part${j + 1}`, over: {title: `${S.title} (PART ${j + 1}/${P})`,
       endText: nx ? `Part ${j + 2} is next: #${nx[0]} to #${nx[1]}!` : S.endText, hook: true, hookText: lo === 1 ? 'WAIT FOR THE #1…' : `WAIT FOR #${lo}…`}});
   }
   runExport(jobs);
