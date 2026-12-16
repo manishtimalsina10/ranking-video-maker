@@ -422,6 +422,12 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     </div>
     <div class="btns" style="margin-top:6px"><button id="thumbPv">Preview thumbnail</button></div>
     <img id="thumbPrev" alt="Thumbnail preview" hidden style="width:100%;margin-top:8px;border-radius:6px">
+    <div class="row2" style="margin-top:8px">
+      <div><label for="sthumbLayout">Short cover (9:16) layout</label><select id="sthumbLayout"><option value="quiz">Hidden #1 + top 2 &amp; 3</option><option value="top3">Big #1 + top 2 &amp; 3</option><option value="big1">Giant #1 picture</option></select></div>
+      <div><label for="sthumbText">Short cover text (empty = “GUESS THE #1” / title)</label><input id="sthumbText" type="text" maxlength="40"></div>
+    </div>
+    <div class="btns" style="margin-top:6px"><button id="sthumbPv">Preview Short cover</button><button id="sthumb">Short cover (9:16)</button></div>
+    <img id="sthumbPrev" alt="Short cover preview" hidden style="width:45%;margin-top:8px;border-radius:6px">
     <div class="row2" style="grid-template-columns:minmax(0,1fr) 90px;align-items:end">
       <button id="batch" style="margin-top:10px">Export video + 9:16 Short of the top</button>
       <div><label for="shortTop">Top</label><input id="shortTop" type="number" min="2" max="20" step="1"></div>
@@ -448,6 +454,11 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     <label for="ytComment">Comment to pin under the video (YouTube does not let apps pin comments: after uploading, paste it under your video, then ⋮ → Pin)</label><textarea id="ytComment" rows="3"></textarea>
     <div class="btns" style="margin-top:4px"><button id="ytCommentCopy">Copy comment</button></div>
     <div class="btns"><button data-copy="ytTitle">Copy title</button><button data-copy="ytDesc">Copy description</button><button data-copy="ytTags">Copy tags</button></div>
+    <h3>For the Short</h3>
+    <p class="note">The 9:16 Short gets its own title, description and cover. “Write title, description &amp; tags” fills these too; empty = use the video's.</p>
+    <label for="ytsTitle">Short title</label><input id="ytsTitle" type="text" maxlength="100">
+    <label for="ytsDesc">Short description</label><textarea id="ytsDesc" style="min-height:110px"></textarea>
+    <div class="btns"><button data-copy="ytsTitle">Copy Short title</button><button data-copy="ytsDesc">Copy Short description</button></div>
     <h3>Upload straight to YouTube</h3>
     <details class="help"><summary>One-time setup (about 5 minutes) — please read</summary>
       <ol class="note">
@@ -1188,7 +1199,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5, shortSec:30,
   raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'3', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
-  mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
+  mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytsTitle:'', ytsDesc:'', sthumbLayout:'quiz', sthumbText:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
@@ -1686,9 +1697,9 @@ listBox.addEventListener('drop', async e => {
 /* ---------- settings UI ---------- */
 const FIELDS = ['mcqSec','mcqHold','mcqCheck','mcqFrom','mcqTo','shortSec','mapArea','choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
-  'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText','hookText','hookSub','ytComment'];
+  'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText','ytsTitle','ytsDesc','sthumbLayout','sthumbText','hookText','hookSub','ytComment'];
 const CHECKS = ['guessShowVal','drops','rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
-const NO_REBUILD = ['mcqFrom','mcqTo','shortSec','partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
+const NO_REBUILD = ['ytsTitle','ytsDesc','sthumbLayout','sthumbText','mcqFrom','mcqTo','shortSec','partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
 const AUDIO_KEYS = ['guessSec','mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen','quiz','quizSec','hook'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
@@ -3073,6 +3084,19 @@ function drawThumbLayout(g, W, H, kind){
   }
 }
 
+function drawShortThumb(g, W, H, kind){
+  const p = makePlate(W, H); g.drawImage(p, 0, 0);
+  const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(0,0,0,.78)'); sh.addColorStop(0.45, 'rgba(0,0,0,.35)'); sh.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  const top = [...L.arr].sort((a, b) => b.value - a.value), txt = S.sthumbText || (kind === 'quiz' ? 'GUESS THE #1' : S.thumbText || S.title);
+  const hh = thumbText(g, txt, W/2, H*0.06, W*0.92, H*0.22, 'center');
+  const s = kind === 'big1' ? W*0.84 : W*0.66, x = (W - s)/2, y = H*0.06 + hh + H*0.035;
+  g.save(); g.shadowColor = S.unitc; g.shadowBlur = W*0.08; g.fillStyle = S.unitc; rrect(g, x - W*0.03, y - W*0.03, s + W*0.06, s + W*0.06, W*0.07); g.fill(); g.restore();
+  thumbPic(g, top[0], x, y, s, 1, kind === 'quiz');
+  if(kind === 'big1') return;
+  const s2 = W*0.3, y2 = y + s + H*0.035;
+  [top[1], top[2]].forEach((it, j) => { if(it) thumbPic(g, it, j ? W*0.57 : W*0.13, y2, s2, j + 2); });
+}
+
 /* ---------- World Bank data ---------- */
 const WB = {
   'NY.GDP.MKTP.CD': {label:'GDP (current US$)', title:"World's Biggest Economies", sub:'Gross domestic product in current US dollars · top {n} countries', prefix:'$', unit:'GDP', total:'World total'},
@@ -4236,6 +4260,21 @@ async function makeThumb(type = 'image/png', q){
 }
 async function thumbPreview(){ const b = await makeThumb('image/jpeg', 0.85); if(!b) return; const im = $('thumbPrev'); if(im.src) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b); im.hidden = false; }
 $('thumbPv').onclick = thumbPreview;
+async function makeShortThumb(type = 'image/png', q){
+  if(!L || busy){ if(!L) setStatus('Add items first.'); return null; }
+  pause(); await preloadFlags();
+  const W = 1080, H = 1920; setSize(W, H); plateKey = '';
+  const fl = [...L.arr].sort((a, b) => b.value - a.value).slice(0, 3).filter(i => !i.media).map(i => flagEntry(i.name)).filter(Boolean).map(f => f.done);
+  await Promise.race([Promise.all(fl), new Promise(r => setTimeout(r, 5000))]);
+  drawShortThumb(octx, W, H, S.sthumbLayout || 'quiz'); drawBrand(octx, W, H, 1);
+  const blob = await new Promise(r => out.toBlob(r, type, q));
+  plateKey = ''; setTimeout(() => { if(!busy){ setPreviewSize(); updateScene(cur, true); draw(cur); } }, 300);
+  return blob;
+}
+async function sthumbPreview(){ const b = await makeShortThumb('image/jpeg', 0.85); if(!b) return; const im = $('sthumbPrev'); if(im.src) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b); im.hidden = false; }
+$('sthumbPv').onclick = sthumbPreview;
+['sthumbLayout', 'sthumbText'].forEach(id => $(id).addEventListener('change', () => { if(!$('sthumbPrev').hidden) sthumbPreview(); }));
+$('sthumb').onclick = async () => { const b = await makeShortThumb(); if(!b) return; await saveBlob(b, `${baseName()}-short-cover.png`); setStatus('Short cover saved to your Downloads folder (1080×1920).'); };
 ['thumbLayout', 'thumbText'].forEach(id => $(id).addEventListener('change', () => { if(!$('thumbPrev').hidden) thumbPreview(); }));
 $('thumb').onclick = async () => {
   const blob = await makeThumb(); if(!blob) return;
@@ -4551,6 +4590,13 @@ function ytGenerate(){
     S.musicCredit ? '' : null, S.musicCredit ? 'Music: ' + S.musicCredit : null,
     (L.np || (L.mode === 'guess' && S.guessClue === 'shape' && L.arr.some(i => nepalShapeFor(i.name)))) ? 'Map: Survey Department of Nepal, via UN OCHA / HDX (CC BY-IGO)' : null,
     `Subscribe${S.brandName ? ' to ' + S.brandName : ''} for more ${L.mode === 'mcq' ? 'quizzes' : 'rankings'}.`, '', hash.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  const sn = Math.min(Math.max(2, S.shortTop|0), n), pillarish = !['race','versus','mcq','guess','swipe','counter'].includes(L.mode);
+  const stitle = (pillarish ? `Top ${sn} ${tc(base).replace(/^top\s*\d+\s*/i, '')}` : title).slice(0, 88).trim() + ' #shorts';
+  const sdesc = [pillarish ? (quizOn() ? `Guess the #1 before it shows up! The top ${sn} of “${title}”.` : `Who is #1? The top ${sn} of “${title}”. Watch till the end!`) : lead,
+    '', `Full ${pillarish ? 'top ' + n : 'video'} on ${S.brandName || 'my channel'}. Subscribe for more ${L.mode === 'mcq' ? 'quizzes' : 'rankings'}!`,
+    S.credit ? '' : null, S.credit ? S.credit.replace(/^Data:/, 'Source:') : null, S.musicCredit ? 'Music: ' + S.musicCredit : null,
+    '', [...hash, '#shorts'].join(' ')].filter(x => x !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  S.ytsTitle = stitle; S.ytsDesc = sdesc.slice(0, 4900);
   S.ytTitle = title; S.ytDesc = desc.slice(0, 4900); S.ytTags = tags.join(', '); S.ytComment = pinComment(winner);
   fillFields(); autosave(); recordHist();
 }
@@ -4659,16 +4705,17 @@ $('ytUp').onclick = async () => {
     msg('Rendering the video… (see the progress bar in 8. Export)');
     const res = await runExport(jobs, true);
     if(!res || !res.length) throw new Error('rendering was cancelled or failed');
-    const thumb = await makeThumb('image/jpeg', 0.9);
+    const thumb = await makeThumb('image/jpeg', 0.9), sthumb = res.some(r => r.job.short) ? await makeShortThumb('image/jpeg', 0.9) : null;
     const links = [];
     for(const r of res){
       if(!signedForThis()) await ytSignIn(channels.length > 1);
-      const snippet = {title: r.job.short ? `${S.ytTitle.slice(0, 90)} #shorts` : S.ytTitle, description: S.ytDesc,
+      const snippet = {title: r.job.short ? (S.ytsTitle || `${S.ytTitle.slice(0, 90)} #shorts`) : S.ytTitle, description: r.job.short ? (S.ytsDesc || S.ytDesc) : S.ytDesc,
         tags: S.ytTags.split(',').map(s => s.trim()).filter(Boolean), categoryId: S.ytCat};
       const v = await ytUpload(r.blob, {snippet, status:{privacyStatus:S.ytPrivacy, selfDeclaredMadeForKids:!!S.ytKids}},
         p => { $('ytBar').style.width = (p*100).toFixed(1) + '%'; msg(`Uploading the ${r.job.label.toLowerCase()}: ${Math.round(p*100)}%`); });
       let note = '';
-      if(thumb && !r.job.short){ try { await ytThumb(v.id, thumb); note = ', thumbnail set'; } catch(e) { note = ` (thumbnail not set: ${esc(e.message)})`; } }
+      const tb = r.job.short ? sthumb : thumb;
+      if(tb){ try { await ytThumb(v.id, tb); note = r.job.short ? ', cover set' : ', thumbnail set'; } catch(e) { note = ` (${r.job.short ? 'cover' : 'thumbnail'} not set: ${esc(e.message)})`; } }
       const st = v.status && v.status.uploadStatus ? `, ${v.status.privacyStatus}` : '';
       links.push(`${r.job.label}: <a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener">youtu.be/${esc(v.id)}</a>${st}${note}`);
     }
