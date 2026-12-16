@@ -145,6 +145,7 @@ button:disabled{opacity:.5;cursor:default}
       <button id="importBtn">Import CSV / Excel…</button>
       <input id="importFile" type="file" accept=".csv,.tsv,.txt,.xlsx" hidden>
     </div>
+    <p class="note">Bar race from Excel: <a href="bar-race-template.xlsx" download>download the empty template</a> or <a href="example-international-goals.xlsx" download>a filled-in example (real data)</a>. Fill in the <b>Data</b> sheet (a row per item, a column per year; Country, Picture and Colour are optional), change the <b>Settings</b> and <b>Key moments</b> sheets, save, then press <b>Import CSV / Excel…</b>.</p>
     <p class="note" id="listMsg"></p>
     <h3>Get a table from Wikipedia</h3>
     <p class="note">Cricket records, most-subscribed channels, box office, billionaires, football… Paste a Wikipedia page link (any language), or type what you're looking for. Tables with a column per year become a bar race. From Wikipedia (CC BY-SA 4.0).</p>
@@ -520,6 +521,9 @@ Object.assign(TEMPLATES, {
   swipepop:{label:'Higher or lower: population (approx. 2024)', mode:'swipe', title:'HIGHER OR LOWER?', sub:'POPULATION', endText:'How many did you get right? Comment below!', unit:'People', prefix:'', theme:'nepal', per:4, numfmt:'short', list:''},
   counterpop:{label:'World population climbing 1900 → 2026', mode:'counter', title:'WORLD POPULATION', sub:'1900 → 2026', endText:'Where will it be in 2050? Comment below!', unit:'People', prefix:'', theme:'space', per:2.5, numfmt:'short',
             list:'1900 - 1.6B\n1927 - 2B [2 billion people]\n1960 - 3B [3 billion people]\n1974 - 4B [4 billion people]\n1987 - 5B [5 billion people]\n1999 - 6B [6 billion people]\n2011 - 7B [7 billion people]\n2022 - 8B [8 billion people]\n2026 - 8.3B'},
+  goals:   {label:'Most international goals 2000 → 2026 (real data, Wikipedia)', mode:'race', title:'MOST INTERNATIONAL GOALS', sub:"Men's football · 2000 → 2026", unit:'Goals', prefix:'', theme:'stadium', racePer:2.2, raceTop:10, raceChart:'bars', raceStyle:'theme', numfmt:'full',
+            raceSource:'Wikipedia (lists of international goals), December 2026', raceEvents:"2006 Ali Daei plays his last match for Iran: 108 goals\n2014 Miroslav Klose becomes the World Cup's top scorer (16 goals)\n2021 Cristiano Ronaldo breaks Ali Daei's world record\n2022 Lionel Messi wins the World Cup with Argentina", endText:'Ronaldo or Messi: who will finish on top? Comment below!',
+            list:'Name, Country, Picture, Colour, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026\nCristiano Ronaldo, Portugal, https://en.wikipedia.org/wiki/Cristiano_Ronaldo, #d7263d, 0, 0, 0, 0, 7, 9, 15, 20, 21, 22, 25, 32, 37, 47, 52, 55, 68, 79, 85, 99, 102, 115, 118, 128, 135, 143, 146\nLionel Messi, Argentina, https://en.wikipedia.org/wiki/Lionel_Messi, #6cace4, 0, 0, 0, 0, 0, 0, 2, 8, 10, 13, 15, 19, 31, 37, 45, 49, 57, 61, 65, 70, 71, 80, 98, 106, 112, 115, 126\nAli Daei, Iran, https://en.wikipedia.org/wiki/Ali_Daei, #2e9d4f, 68, 78, 80, 85, 102, 106, 108, 108, 108, 108, 108, 108, 108, 108, 108, 108, 108, 108, 108, 108, 108, 108, 108, 108, 108, 108, 108\nSunil Chhetri, India, https://en.wikipedia.org/wiki/Sunil_Chhetri, #ff9933, 0, 0, 0, 0, 0, 1, 1, 7, 15, 16, 19, 32, 36, 41, 44, 50, 52, 57, 65, 72, 72, 80, 84, 93, 94, 95, 95\nRomelu Lukaku, Belgium, https://en.wikipedia.org/wiki/Romelu_Lukaku, #8e1b2f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 3, 5, 11, 11, 22, 31, 45, 52, 57, 68, 68, 83, 85, 89, 94\nHarry Kane, England, https://en.wikipedia.org/wiki/Harry_Kane, #3a5bc7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 5, 12, 20, 32, 32, 48, 53, 62, 69, 78, 93\nR. Lewandowski, Poland, https://en.wikipedia.org/wiki/Robert_Lewandowski, #ff5d73, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 9, 13, 15, 18, 23, 34, 42, 51, 55, 61, 63, 74, 78, 82, 84, 88, 92\nMokhtar Dahari, Malaysia, https://en.wikipedia.org/wiki/Mokhtar_Dahari, #f4a259, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89\nAli Mabkhout, United Arab Emirates, https://en.wikipedia.org/wiki/Ali_Mabkhout, #1b998b, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 16, 21, 34, 37, 43, 45, 64, 66, 80, 81, 85, 85, 85, 85\nFerenc Puskás, Hungary, https://en.wikipedia.org/wiki/Ferenc_Puskás, #b5651d, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84\nNeymar, Brazil, https://en.wikipedia.org/wiki/Neymar, #f6c90e, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 8, 17, 27, 42, 46, 50, 53, 60, 61, 64, 70, 77, 79, 79, 79, 80\nGodfrey Chitalu, Zambia, https://en.wikipedia.org/wiki/Godfrey_Chitalu, #43aa8b, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79\nHussein Saeed, Iraq, https://en.wikipedia.org/wiki/Hussein_Saeed, #6a994e, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78\nPelé, Brazil, https://en.wikipedia.org/wiki/Pelé, #ffd23f, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77\nBashar Abdullah, Kuwait, https://en.wikipedia.org/wiki/Bashar_Abdullah, #3fa7d6, 43, 46, 51, 59, 70, 74, 74, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75\nKunishige Kamamoto, Japan, https://en.wikipedia.org/wiki/Kunishige_Kamamoto, #577590, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75\nSándor Kocsis, Hungary, https://en.wikipedia.org/wiki/Sándor_Kocsis, #c06c84, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75\nEdin Džeko, Bosnia and Herzegovina, https://en.wikipedia.org/wiki/Edin_Džeko, #2541b2, 0, 0, 0, 0, 0, 0, 0, 1, 6, 14, 17, 20, 26, 33, 38, 45, 49, 52, 55, 58, 59, 60, 64, 65, 67, 72, 73\nMajed Abdullah, Saudi Arabia, https://en.wikipedia.org/wiki/Majed_Abdullah, #90be6d, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72\nKiatisuk Senamuang, Thailand, https://en.wikipedia.org/wiki/Kiatisuk_Senamuang, #5c4d7d, 47, 64, 67, 67, 69, 69, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71\nKinnah Phiri, Malawi, https://en.wikipedia.org/wiki/Kinnah_Phiri, #f94144, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71\nMiroslav Klose, Germany, https://en.wikipedia.org/wiki/Miroslav_Klose, #9aa0a6, 0, 2, 14, 15, 20, 20, 33, 36, 44, 48, 58, 63, 67, 68, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71\nAbdul Kadir, Indonesia, https://en.wikipedia.org/wiki/Abdul_Kadir_(footballer), #e76f51, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70\nPiyapong Pue-on, Thailand, https://en.wikipedia.org/wiki/Piyapong_Pue-on, #8d99ae, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70'},
   duel:    {label:'Career race: 3 players side by side (sample numbers)', mode:'race', title:'WHO SCORED MORE?', sub:'CAREER RUNS', unit:'Runs', prefix:'', theme:'cricket', racePer:2, raceChart:'duel', numfmt:'full',
             list:'Name, 2010, 2012, 2014, 2016, 2018, 2020, 2022, 2024\nPlayer A, 800, 2400, 4300, 6100, 8200, 9900, 11500, 12600\nPlayer B, 1500, 3200, 4700, 6600, 7900, 9200, 10600, 12900\nPlayer C, 400, 1800, 3900, 5600, 7400, 9600, 11800, 12400'},
   bubbles: {label:'Bubble race: market share (sample numbers)', mode:'race', title:'BIGGEST PHONE BRANDS', sub:'2014 → 2026', unit:'Phones sold', prefix:'', theme:'neon', racePer:2, raceChart:'bubbles', numfmt:'short',
@@ -585,7 +589,7 @@ function spoken(v){
   return S.prefix + Math.round(v).toLocaleString('en-US');
 }
 const ytId = u => { const m = String(u||'').match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/); return m ? m[1] : null; };
-const newItem = o => ({name:'', raw:'', value:0, yt:'', fact:'', series:null, media:null, audio:null, voice:null, aStart:0, ...o});
+const newItem = o => ({name:'', raw:'', value:0, yt:'', fact:'', series:null, country:'', color:'', pic:'', mediaFrom:'', media:null, audio:null, voice:null, aStart:0, ...o});
 function parseList(text){
   const out = [];
   for(let line of text.split(/\r?\n/)){
@@ -602,21 +606,36 @@ function parseList(text){
   }
   return out;
 }
+const RACE_EXTRA = {country:/^(country|flag|nation|team)$/i, pic:/^(picture|photo|image|logo|pic|picture link)$/i, color:/^(bar )?colou?r$/i};
+function raceCols(head){
+  const ex = {}, cols = [];
+  head.forEach((h, c) => { if(!c) return; h = String(h || '').trim(); const k = Object.keys(RACE_EXTRA).find(k => RACE_EXTRA[k].test(h)); if(k && !(k in ex)) ex[k] = c; else if(h) cols.push(c); });
+  return {ex, cols};
+}
+const okColor = c => !!c && (typeof CSS === 'undefined' || CSS.supports('color', c));
 function parseRace(text){
-  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
   const sep = text.includes('\t') ? /\t/ : /\s*[,;|]\s*/;
   const rows = lines.map(l => l.split(sep).map(c => c.trim()));
   if(rows.length < 2) return {labels:[], items:[]};
-  const labels = rows[0].slice(1).filter(Boolean);
+  const {ex, cols} = raceCols(rows[0]), labels = cols.map(c => rows[0][c]);
   const out = rows.slice(1).filter(r => r[0]).map(r => {
-    const series = labels.map((_, j) => { const v = parseNum(r[j+1] || ''); return isFinite(v) ? v : 0; });
-    const value = series[series.length-1] || 0;
-    return newItem({name:r[0], series, value, raw:short(value)});
+    let last = 0, seen = false;
+    const series = cols.map(c => {
+      const t = (r[c] || '').trim(), blank = /^[-–—]?$/.test(t), v = blank ? NaN : parseNum(t);
+      if(isFinite(v)){ last = v; seen = true; return v; }
+      return seen && blank ? last : 0;
+    });
+    const value = series[series.length-1] || 0, col = ex.color ? (r[ex.color] || '').trim() : '';
+    return newItem({name:r[0], series, value, raw:short(value), country: ex.country ? (r[ex.country] || '').replace(/^-$/, '').trim() : '', pic: ex.pic ? (r[ex.pic] || '').replace(/^-$/, '').trim() : '', color: okColor(col) ? col : ''});
   });
   return {labels, items: out};
 }
 function listText(){
-  if(S.mode === 'race') return [['Name', ...raceLabels].join(', '), ...items.map(i => [i.name, ...(i.series || [i.value]).map(short)].join(', '))].join('\n');
+  if(S.mode === 'race'){
+    const xs = [['Country', 'country'], ['Picture', 'pic'], ['Colour', 'color']].filter(([, k]) => items.some(i => i[k]));
+    return [['Name', ...xs.map(x => x[0]), ...raceLabels].join(', '), ...items.map(i => [i.name, ...xs.map(([, k]) => i[k] || '-'), ...(i.series || [i.value]).map(short)].join(', '))].join('\n');
+  }
   return items.map(i => `${i.name} - ${i.raw}${i.yt ? ' - ' + i.yt : ''}${i.fact ? ` [${i.fact}]` : ''}`).join('\n');
 }
 function fill(tpl, it, rank){
@@ -901,11 +920,27 @@ function applyText(text){
   if(S.mode === 'race'){ const r = parseRace(text); raceLabels = r.labels; items = r.items; }
   else items = parseList(text);
   if(items.some(i => i.neg) && !S.drops){ S.drops = true; $('drops').checked = true; }
-  items.forEach(i => { const o = old.get(norm(i.name)); if(o){ i.media = o.media; i.audio = o.audio; i.voice = o.voice; i.aStart = o.aStart; if(!i.yt) i.yt = o.yt; if(!i.fact) i.fact = o.fact; } });
+  items.forEach(i => { const o = old.get(norm(i.name)); if(o){ if(!i.pic || o.mediaFrom === i.pic){ i.media = o.media; i.mediaFrom = o.mediaFrom; } i.audio = o.audio; i.voice = o.voice; i.aStart = o.aStart; if(!i.yt) i.yt = o.yt; if(!i.fact) i.fact = o.fact; } });
 }
 const listMsg = t => { $('listMsg').textContent = t; };
+let picJob = 0;
+async function loadPicLinks(){
+  const job = ++picJob, todo = items.filter(i => i.pic && /^(https?:\/\/|www\.)/i.test(i.pic) && i.mediaFrom !== i.pic);
+  if(!todo.length) return;
+  let ok = 0;
+  await mapLimit(todo, 4, async it => {
+    if(job !== picJob) return;
+    let r = null; try { r = await mediaFromLink(it.pic); } catch(e) {}
+    if(job !== picJob) return;
+    if(r){ it.media = r.md; ok++; } it.mediaFrom = it.pic;
+    listMsg(`Getting pictures from the Picture column… ${ok} of ${todo.length}`);
+  });
+  if(job !== picJob) return;
+  listMsg(`Got ${ok} of ${todo.length} pictures from the Picture column.` + (ok < todo.length ? ' Some links had no picture: use a direct image link or a Wikipedia page link.' : ''));
+  changed(true);
+}
 $('applyBulk').onclick = () => {
-  S.raceTotalVals = null; applyText($('bulk').value); changed(true);
+  S.raceTotalVals = null; applyText($('bulk').value); changed(true); loadPicLinks();
   listMsg(items.length ? `${items.length} items loaded.` : S.mode === 'race' ? 'No rows could be read. First row: Name, 2020, 2021… then one row per item.' : 'No lines could be read. Use the form “Name - 403M”.');
 };
 const listBox = $('list').parentElement;
@@ -1005,13 +1040,19 @@ function cover(ctx, src, x, y, w, h){
   const r = Math.max(w/sw, h/sh), cw = w/r, ch = h/r;
   ctx.drawImage(src, (sw-cw)/2, (sh-ch)/2, cw, ch, x, y, w, h);
 }
+function coverTop(ctx, src, x, y, w, h){
+  const sw = src.videoWidth || src.naturalWidth || src.width, sh = src.videoHeight || src.naturalHeight || src.height;
+  if(!sw || !sh) return;
+  const r = Math.max(w/sw, h/sh), cw = w/r, ch = h/r, sy = sh > sw ? Math.min(sh - ch, (sh - ch)*0.12) : (sh - ch)/2;
+  ctx.drawImage(src, (sw-cw)/2, sy, cw, ch, x, y, w, h);
+}
 function fitFont(ctx, text, weight, maxSize, maxW, fam = FAM){
   let s = maxSize; ctx.font = `${weight} ${s}px ${fam}`;
   while(ctx.measureText(text).width > maxW && s > 10){ s -= Math.max(1, s*0.05); ctx.font = `${weight} ${s}px ${fam}`; }
   return s;
 }
 function rrect(g, x, y, w, h, r){ g.beginPath(); if(g.roundRect) g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w/2, h/2))); else g.rect(x, y, w, h); }
-const itemColor = (it, k, n) => S.mode === 'race' ? `hsl(${Math.round((k*137.508 + 10) % 360)}, 68%, 56%)` : S.colorMode === 'rainbow' ? `hsl(${Math.round(k/Math.max(1,n)*300)}, 72%, 56%)` : S.color;
+const itemColor = (it, k, n) => it && it.color ? it.color : S.mode === 'race' ? `hsl(${Math.round((k*137.508 + 10) % 360)}, 68%, 56%)` : S.colorMode === 'rainbow' ? `hsl(${Math.round(k/Math.max(1,n)*300)}, 72%, 56%)` : S.color;
 
 /* ---------- backgrounds ---------- */
 function paintBg(g, W, H, kind){
@@ -1295,7 +1336,7 @@ function makePillar(x, z, color, bottom){
 const POLE_H = 3.9, FLAG_W = PW3*1.2, FLAG_H = PW3*1.2*0.64;
 function paintFlag(P){
   const g = P.fc.getContext('2d'), W = P.fc.width, H = P.fc.height, it = P.it; if(!it) return;
-  const fe = it.media ? null : flagEntry(it.name);
+  const fe = it.media ? null : flagEntry(flagKey(it));
   if(it.media){ g.fillStyle = '#111'; g.fillRect(0, 0, W, H); cover(g, it.media.el, 0, 0, W, H); }
   else if(fe && fe.ok) g.drawImage(fe.img, 0, 0, W, H);
   else { placeholder(g, it.name, 0, 0, W, H); if(fe && !fe.painted){ fe.painted = true; fe.done.then(() => { if(P.fc){ paintFlag(P); if(!playing && !busy) draw(cur); } }); } }
@@ -1492,7 +1533,7 @@ function drawRace(g, W, H, t, A = 1){
     g.textAlign = 'right'; g.fillStyle = '#fff'; fitFont(g, it.name, 700, bh*0.42, labelW); g.fillText(it.name, x0 - W*0.01, y + bh/2);
     const cx = x0 + len + bh*0.08 + bh/2, cy = y + bh/2;
     g.save(); g.beginPath(); g.arc(cx, cy, bh*0.5, 0, 7); g.clip();
-    const fl = !it.media && flagFor(it.name);
+    const fl = !it.media && flagFor(flagKey(it));
     if(it.media) cover(g, it.media.el, cx - bh/2, cy - bh/2, bh, bh); else if(fl) cover(g, fl, cx - bh/2, cy - bh/2, bh, bh); else placeholder(g, it.name, cx - bh/2, cy - bh/2, bh, bh);
     g.restore(); g.lineWidth = Math.max(2, bh*0.05); g.strokeStyle = '#fff'; g.beginPath(); g.arc(cx, cy, bh*0.5, 0, 7); g.stroke();
     g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `700 ${bh*0.4}px ${FAM}`; g.fillText(fmtV(vals[i]), cx + bh*0.62, cy);
@@ -1500,7 +1541,7 @@ function drawRace(g, W, H, t, A = 1){
   g.restore();
 }
 /* ---------- countries & flags ---------- */
-const COUNTRY_SRC = "us:United States|USA|US|America|United States of America;cn:China;jp:Japan;de:Germany|West Germany;in:India;gb:United Kingdom|UK|Britain|Great Britain|England;fr:France;it:Italy;br:Brazil;ca:Canada;ru:Russia|Russian Federation|Soviet Union|USSR;kr:South Korea|Korea|Korea Rep|Republic of Korea;au:Australia;es:Spain;mx:Mexico;id:Indonesia;nl:Netherlands|Holland;sa:Saudi Arabia;tr:Turkey|Turkiye;ch:Switzerland;pl:Poland;tw:Taiwan;be:Belgium;se:Sweden;ar:Argentina;ie:Ireland;at:Austria;no:Norway;il:Israel;ae:United Arab Emirates|UAE;th:Thailand;sg:Singapore;bd:Bangladesh;vn:Vietnam|Viet Nam;ir:Iran|Iran Islamic Rep;my:Malaysia;ph:Philippines;dk:Denmark;co:Colombia;hk:Hong Kong|Hong Kong SAR China;za:South Africa;eg:Egypt|Egypt Arab Rep;pk:Pakistan;cl:Chile;ro:Romania;cz:Czechia|Czech Republic;fi:Finland;pt:Portugal;nz:New Zealand;pe:Peru;kz:Kazakhstan;iq:Iraq;gr:Greece;dz:Algeria;qa:Qatar;hu:Hungary;ua:Ukraine;ng:Nigeria;kw:Kuwait;ma:Morocco;et:Ethiopia;sk:Slovakia|Slovak Republic;ec:Ecuador;ke:Kenya;do:Dominican Republic;lk:Sri Lanka;gt:Guatemala;om:Oman;bg:Bulgaria;ve:Venezuela|Venezuela RB;uz:Uzbekistan;ao:Angola;cr:Costa Rica;lu:Luxembourg;hr:Croatia;pa:Panama;uy:Uruguay;rs:Serbia;lt:Lithuania;si:Slovenia;by:Belarus;tz:Tanzania;gh:Ghana;mm:Myanmar|Burma;cd:DR Congo|Congo Dem Rep|Democratic Republic of the Congo;ci:Ivory Coast|Cote d Ivoire;np:Nepal;af:Afghanistan;ug:Uganda;cm:Cameroon;jo:Jordan;tn:Tunisia;bh:Bahrain;bo:Bolivia;py:Paraguay;lv:Latvia;ee:Estonia;ly:Libya;sd:Sudan;sy:Syria|Syrian Arab Republic;ye:Yemen|Yemen Rep;kp:North Korea|Korea Dem People s Rep;cu:Cuba;is:Iceland;cy:Cyprus;mt:Malta;sn:Senegal;zm:Zambia;zw:Zimbabwe;mz:Mozambique;mg:Madagascar;kh:Cambodia;la:Laos|Lao PDR;mn:Mongolia;ge:Georgia;am:Armenia;az:Azerbaijan;al:Albania;mk:North Macedonia;ba:Bosnia and Herzegovina;md:Moldova;me:Montenegro;tm:Turkmenistan;kg:Kyrgyzstan|Kyrgyz Republic;tj:Tajikistan;lb:Lebanon;ps:Palestine|West Bank and Gaza;bt:Bhutan;mv:Maldives;mu:Mauritius;na:Namibia;bw:Botswana;rw:Rwanda;so:Somalia;ss:South Sudan;ml:Mali;ne:Niger;td:Chad;bf:Burkina Faso;bj:Benin;tg:Togo;gn:Guinea;sl:Sierra Leone;lr:Liberia;mw:Malawi;ga:Gabon;cg:Congo|Congo Rep|Republic of the Congo;gq:Equatorial Guinea;ht:Haiti;jm:Jamaica;tt:Trinidad and Tobago;hn:Honduras;sv:El Salvador;ni:Nicaragua;pr:Puerto Rico;bs:Bahamas|Bahamas The;bb:Barbados;fj:Fiji;pg:Papua New Guinea;bn:Brunei|Brunei Darussalam;mo:Macao|Macau|Macao SAR China;er:Eritrea;dj:Djibouti;bi:Burundi;ls:Lesotho;sz:Eswatini|Swaziland;gm:Gambia|Gambia The;cv:Cabo Verde|Cape Verde;mr:Mauritania;sr:Suriname;gy:Guyana;bz:Belize;li:Liechtenstein;mc:Monaco;sm:San Marino;ad:Andorra;eu:European Union|EU";
+const COUNTRY_SRC = "us:United States|USA|US|America|United States of America;cn:China;jp:Japan;de:Germany|West Germany;in:India;gb:United Kingdom|UK|Britain|Great Britain;gb-eng:England;gb-sct:Scotland;gb-wls:Wales;gb-nir:Northern Ireland;fr:France;it:Italy;br:Brazil;ca:Canada;ru:Russia|Russian Federation|Soviet Union|USSR;kr:South Korea|Korea|Korea Rep|Republic of Korea;au:Australia;es:Spain;mx:Mexico;id:Indonesia;nl:Netherlands|Holland;sa:Saudi Arabia;tr:Turkey|Turkiye;ch:Switzerland;pl:Poland;tw:Taiwan;be:Belgium;se:Sweden;ar:Argentina;ie:Ireland;at:Austria;no:Norway;il:Israel;ae:United Arab Emirates|UAE;th:Thailand;sg:Singapore;bd:Bangladesh;vn:Vietnam|Viet Nam;ir:Iran|Iran Islamic Rep;my:Malaysia;ph:Philippines;dk:Denmark;co:Colombia;hk:Hong Kong|Hong Kong SAR China;za:South Africa;eg:Egypt|Egypt Arab Rep;pk:Pakistan;cl:Chile;ro:Romania;cz:Czechia|Czech Republic;fi:Finland;pt:Portugal;nz:New Zealand;pe:Peru;kz:Kazakhstan;iq:Iraq;gr:Greece;dz:Algeria;qa:Qatar;hu:Hungary;ua:Ukraine;ng:Nigeria;kw:Kuwait;ma:Morocco;et:Ethiopia;sk:Slovakia|Slovak Republic;ec:Ecuador;ke:Kenya;do:Dominican Republic;lk:Sri Lanka;gt:Guatemala;om:Oman;bg:Bulgaria;ve:Venezuela|Venezuela RB;uz:Uzbekistan;ao:Angola;cr:Costa Rica;lu:Luxembourg;hr:Croatia;pa:Panama;uy:Uruguay;rs:Serbia;lt:Lithuania;si:Slovenia;by:Belarus;tz:Tanzania;gh:Ghana;mm:Myanmar|Burma;cd:DR Congo|Congo Dem Rep|Democratic Republic of the Congo;ci:Ivory Coast|Cote d Ivoire;np:Nepal;af:Afghanistan;ug:Uganda;cm:Cameroon;jo:Jordan;tn:Tunisia;bh:Bahrain;bo:Bolivia;py:Paraguay;lv:Latvia;ee:Estonia;ly:Libya;sd:Sudan;sy:Syria|Syrian Arab Republic;ye:Yemen|Yemen Rep;kp:North Korea|Korea Dem People s Rep;cu:Cuba;is:Iceland;cy:Cyprus;mt:Malta;sn:Senegal;zm:Zambia;zw:Zimbabwe;mz:Mozambique;mg:Madagascar;kh:Cambodia;la:Laos|Lao PDR;mn:Mongolia;ge:Georgia;am:Armenia;az:Azerbaijan;al:Albania;mk:North Macedonia;ba:Bosnia and Herzegovina;md:Moldova;me:Montenegro;tm:Turkmenistan;kg:Kyrgyzstan|Kyrgyz Republic;tj:Tajikistan;lb:Lebanon;ps:Palestine|West Bank and Gaza;bt:Bhutan;mv:Maldives;mu:Mauritius;na:Namibia;bw:Botswana;rw:Rwanda;so:Somalia;ss:South Sudan;ml:Mali;ne:Niger;td:Chad;bf:Burkina Faso;bj:Benin;tg:Togo;gn:Guinea;sl:Sierra Leone;lr:Liberia;mw:Malawi;ga:Gabon;cg:Congo|Congo Rep|Republic of the Congo;gq:Equatorial Guinea;ht:Haiti;jm:Jamaica;tt:Trinidad and Tobago;hn:Honduras;sv:El Salvador;ni:Nicaragua;pr:Puerto Rico;bs:Bahamas|Bahamas The;bb:Barbados;fj:Fiji;pg:Papua New Guinea;bn:Brunei|Brunei Darussalam;mo:Macao|Macau|Macao SAR China;er:Eritrea;dj:Djibouti;bi:Burundi;ls:Lesotho;sz:Eswatini|Swaziland;gm:Gambia|Gambia The;cv:Cabo Verde|Cape Verde;mr:Mauritania;sr:Suriname;gy:Guyana;bz:Belize;li:Liechtenstein;mc:Monaco;sm:San Marino;ad:Andorra;eu:European Union|EU";
 const cnorm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const COUNTRY = new Map(), COUNTRY_NAME = {};
 COUNTRY_SRC.split(';').forEach(e => { const [c, names] = e.split(':'); const ns = names.split('|'); COUNTRY_NAME[c] = ns[0]; ns.forEach(n => COUNTRY.set(cnorm(n), c)); });
@@ -1515,13 +1556,14 @@ function flagEntry(name){
   }
   return f;
 }
+const flagKey = it => (it && it.country) || (it && it.name) || '';
 const flagFor = name => { if(!S.raceFlags) return null; const f = flagEntry(name); return f && f.ok ? f.img : null; };
 async function preloadFlags(){
   if(!L || !FLAT_MODES.includes(L.mode) || ((L.mode === 'race' || L.mode === 'map') && !S.raceFlags)) return;
-  const ps = L.arr.flatMap(it => SEQ_MODES.includes(L.mode) && !it.media ? [flagEntry(it.name), bigFlag(it.name)] : [flagEntry(it.name)]).filter(Boolean).map(f => f.done);
+  const ps = L.arr.flatMap(it => SEQ_MODES.includes(L.mode) && !it.media ? [flagEntry(flagKey(it)), bigFlag(flagKey(it))] : [flagEntry(flagKey(it))]).filter(Boolean).map(f => f.done);
   await Promise.race([Promise.all(ps), new Promise(r => setTimeout(r, 6000))]);
 }
-const racePic = it => it.media ? it.media.el : flagFor(it.name);
+const racePic = it => it.media ? it.media.el : flagFor(flagKey(it));
 function drawPic(g, el, x, y, w, h, line){
   g.save(); rrect(g, x, y, w, h, h*0.14); g.clip(); cover(g, el, x, y, w, h); g.restore();
   if(line){ g.lineWidth = Math.max(1, h*0.035); g.strokeStyle = line; rrect(g, x, y, w, h, h*0.14); g.stroke(); }
@@ -1529,7 +1571,7 @@ function drawPic(g, el, x, y, w, h, line){
 
 /* ---------- race data: ranks, leaders, moments, climbers ---------- */
 const RACE_PAL = ['#4a74b9','#e8679a','#efb43f','#43aedb','#8b6cc9','#59bd6d','#c73a6b','#e5553f','#2f9a76','#f08a3a','#5b8bd6','#d4a017','#9c4fb0','#3fa7a0','#e0735a','#6f9a3a','#b85c8a','#4f6fa8','#d97b2b','#7a7fd1'];
-const raceColor = i => S.raceStyle === 'clean' ? (RACE_PAL[i] || `hsl(${Math.round((i*137.508 + 10) % 360)}, 60%, 58%)`) : S.colorMode === 'rainbow' ? `hsl(${Math.round(i/Math.max(1, L.n)*300)}, 72%, 56%)` : S.color;
+const raceColor = i => (L && L.arr && L.arr[i] && L.arr[i].color) || (S.raceStyle === 'clean' ? (RACE_PAL[i] || `hsl(${Math.round((i*137.508 + 10) % 360)}, 60%, 58%)`) : S.colorMode === 'rainbow' ? `hsl(${Math.round(i/Math.max(1, L.n)*300)}, 72%, 56%)` : S.color);
 let tilePat = null, tilePatSrc = null;
 function themeBar(g, x, y, w, h, col){
   const r = Math.min(w, h)*0.14;
@@ -1581,13 +1623,13 @@ function raceStats(arr){
   if(S.raceAuto){
     const seen = new Map();
     for(let j = 1; j < m; j++){
-      if(lead[j] >= 0 && lead[j] !== lead[j-1] && lead[j-1] >= 0){ ev.push({j, parts:[{f:arr[lead[j]].name}, {t:arr[lead[j]].name + ' takes #1'}]}); continue; }
+      if(lead[j] >= 0 && lead[j] !== lead[j-1] && lead[j-1] >= 0){ ev.push({j, parts:[{f:flagKey(arr[lead[j]])}, {t:arr[lead[j]].name + ' takes #1'}]}); continue; }
       for(let a = 0; a < arr.length; a++){
         const ra = rk[j][a], pa = rk[j-1][a]; if(!ra || !pa || ra >= pa || ra > 5) continue;
         for(let b = 0; b < arr.length; b++){
           const rb = rk[j][b], pb = rk[j-1][b]; if(!rb || !pb || !(pb < pa && rb > ra)) continue;
           const key = Math.min(a, b) + ':' + Math.max(a, b); if(seen.has(key) && j - seen.get(key) < 10) continue; seen.set(key, j);
-          ev.push({j, parts:[{f:arr[a].name}, {t:arr[a].name + ' passes '}, {f:arr[b].name}, {t:arr[b].name}]});
+          ev.push({j, parts:[{f:flagKey(arr[a])}, {t:arr[a].name + ' passes '}, {f:flagKey(arr[b])}, {t:arr[b].name}]});
         }
       }
     }
@@ -1595,9 +1637,12 @@ function raceStats(arr){
   ev.sort((a, b) => a.j - b.j || (b.user ? 1 : 0) - (a.user ? 1 : 0));
   let climb = [];
   if(m >= 2){
-    climb = arr.map((it, i) => ({i, a: rk[0][i], b: rk[m-1][i], x: it.series[0] > 0 ? it.series[m-1]/it.series[0] : 0}))
-      .filter(c => c.a && c.b && c.a > c.b && c.b <= Math.max(S.raceTop, 10)).map(c => ({...c, g: c.a - c.b}))
-      .sort((p, q) => q.g - p.g || q.x - p.x).slice(0, 4);
+    const all = arr.map((it, i) => ({i, a: rk[0][i], b: rk[m-1][i], x: it.series[0] > 0 ? it.series[m-1]/it.series[0] : 0}))
+      .filter(c => c.b && c.b <= Math.max(S.raceTop, 10) && (!c.a || c.a > c.b)).map(c => ({...c, isNew: !c.a, g: c.a ? c.a - c.b : arr.length + 1 - c.b}))
+      .sort((p, q) => q.g - p.g || q.x - p.x);
+    climb = all.slice(0, 4);
+    const old = all.find(c => !c.isNew);
+    if(old && !climb.includes(old) && climb.length === 4) climb[3] = old;
   }
   const most = years1.indexOf(Math.max(...years1));
   return {rk, lead, streak, ev, climb, most, mostN: years1[most] || 0};
@@ -1687,8 +1732,10 @@ function drawRaceClean(g, W, H, t, A){
       g.fillStyle = 'rgba(255,255,255,.18)'; rrect(g, x0 + bh*0.2, y + bh*0.12, Math.max(0, len - bh*0.4), bh*0.22, bh*0.11); g.fill();
       g.textAlign = 'right'; g.fillStyle = P.ink; fitFont(g, it.name, 700, bh*0.52, nameR - cL - bh*1.3); g.fillText(it.name, nameR, y + bh/2);
     }
-    let x = x0 + len + bh*0.25; const pic = racePic(it);
-    if(pic){ drawPic(g, pic, x, y + bh/2 - ph/2, pw, ph, P.flagLine); x += pw + bh*0.22; }
+    let x = x0 + len + bh*0.25; const pic = racePic(it), fl2 = it.media && it.country ? flagFor(it.country) : null;
+    if(pic && it.media){ g.save(); g.beginPath(); g.arc(x + ph/2, y + bh/2, ph/2, 0, 7); g.clip(); coverTop(g, pic, x, y + bh/2 - ph/2, ph, ph); g.restore(); g.lineWidth = Math.max(1, ph*0.05); g.strokeStyle = P.flagLine; g.beginPath(); g.arc(x + ph/2, y + bh/2, ph/2, 0, 7); g.stroke(); x += ph + bh*0.18; }
+    else if(pic){ drawPic(g, pic, x, y + bh/2 - ph/2, pw, ph, P.flagLine); x += pw + bh*0.22; }
+    if(fl2){ const fh = ph*0.62; drawPic(g, fl2, x, y + bh/2 - fh/2, fh*1.45, fh, P.flagLine); x += fh*1.45 + bh*0.2; }
     if(P.theme) themeValue(g, fmtV(vals[i]), x, y + bh/2 + 1, bh*0.56, 'left');
     else { g.textAlign = 'left'; g.fillStyle = P.ink; g.font = `700 ${bh*0.5}px ${FAM}`; g.fillText(fmtV(vals[i]), x, y + bh/2 + 1); }
   }
@@ -1814,6 +1861,7 @@ function drawThenNow(g, W, H, s, A){
     g.fillText(`${out} fell out of the top ${n}`, W/2, H*0.94); }
   g.restore();
 }
+const firstJ = it => { const j = it.series.findIndex(v => v > 0); return j < 0 ? 0 : j; };
 function drawClimbers(g, W, H, s, A){
   const P = racePal(), u = Math.min(W, H), port = W/H < 1.2, list = L.st.climb, m = raceLabels.length;
   g.save(); g.globalAlpha = A;
@@ -1827,11 +1875,12 @@ function drawClimbers(g, W, H, s, A){
     let x = x0 + dx + rh*0.35; const pic = racePic(it), cy = y + rh/2;
     if(pic){ drawPic(g, pic, x, cy - fs*0.55, fs*1.6, fs*1.1, P.flagLine); x += fs*2; }
     g.fillStyle = P.ink; g.textAlign = 'left'; fitFont(g, it.name, 800, fs*1.05, (x1 - x0)*0.32); g.fillText(it.name, x, cy);
-    const pill = `▲ ${c.g}`, mid = x0 + dx + (x1 - x0)*(port ? 0.6 : 0.62);
-    g.font = `800 ${fs*0.95}px ${FAM}`; g.fillStyle = P.sub; g.textAlign = 'right'; g.fillText(`#${c.a}  →  #${c.b}`, mid - fs*0.8, cy);
+    const pill = c.isNew ? 'NEW' : `▲ ${c.g}`, mid = x0 + dx + (x1 - x0)*(port ? 0.6 : 0.62);
+    g.font = `800 ${fs*0.95}px ${FAM}`; g.fillStyle = P.sub; g.textAlign = 'right'; g.fillText(c.isNew ? `new in ${raceLabels[firstJ(it)] ?? ''}  →  #${c.b}` : `#${c.a}  →  #${c.b}`, mid - fs*0.8, cy);
     g.font = `800 ${fs*0.8}px ${FAM}`; const pwid = g.measureText(pill).width + fs*1.2;
     g.fillStyle = '#2f9e5b'; rrect(g, mid, cy - fs*0.65, pwid, fs*1.3, fs*0.65); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(pill, mid + pwid/2, cy + 1);
-    if(c.x > 0){ g.fillStyle = P.theme ? P.accent : raceColor(c.i); g.textAlign = 'right'; g.font = `800 ${fs*0.95}px ${FAM}`; g.fillText('×' + short(c.x), x1 + dx - rh*0.35, cy); }
+    if(c.isNew){ g.fillStyle = P.theme ? P.accent : raceColor(c.i); g.textAlign = 'right'; g.font = `800 ${fs*0.95}px ${FAM}`; g.fillText('+' + fmtV(it.series[m-1]), x1 + dx - rh*0.35, cy); }
+    else if(c.x > 0){ g.fillStyle = P.theme ? P.accent : raceColor(c.i); g.textAlign = 'right'; g.font = `800 ${fs*0.95}px ${FAM}`; g.fillText('×' + short(c.x), x1 + dx - rh*0.35, cy); }
   });
   if(L.st.mostN > 1 && m > 2){
     const a = clamp((s - 0.6 - list.length*0.35)/0.5, 0, 1), it = L.arr[L.st.most];
@@ -1938,7 +1987,7 @@ function worldShapes(){
 }
 function mapShapeFor(name){
   const Wd = worldShapes(); if(!Wd) return null;
-  const iso = COUNTRY.get(cnorm(name)), key = cnorm(name);
+  const iso = (COUNTRY.get(cnorm(name)) || '').replace(/^gb-.*/, 'gb'), key = cnorm(name);
   return Wd.list.find(s => (iso && s.iso === iso) || cnorm(s.name) === key) || null;
 }
 function mapLayout(W, H){
@@ -2079,7 +2128,7 @@ function drawRaceLines(g, P, W, H, t, tp, vals, pos, N, cL, cR, top, bot, u, A, 
 }
 
 /* ---------- thumbnail layouts ---------- */
-function thumbImg(it){ if(it.media) return it.media.el; const f = flagEntry(it.name); return f && f.ok ? f.img : null; }
+function thumbImg(it){ if(it.media) return it.media.el; const f = flagEntry(flagKey(it)); return f && f.ok ? f.img : null; }
 function thumbLines(text, maxC){ const ws = String(text).toUpperCase().split(/\s+/).filter(Boolean), ls = []; for(const w of ws){ const l = ls[ls.length-1]; if(l && (l + ' ' + w).length <= maxC) ls[ls.length-1] = l + ' ' + w; else ls.push(w); } return ls.slice(0, 4); }
 function thumbText(g, text, x, y, maxW, maxH, align = 'left'){
   const ls = thumbLines(text, 11), n = ls.length, lh = Math.min(maxH/n, maxH*0.4);
@@ -2605,7 +2654,7 @@ function snapshot(){
   const blobs = [], add = m => m ? (blobs.push(m.file), blobs.length - 1) : -1;
   const ref = m => m ? {i:add(m), name:m.name} : null;
   const meta = {v:2, S, raceLabels, music:ref(music), bg:ref(bgMedia), logo:ref(logo), narr:ref(narr), introVoice:ref(introVoice), tex:ref(pillarTex),
-    items: items.map(it => ({name:it.name, raw:it.raw, value:it.value, yt:it.yt||'', fact:it.fact||'', series:it.series||null, aStart:it.aStart||0,
+    items: items.map(it => ({name:it.name, raw:it.raw, value:it.value, yt:it.yt||'', fact:it.fact||'', series:it.series||null, aStart:it.aStart||0, country:it.country||'', color:it.color||'', pic:it.pic||'', mediaFrom:it.mediaFrom||'',
       media:ref(it.media), audio:ref(it.audio), voice:ref(it.voice)}))};
   return {meta, blobs};
 }
@@ -2616,7 +2665,7 @@ async function restore({meta, blobs}){
   const blob = r => r && blobs[r.i] ? blobs[r.i] : null;
   const media = r => blob(r) ? loadMedia(blob(r), r.name) : null, sound = r => blob(r) ? loadSound(blob(r), r.name) : null;
   [music, bgMedia, logo, narr, introVoice, pillarTex] = await Promise.all([sound(meta.music), media(meta.bg), media(meta.logo), sound(meta.narr), sound(meta.introVoice), media(meta.tex)]);
-  items = await Promise.all((meta.items || []).map(async r => newItem({name:r.name, raw:r.raw, value:r.value, yt:r.yt||'', fact:r.fact||'', series:r.series||null, aStart:r.aStart||0,
+  items = await Promise.all((meta.items || []).map(async r => newItem({name:r.name, raw:r.raw, value:r.value, yt:r.yt||'', fact:r.fact||'', series:r.series||null, aStart:r.aStart||0, country:r.country||'', color:r.color||'', pic:r.pic||'', mediaFrom:r.mediaFrom||'',
     media: await media(r.media), audio: await sound(r.audio), voice: await sound(r.voice)})));
   await attachChannel();
   fillFields(); showNames(); renderList(); plateKey = ''; mixKey = ''; setPreviewSize(); rebuild();
@@ -2686,6 +2735,7 @@ $('tplGo').onclick = async () => {
   const {label, list, ...over} = t;
   if(THEMES[over.theme]) Object.assign(over, (({bg,color,labelc,unitc,card,pillar}) => ({bg,color,labelc,unitc,card,pillar}))(THEMES[over.theme]));
   await startFresh(over, list);
+  loadPicLinks();
   cur = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
   $('projMsg').textContent = `Started “${label}”. Your previous project is in Recent projects.`;
   setStatus(`Template loaded: ${label}. Replace the sample list with your own.`);
@@ -3150,10 +3200,25 @@ async function readXlsx(buf){
   const X = s => new DOMParser().parseFromString(s, 'application/xml');
   const ss = await get('xl/sharedStrings.xml');
   const strings = ss ? [...X(ss).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
-  const sheet = files['xl/worksheets/sheet1.xml'] ? 'xl/worksheets/sheet1.xml' : Object.keys(files).filter(n => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort()[0];
-  if(!sheet) throw new Error('no sheet found in the file');
+  let list = [];
+  try {
+    const wb = X(await get('xl/workbook.xml')), rels = X(await get('xl/_rels/workbook.xml.rels')), tgt = {};
+    for(const r of rels.getElementsByTagName('Relationship')) tgt[r.getAttribute('Id')] = r.getAttribute('Target');
+    for(const sh of wb.getElementsByTagName('sheet')){
+      const id = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+      let t = tgt[id] || ''; t = t.replace(/^\/?xl\//, '').replace(/^\//, ''); if(t) list.push({name: sh.getAttribute('name') || '', path: 'xl/' + t});
+    }
+  } catch(e) { list = []; }
+  if(!list.length) list = Object.keys(files).filter(n => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort().map((p, k) => ({name: 'Sheet' + (k + 1), path: p}));
+  list = list.filter(x => files[x.path]);
+  if(!list.length) throw new Error('no sheet found in the file');
+  const book = [];
+  for(const sh of list) book.push({name: sh.name, rows: await sheetRows(X(await get(sh.path)), strings)});
+  return book;
+}
+async function sheetRows(doc, strings){
   const rows = [];
-  for(const row of X(await get(sheet)).getElementsByTagName('row')){
+  for(const row of doc.getElementsByTagName('row')){
     const r = [];
     for(const c of row.getElementsByTagName('c')){
       const col = (c.getAttribute('r') || '').replace(/\d+/g, '').split('').reduce((a, ch) => a*26 + ch.charCodeAt(0) - 64, 0) - 1;
@@ -3162,6 +3227,7 @@ async function readXlsx(buf){
       if(t === 's') val = strings[+val] ?? '';
       r[col >= 0 ? col : r.length] = val;
     }
+    const rn = +row.getAttribute('r'); if(rn > 0) while(rows.length < rn - 1) rows.push([]);
     rows.push(Array.from(r, x => x ?? ''));
   }
   return rows;
@@ -3200,14 +3266,53 @@ function rowsToText(rows){
   }).filter(Boolean).join('\n')};
 }
 $('importBtn').onclick = () => $('importFile').click();
+const pickLook = t => (({bg,color,labelc,unitc,card,pillar}) => ({bg,color,labelc,unitc,card,pillar}))(t);
+function applySettingRows(rows){
+  const done = []; let perYear = false;
+  const set = (k, v) => { S[k] = v; done.push(k); };
+  for(const r of rows){
+    const key = cnorm(r[0] || ''), v = String(r[1] ?? '').trim(); if(!key || !v || /^(setting|what)$/.test(key)) continue;
+    if(/^title/.test(key)) set('title', v);
+    else if(/^sub ?title/.test(key)) set('sub', v);
+    else if(/^unit/.test(key)) set('unit', v);
+    else if(/prefix|currency/.test(key)) set('prefix', /^(none|no|-)$/i.test(v) ? '' : v);
+    else if(/^number style|^numbers? format|^number format/.test(key)) set('numfmt', /full|comma|exact|1,2/i.test(v) ? 'full' : /typed/i.test(v) ? 'typed' : 'short');
+    else if(/^seconds/.test(key)){ const n = parseFloat(v); if(n > 0) set('racePer', clamp(n, 0.5, 20)); }
+    else if(/^numbers in|^values in|add up|^numbers are|^values are/.test(key)) perYear = /each|per|yearly|add/i.test(v) && !/running|so far|total/i.test(v);
+    else if(/^bars/.test(key)){ const n = parseInt(v); if(n > 0) set('raceTop', clamp(n, 3, 20)); }
+    else if(/^chart/.test(key)) set('raceChart', /line/i.test(v) ? 'lines' : /bubble/i.test(v) ? 'bubbles' : /head|duel|side|versus|vs/i.test(v) ? 'duel' : 'bars');
+    else if(/^bar style|^style/.test(key)) set('raceStyle', /light|clean|paper|white|infographic/i.test(v) ? 'clean' : 'theme');
+    else if(/^theme|^look/.test(key)){ const q = cnorm(v), k = Object.keys(THEMES).find(k => cnorm(k) === q) || Object.keys(THEMES).find(k => cnorm(THEMES[k].label).includes(q) || q.includes(cnorm(THEMES[k].label))); if(k){ set('theme', k); Object.assign(S, pickLook(THEMES[k])); } }
+    else if(/shape|aspect/.test(key)) set('aspect', /9 ?[:x/] ?16|short|reel|vertical|portrait|tall/i.test(v) ? '9:16' : /1 ?[:x/] ?1|square/i.test(v) ? '1:1' : '16:9');
+    else if(/^source|^data from/.test(key)) set('raceSource', v);
+    else if(/^ending|^end text|^outro text|^last words/.test(key)) set('endText', v);
+  }
+  return {done, perYear};
+}
+function runningTotals(rows){
+  const {cols} = raceCols(rows[0] || []);
+  return rows.map((r, k) => { if(!k || !r[0]) return r; let sum = 0; const o = [...r]; cols.forEach(c => { const v = parseNum(String(r[c] ?? '').replace(/,/g, '')); if(isFinite(v)) sum += v; o[c] = String(sum); }); return o; });
+}
 $('importFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if(!f) return;
   try {
-    const rows = /\.xlsx$/i.test(f.name) ? await readXlsx(await f.arrayBuffer()) : parseCSV(await f.text());
+    const book = /\.xlsx$/i.test(f.name) ? await readXlsx(await f.arrayBuffer()) : [{name:'Data', rows: parseCSV(await f.text())}];
+    const named = re => book.find(sh => re.test(sh.name.trim()));
+    const data = named(/^data$/i) || book.find(sh => !/setting|moment|event|how|help|read ?me|guide|instruction/i.test(sh.name) && sh.rows.some(r => r.some(x => String(x).trim()))) || book[0];
+    const sets = named(/setting/i), moms = named(/moment|event/i);
+    const st = sets ? applySettingRows(sets.rows) : {done:[], perYear:false};
+    let rows = data.rows.filter(r => r.some(x => String(x ?? '').trim()));
+    if(st.perYear) rows = runningTotals(rows);
     const r = rowsToText(rows);
-    if(r.mode === 'race' || S.mode === 'race'){ S.mode = r.mode; fillFields(); }
-    $('bulk').value = r.text; applyText(r.text); changed(true);
-    listMsg(`Imported ${items.length} items from ${f.name}.` + (r.mode === 'race' ? ' Several number columns found, so it is set up as a bar race.' : ''));
+    if(r.mode === 'race' || S.mode === 'race'){ S.mode = r.mode; }
+    if(moms){
+      const ev = moms.rows.filter(m => String(m[0] ?? '').trim() && String(m[1] ?? '').trim() && !/^(year|when|column)/i.test(String(m[0]).trim())).map(m => `${String(m[0]).trim()} ${String(m[1]).trim()}`);
+      if(ev.length){ S.raceEvents = ev.join('\n'); st.done.push('raceEvents'); }
+    }
+    S.raceTotalVals = null; fillFields(); setPreviewSize();
+    $('bulk').value = r.text; applyText(r.text); changed(true); loadPicLinks();
+    const extra = [st.done.length ? `${st.done.length} settings` : '', moms && st.done.includes('raceEvents') ? 'key moments' : ''].filter(Boolean).join(' and ');
+    listMsg(`Imported ${items.length} items from ${f.name}${extra ? ', plus ' + extra : ''}.` + (r.mode === 'race' ? ` Bar race from ${raceLabels[0]} to ${raceLabels[raceLabels.length - 1]}.` + (st.perYear ? ' Yearly numbers were added up into running totals.' : '') : ''));
   } catch(err) { listMsg('Could not import that file: ' + err.message); }
 };
 
@@ -3729,7 +3834,7 @@ function bigFlag(name){
     f.img.src = `https://flagcdn.com/w640/${c}.png`; bigFlags.set(c, f); }
   return f;
 }
-const picOf = it => { if(!it) return null; if(it.media) return it.media.el; const b = bigFlag(it.name); if(b && b.ok) return b.img; const f = flagEntry(it.name); return f && f.ok ? f.img : null; };
+const picOf = it => { if(!it) return null; if(it.media) return it.media.el; const b = bigFlag(flagKey(it)); if(b && b.ok) return b.img; const f = flagEntry(flagKey(it)); return f && f.ok ? f.img : null; };
 const guessQ = () => clamp(Math.round(+S.guessSec || 5), 2, 15);
 const guessRound = () => guessQ() + 2.6;
 function itemTime(k){
@@ -3903,7 +4008,7 @@ function drawRaceBubbles(g, P, W, H, t, tp, vals, pos, N, cL, cR, top, bot, u, A
   const ph = bot - top, asp = (cR - cL)/ph, B = bubbleState(t, N, asp);
   const ord = L.arr.map((_, i) => i).filter(i => B.r[i] > 0).sort((a, b) => B.r[b] - B.r[a]);
   for(const i of ord){
-    const it = L.arr[i], r = B.r[i]*ph, x = cL + B.x[i]*ph, y = top + B.y[i]*ph, c = S.raceStyle === 'clean' || S.colorMode === 'rainbow' ? raceColor(i) : RACE_PAL[i % RACE_PAL.length], pic = racePic(it);
+    const it = L.arr[i], r = B.r[i]*ph, x = cL + B.x[i]*ph, y = top + B.y[i]*ph, c = it.color || (S.raceStyle === 'clean' || S.colorMode === 'rainbow' ? raceColor(i) : RACE_PAL[i % RACE_PAL.length]), pic = racePic(it);
     if(r < 2) continue;
     g.globalAlpha = A; g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c; if(P.theme){ g.shadowColor = c; g.shadowBlur = r*0.3; } g.fill(); g.restore();
     if(pic && r > u*0.03){ g.save(); g.beginPath(); g.arc(x, y, r*0.9, 0, 7); g.clip(); cover(g, pic, x - r*0.9, y - r*0.9, r*1.8, r*1.8); g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(x - r, y - r, 2*r, 2*r); g.restore(); }
@@ -3996,7 +4101,7 @@ const SHARE_SKIP = ['ytTitle','ytDesc','ytTags','ytComment','ytPrivacy','channel
 $('shareBtn').onclick = async () => {
   try {
     const s = {}; Object.keys(DEF).forEach(k => { if(!SHARE_SKIP.includes(k) && JSON.stringify(S[k]) !== JSON.stringify(DEF[k])) s[k] = S[k]; });
-    const data = {v:1, S:s, labels: raceLabels, items: items.map(i => [i.name, i.raw, i.value, i.yt || '', i.fact || '', i.series || 0])};
+    const data = {v:1, S:s, labels: raceLabels, items: items.map(i => { const a = [i.name, i.raw, i.value, i.yt || '', i.fact || '', i.series || 0]; if(i.country || i.color || i.pic) a.push(i.country || '', i.color || '', i.pic || ''); return a; })};
     const url = location.origin + location.pathname + '#p=' + await b64z(JSON.stringify(data));
     $('shareUrl').value = url; $('shareUrl').hidden = false;
     try { await navigator.clipboard.writeText(url); $('projMsg').textContent = 'Share link copied. Whoever opens it gets this project (list, look and settings) and can watch it play.'; }
@@ -4011,12 +4116,13 @@ async function openShared(){
     await saveProject();
     await startFresh({...(d.S || {})});
     raceLabels = d.labels || [];
-    items = (d.items || []).map(([name, raw, value, yt, fact, series]) => newItem({name, raw, value, yt, fact, series: series || null}));
+    items = (d.items || []).map(([name, raw, value, yt, fact, series, country, color, pic]) => newItem({name, raw, value, yt, fact, series: series || null, country: country || '', color: color || '', pic: pic || ''}));
     $('bulk').value = listText(); renderList(); rebuild(); await saveProject();
     setStatus('Opened a shared project. It is saved in your Recent projects.');
     const need = items.filter(i => i.yt && ytId(i.yt));
     await mapLimit(need, 6, async it => { it.media = await fetchThumb(ytId(it.yt)); });
     if(need.length){ renderList(); rebuild(); autosave(); }
+    loadPicLinks();
     return true;
   } catch(e){ setStatus('That share link could not be opened: ' + e.message); return false; }
 }

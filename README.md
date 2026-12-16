@@ -48,3 +48,9 @@ Everything runs in your browser. Nothing is uploaded, except the item texts sent
 - **Cut into Shorts**: split a ranking into 2–4 vertical parts, each with its own hook and a "Part 2 is next" ending.
 - **Trending ideas**: turn today's YouTube trending videos in a country into a ranking.
 - **Share link**: copy a link that opens the project (list, look and settings) for someone else.
+
+## Bar races from Excel
+
+- `bar-race-template.xlsx`: an empty template. Fill in the **Data** sheet (Name, optional Country / Picture / Colour, then one column per year), change **Settings** and **Key moments**, then use **Import CSV / Excel…**.
+- `example-international-goals.xlsx`: a filled-in example with real data: men's international goals 2000–2026, from Wikipedia (December 2026). It is also the template "Most international goals 2000 → 2026".
+- Empty cells keep the number from the year before. Set "Numbers in the table are" to "Amount each year" to have the app add up yearly numbers.
