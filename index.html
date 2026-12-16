@@ -18,8 +18,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 430px;min-height:calc(100v
 @media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
 .stage{padding:18px;display:flex;flex-direction:column;gap:12px;position:sticky;top:0;align-self:start}
 @media(max-width:980px){.stage{position:static}}
-.screen{background:#000;border-radius:10px;overflow:hidden;display:flex;justify-content:center;align-items:center;max-height:72vh}
+.screen{position:relative;background:#000;border-radius:10px;overflow:hidden;display:flex;justify-content:center;align-items:center;max-height:72vh}
 #out{display:block;max-width:100%;max-height:72vh;width:auto;height:auto}
+.clipv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:2}
+.clipskip{position:absolute;right:10px;bottom:10px;z-index:3;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.clipv[hidden],.clipskip[hidden]{display:none}
 .transport{display:flex;gap:10px;align-items:center}
 .transport input[type=range]{flex:1}
 #time{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;white-space:nowrap}
@@ -110,7 +113,7 @@ button:disabled{opacity:.5;cursor:default}
 <header><h1>Ranking pillars video maker</h1><p>3D pillar countdowns, bar races and head-to-heads. Paste a list, add pictures, press Export.</p><div class="hist"><button id="undo" disabled title="Undo (Ctrl+Z)">↶ Undo</button><button id="redo" disabled title="Redo (Ctrl+Shift+Z)">↷ Redo</button></div></header>
 <main>
 <section class="stage">
-  <div class="screen"><canvas id="out" width="1280" height="720"></canvas></div>
+  <div class="screen"><canvas id="out" width="1280" height="720"></canvas><video id="clipv" class="clipv" playsinline hidden></video><button id="clipSkip" class="clipskip" hidden>Skip ▸</button></div>
   <div class="transport">
     <button id="play" class="main" aria-label="Play">▶ Play</button>
     <input id="scrub" type="range" min="0" max="10" step="0.01" value="0" aria-label="Timeline">
@@ -296,7 +299,7 @@ button:disabled{opacity:.5;cursor:default}
       <div><label for="bop">Opacity %</label><input id="bop" type="number" min="10" max="100" step="5"></div>
     </div>
     <h3>Channel intro & outro clips</h3>
-    <p class="note">Upload once per channel. They're kept in this browser and added to the start and end of every export of this channel's projects. The preview here doesn't play them.</p>
+    <p class="note">Upload once per channel. They're kept in this browser and added to the start and end of every export of this channel's projects. The preview plays them too when you press Play from the start (press Skip to jump past them).</p>
     <div class="btns"><button id="cinBtn">Intro clip…</button><button id="cinClear">Remove</button><input id="cinFile" type="file" accept="video/*" hidden><span class="fname" id="cinName">No intro clip.</span></div>
     <div class="btns"><button id="coutBtn">Outro clip…</button><button id="coutClear">Remove</button><input id="coutFile" type="file" accept="video/*" hidden><span class="fname" id="coutName">No outro clip.</span></div>
     <label class="chk"><input id="useClips" type="checkbox"> Add them to this project's videos</label>
@@ -2570,9 +2573,37 @@ async function startSound(){
   srcNode = ctx.createBufferSource(); srcNode.buffer = buf; srcNode.connect(ctx.destination);
   cur = performance.now()/1000 - t0; srcNode.start(0, clamp(cur, 0, buf.duration));
 }
+let clipPhase = null;
+const previewClips = () => S.useClips && !silent ? chClips : {};
+function startClip(kind){
+  const c = previewClips()[kind], v = $('clipv'); if(!c) return false;
+  c.url = c.url || URL.createObjectURL(c.blob);
+  clipPhase = kind; playing = true; $('play').textContent = '❚❚ Pause';
+  if(v.src !== c.url) v.src = c.url;
+  v.hidden = false; $('clipSkip').hidden = false; $('clipSkip').textContent = `Skip ${kind} ▸`;
+  v.currentTime = 0; v.muted = false;
+  v.play().catch(() => { v.muted = true; v.play().catch(() => endClip()); });
+  return true;
+}
+function hideClip(){
+  const v = $('clipv'); clipPhase = null; v.pause(); v.hidden = true; $('clipSkip').hidden = true; updateTimeline();
+}
+function endClip(){
+  const k = clipPhase; if(!k) return; hideClip();
+  if(k === 'intro' && playing){ cur = 0; playMain(); }
+  else { playing = false; $('play').textContent = '▶ Play'; }
+}
+$('clipv').onended = endClip;
+$('clipv').ontimeupdate = () => { const v = $('clipv'); if(clipPhase) $('time').textContent = `${clipPhase === 'intro' ? 'Intro' : 'Outro'} ${fmtT(v.currentTime)} / ${fmtT(v.duration || 0)}`; };
+$('clipSkip').onclick = endClip;
 function play(){
   if(!L) return;
+  if(clipPhase){ playing = true; $('play').textContent = '❚❚ Pause'; $('clipv').play().catch(()=>{}); return; }
   if(cur >= total() - 0.05) cur = 0;
+  if(cur < 0.05 && startClip('intro')) return;
+  playMain();
+}
+function playMain(){
   playing = true; t0 = performance.now()/1000 - cur;
   $('play').textContent = '❚❚ Pause';
   startSound();
@@ -2581,6 +2612,7 @@ function play(){
 }
 function pause(){
   playing = false; $('play').textContent = '▶ Play'; cancelAnimationFrame(raf); stopSound();
+  if(clipPhase) $('clipv').pause();
   items.forEach(i => { if(i.media && i.media.kind==='video') i.media.el.pause(); });
   if(recorder && recorder.state === 'recording') recorder.stop();
 }
@@ -2588,12 +2620,13 @@ function loop(){
   if(!playing) return;
   cur = performance.now()/1000 - t0;
   const T = total();
-  if(cur >= T){ cur = T; updateScene(cur); draw(cur); updateTimeline(); pause(); return; }
+  if(cur >= T){ cur = T; updateScene(cur); draw(cur); updateTimeline(); pause(); startClip('outro'); return; }
   updateScene(cur); draw(cur); $('scrub').value = cur; $('time').textContent = `${fmtT(cur)} / ${fmtT(T)}`;
   raf = requestAnimationFrame(loop);
 }
 $('play').onclick = () => playing ? pause() : play();
 $('scrub').addEventListener('input', () => {
+  if(clipPhase){ hideClip(); playing = false; $('play').textContent = '▶ Play'; }
   cur = parseFloat($('scrub').value); t0 = performance.now()/1000 - cur;
   if(playing) startSound();
   else { updateScene(cur); draw(cur); $('time').textContent = `${fmtT(cur)} / ${fmtT(total())}`; }
