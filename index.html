@@ -136,7 +136,7 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     <label for="tpl">Start from a template (opens as a new project; your current one stays in Recent projects)</label>
     <div class="row2" style="grid-template-columns:minmax(0,1fr) auto"><select id="tpl"></select><button id="tplGo">Use template</button></div>
     <label for="mode">Video type</label>
-    <select id="mode"><option value="pillars">3D pillars countdown</option><option value="race">Bar race over the years</option><option value="versus">Head-to-head (2–5 items)</option><option value="map">World map countdown</option><option value="guess">Guess the … quiz (rounds)</option><option value="swipe">Higher or lower? (swipe game)</option><option value="counter">One number climbing over time</option></select>
+    <select id="mode"><option value="pillars">3D pillars countdown</option><option value="race">Bar race over the years</option><option value="versus">Head-to-head (2–5 items)</option><option value="map">World map countdown</option><option value="guess">Guess the … quiz (rounds)</option><option value="swipe">Higher or lower? (swipe game)</option><option value="counter">One number climbing over time</option><option value="tier">Tier list (S, A, B, C, D)</option><option value="thennow">Then vs now</option><option value="bracket">Bracket / knockout</option><option value="lines">Line chart race over the years</option><option value="zoom">Size comparison (zooming out)</option><option value="timeline">Timeline / history</option><option value="choice">Fact or myth? (two-choice quiz)</option></select>
     <p class="note" id="modeMsg" hidden></p>
     <div class="mode-only" data-modes="guess">
       <label for="guessAsk">Question at the top</label><input id="guessAsk" type="text" maxlength="60">
@@ -145,6 +145,11 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
       <label class="chk"><input id="guessShowVal" type="checkbox"> Show the number under the answer</label>
       <p class="note">Each line is one round and the name is the answer; a number is optional. Countries get their flag by themselves. For anything else, give the item a picture, or a [clue] to show as text.</p>
     </div>
+    <div class="mode-only" data-modes="choice">
+      <div class="row3"><div><label for="choiceA">Answer 1</label><input id="choiceA" type="text" maxlength="16"></div><div><label for="choiceB">Answer 2</label><input id="choiceB" type="text" maxlength="16"></div><div><label for="choiceSec">Seconds to answer</label><input id="choiceSec" type="number" min="2" max="15" step="1"></div></div>
+      <p class="note">e.g. FACT / MYTH, TRUE / FALSE, NEPAL / INDIA. End each line with the right one: “Nepal has never been colonised - FACT [reason]”.</p>
+    </div>
+    <div class="mode-only" data-modes="zoom"><label for="zoomBy">Size by</label><select id="zoomBy"><option value="height">Height (the number is a height or length)</option><option value="area">Area (the number is an area, e.g. km²)</option></select></div>
     <div class="mode-only" data-modes="swipe"><p class="note">Two at a time: the next item slides in with its number hidden, then it is revealed with HIGHER or LOWER. With order “Keep my list order” your order is used; otherwise the items are mixed. Seconds per item (under 5.) sets the pace.</p></div>
     <div class="mode-only" data-modes="counter"><p class="note">One big number climbing through your list in its order, e.g. <b>1900 - 1.6B</b>, <b>1927 - 2B</b>, … A line along the bottom grows with it. Give an item a picture or a [fact] to pop it up as a milestone.</p></div>
   </details>
@@ -317,8 +322,8 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
   <details>
     <summary>5. Timing & sound</summary>
     <div class="row3">
-      <div class="mode-only" data-modes="pillars map"><label for="per">Sec per item</label><input id="per" type="number" min="0.8" max="20" step="0.1"></div>
-      <div class="mode-only" data-modes="race"><label for="racePer">Sec per year</label><input id="racePer" type="number" min="0.5" max="20" step="0.1"></div>
+      <div class="mode-only" data-modes="pillars map tier thennow bracket zoom timeline swipe counter"><label for="per">Sec per item</label><input id="per" type="number" min="0.8" max="20" step="0.1"></div>
+      <div class="mode-only" data-modes="race lines"><label for="racePer">Sec per year</label><input id="racePer" type="number" min="0.5" max="20" step="0.1"></div>
       <div class="mode-only" data-modes="versus"><label for="vsGrow">Growing sec</label><input id="vsGrow" type="number" min="2" max="30" step="0.5"></div>
       <div><label for="intro">Intro sec</label><input id="intro" type="number" min="0" max="15" step="0.1"></div>
       <div><label for="outro">Ending sec</label><input id="outro" type="number" min="1" max="20" step="0.1"></div>
@@ -335,7 +340,7 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
       <div><label for="hookText">Hook text</label><input id="hookText" type="text" maxlength="40"></div>
       <div><label for="hookSub">Second line (optional)</label><input id="hookSub" type="text" maxlength="50"></div>
     </div>
-    <div class="mode-only" data-modes="race"><label for="raceTop">Bars on screen</label><input id="raceTop" type="number" min="3" max="20" step="1"></div>
+    <div class="mode-only" data-modes="race lines"><label for="raceTop">Bars on screen</label><input id="raceTop" type="number" min="3" max="20" step="1"></div>
     <label>Background music (MP3, WAV, M4A…)</label>
     <div class="btns" style="margin-top:0"><button id="musicBtn">Choose music…</button><button id="musicClear">No music</button><input id="music" type="file" accept="audio/*,video/*" hidden></div>
     <p class="note" id="musicName">No music chosen.</p>
@@ -461,6 +466,448 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
 <script src="lib/world.js"></script>
 <script>
 {
+/* ==== M2 START (extra video types) ==== */
+/* Extra video types: tier list, then vs now, bracket, line race, size zoom, timeline, two-choice quiz.
+   Loaded before the main script; everything here is only called after the main script has run. */
+const M2 = {dur:{}, time:{}, draw:{}, items:{}, check:{}, help:{}, sfx:{}, prep:{}, cues:{}};
+const M2_MODES = ['tier', 'thennow', 'bracket', 'lines', 'zoom', 'timeline', 'choice'];
+const M2_NAMES = {tier:'Tier list (S, A, B, C, D)', thennow:'Then vs now', bracket:'Bracket / knockout', lines:'Line chart race over the years',
+  zoom:'Size comparison (zooming out)', timeline:'Timeline / history', choice:'Fact or myth? (two-choice quiz)'};
+const TABLE_MODES = ['race', 'thennow', 'lines'];
+const isTab = (m) => TABLE_MODES.includes(m === undefined ? S.mode : m);
+
+/* ---------- small helpers ---------- */
+const m2e = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+function m2Wrap(g, text, maxW, maxLines){
+  const words = String(text || '').split(/\s+/).filter(Boolean), lines = []; let cur = '';
+  for(const w of words){ const t = cur ? cur + ' ' + w : w; if(g.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } }
+  if(cur) lines.push(cur);
+  if(lines.length > maxLines){ const keep = lines.slice(0, maxLines); keep[maxLines - 1] += '…'; return keep; }
+  return lines;
+}
+function m2FitLines(g, text, weight, size, maxW, maxH, maxLines, fam){
+  let s = size, lines;
+  for(let i = 0; i < 40; i++){ g.font = `${weight} ${s}px ${fam || FAM}`; lines = m2Wrap(g, text, maxW, maxLines);
+    if(lines.length*s*1.15 <= maxH && lines.every(l => g.measureText(l).width <= maxW)) break; s *= 0.93; }
+  return {size: s, lines};
+}
+function m2Card(g, x, y, w, h, r, fill, stroke, lw){
+  rrect(g, x, y, w, h, r); g.fillStyle = fill; g.fill();
+  if(stroke){ g.lineWidth = lw || 2; g.strokeStyle = stroke; g.stroke(); }
+}
+function m2Pic(g, it, x, y, w, h, r){
+  const pic = picOf(it); if(!pic) return false;
+  g.save(); rrect(g, x, y, w, h, r); g.clip(); cover(g, pic, x, y, w, h); g.restore(); return true;
+}
+function m2Tile(g, it, k, n, x, y, s, r){
+  // picture tile, or a coloured tile with the name when there is no picture
+  if(m2Pic(g, it, x, y, s, s, r)) return true;
+  g.save(); rrect(g, x, y, s, s, r); g.fillStyle = itemColor(it, k, n); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const f = m2FitLines(g, it.name, 800, s*0.24, s*0.86, s*0.8, 3);
+  f.lines.forEach((l, i) => g.fillText(l, x + s/2, y + s/2 + (i - (f.lines.length - 1)/2)*f.size*1.12));
+  g.restore(); return false;
+}
+function m2Header(g, W, H, t){
+  const u = Math.min(W, H), port = W/H < 1, text = S.title, sub = S.sub;
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const fs = fitFont(g, text, 900, u*(port ? 0.07 : 0.085), W*(port ? 0.88 : 0.7), FAM_T), y = H*(port ? 0.09 : 0.1);
+  g.lineWidth = fs*0.15; g.strokeStyle = '#000'; g.strokeText(text, W/2, y); g.fillStyle = '#fff'; g.fillText(text, W/2, y);
+  if(sub){ const f2 = fitFont(g, sub, 800, u*0.04, W*0.7); g.lineWidth = f2*0.15; g.strokeText(sub, W/2, y + fs*0.85); g.fillStyle = S.unitc; g.fillText(sub, W/2, y + fs*0.85); }
+  g.restore();
+}
+const m2Acc = () => S.unitc || '#f7b98f';
+const m2Raw = it => String(it.raw || '').trim();
+function m2Pct(a, b){ if(!a) return b ? 100 : 0; return (b - a)/Math.abs(a)*100; }
+const m2PctTxt = p => (p >= 0 ? '+' : '−') + (Math.abs(p) >= 100 ? Math.round(Math.abs(p)) : Math.abs(p).toFixed(1)) + '%';
+
+/* ---------- 1. tier list ---------- */
+const TIER_ROWS = ['S', 'A', 'B', 'C', 'D', 'F'];
+const TIER_COL = {S:'#ff5d5d', A:'#ff9f45', B:'#ffd24a', C:'#7ed957', D:'#4fb3ff', F:'#b07cff'};
+M2.items.tier = () => items.filter(i => i.name);
+M2.prep.tier = L => {
+  const letters = L.arr.map(i => { const r = m2Raw(i).toUpperCase(); return TIER_ROWS.includes(r) ? r : null; });
+  if(letters.every(Boolean)) L.tier = letters;
+  else {
+    const byV = [...L.arr].sort((a, b) => b.value - a.value), n = byV.length, rank = new Map(byV.map((it, k) => [it, k/n]));
+    L.tier = L.arr.map((it, k) => letters[k] || (() => { const q = rank.get(it); return q < 0.1 ? 'S' : q < 0.3 ? 'A' : q < 0.6 ? 'B' : q < 0.85 ? 'C' : 'D'; })());
+  }
+  L.rows = TIER_ROWS.filter(r => r !== 'F' || L.tier.includes('F'));
+};
+const tierPer = () => Math.max(1.2, +S.per || 3);
+M2.dur.tier = () => L.n*tierPer() + 1.2;
+M2.time.tier = k => mainStart() + k*tierPer() + tierPer()*0.55;
+M2.check.tier = named => named.length < 2 ? 'Add at least 2 items. Write the tier after the name: “Momo - S”, “Sel roti - A”… (S, A, B, C, D or F). With numbers instead, the tool sorts them into tiers for you.' : '';
+M2.help.tier = 'One item per line with its tier: <b>Momo - S</b>, <b>Sel roti - A</b> (S, A, B, C, D or F). Or give numbers (<b>Name - 403M</b>) and the tool picks the tiers. Pictures make it look best.';
+M2.draw.tier = (g, W, H, t) => {
+  const u = Math.min(W, H), port = W/H < 1, n = L.n, per = tierPer(), rows = L.rows;
+  m2Header(g, W, H, t);
+  const bx = W*0.04, bw = W*0.92, by = H*(port ? 0.2 : 0.2), bh = H*(port ? 0.7 : 0.76), rh = bh/rows.length, lw = Math.min(rh*1.05, bw*0.14);
+  const step = (t - mainStart())/per, cur = Math.floor(step), f = step - cur;
+  const landed = k => k < cur || (k === cur && f >= 0.78);
+  // slot positions
+  const slots = new Map(), counts = {};
+  L.arr.forEach((it, k) => { const r = L.tier[k]; counts[r] = (counts[r] || 0) + 1; });
+  const tile = {}; rows.forEach(r => { const c = counts[r] || 0, avail = bw - lw - rh*0.12; tile[r] = Math.min(rh*0.84, c ? (avail - rh*0.08*(c - 1))/c : rh*0.84); });
+  const used = {}; L.arr.forEach((it, k) => { const r = L.tier[k], j = used[r] = (used[r] || 0); used[r]++; const ri = rows.indexOf(r), s = tile[r];
+    slots.set(k, {x: bx + lw + rh*0.08 + j*(s + rh*0.08), y: by + ri*rh + (rh - s)/2, s}); });
+  g.save();
+  rows.forEach((r, i) => {
+    const y = by + i*rh;
+    g.fillStyle = 'rgba(12,12,16,0.72)'; g.fillRect(bx, y, bw, rh - Math.max(2, u*0.004));
+    g.fillStyle = TIER_COL[r]; g.fillRect(bx, y, lw, rh - Math.max(2, u*0.004));
+    g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${Math.min(rh*0.55, lw*0.6)}px ${FAM_T}`; g.fillText(r, bx + lw/2, y + rh/2);
+  });
+  L.arr.forEach((it, k) => { if(!landed(k) || (k === cur && f < 1 && f >= 0.78 && false)) return; const sl = slots.get(k);
+    const pop = k === cur ? 1 + 0.12*Math.sin(clamp((f - 0.78)/0.22, 0, 1)*Math.PI) : 1, s = sl.s*pop;
+    m2Tile(g, it, k, n, sl.x + (sl.s - s)/2, sl.y + (sl.s - s)/2, s, s*0.08); });
+  // the item being placed
+  if(cur >= 0 && cur < n && f < 0.78 && t >= mainStart()){
+    const it = L.arr[cur], sl = slots.get(cur), r = L.tier[cur];
+    const big = u*(port ? 0.5 : 0.42), cx = W/2, cy = H*(port ? 0.5 : 0.52);
+    const appear = m2e(f/0.18), fly = sstep(clamp((f - 0.55)/0.23, 0, 1));
+    const s = big + (sl.s - big)*fly, x = (cx - big/2) + (sl.x - (cx - big/2))*fly, y = (cy - big/2) + (sl.y - (cy - big/2))*fly;
+    if(fly < 1){ g.globalAlpha = 0.6*(1 - fly)*appear; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+    g.save(); g.globalAlpha = appear; const sc = 0.85 + 0.15*appear;
+    g.translate(x + s/2, y + s/2); g.scale(sc, sc); g.translate(-(x + s/2), -(y + s/2));
+    g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = u*0.03; m2Tile(g, it, cur, n, x, y, s, s*0.08); g.shadowBlur = 0;
+    if(fly < 0.6){
+      const a2 = 1 - fly/0.6;
+      g.globalAlpha = appear*a2; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = '#fff';
+      const nf = fitFont(g, it.name, 800, u*0.06, W*0.8, FAM_T); g.lineWidth = nf*0.14; g.strokeStyle = '#000'; g.lineJoin = 'round';
+      g.strokeText(it.name, cx, y + s + u*0.02); g.fillText(it.name, cx, y + s + u*0.02);
+      const bp = sstep(clamp((f - 0.22)/0.15, 0, 1)); if(bp > 0){ const bs = u*0.11*m2e(bp); g.globalAlpha = appear*a2;
+        g.fillStyle = TIER_COL[r]; rrect(g, x + s - bs*0.7, y - bs*0.3, bs, bs, bs*0.2); g.fill(); g.fillStyle = '#111'; g.textBaseline = 'middle';
+        g.font = `900 ${bs*0.62}px ${FAM_T}`; g.fillText(r, x + s - bs*0.2, y - bs*0.3 + bs/2); }
+    }
+    g.restore();
+  }
+  g.restore();
+};
+M2.sfx.tier = ({whoosh, ding, fx}) => { for(let k = 0; k < L.n; k++){ const a = mainStart() + k*tierPer(); if(S.whooshEach) whoosh(a + tierPer()*0.5, 0.5, 0.2*fx); ding(M2.time.tier(k)); } };
+
+/* ---------- 2. then vs now ---------- */
+M2.items.thennow = () => {
+  const a = items.filter(i => i.name && i.series && i.series.length >= 2);
+  const ch = it => m2Pct(it.series[0], it.series[it.series.length - 1]);
+  if(S.order === 'list') return a;
+  return [...a].sort((x, y) => S.order === 'desc' ? ch(y) - ch(x) : ch(x) - ch(y));
+};
+const tnPer = () => Math.max(2.5, (+S.per || 3.5)*1.3);
+M2.dur.thennow = () => L.n*tnPer() + 0.6;
+M2.time.thennow = k => mainStart() + k*tnPer() + tnPer()*0.55;
+M2.check.thennow = named => raceLabels.length < 2 ? 'Then vs now needs two numbers per item. Paste a table: first row “Name, 2011, 2021”, then one row per item (with more year columns, the first and last are used).' : '';
+M2.help.thennow = 'Paste a table. First row: <b>Name, 2011, 2021</b> then one row per item: <b>Kathmandu, 1744240, 2041587</b>. With more columns, the first and the last are compared. Order “Smallest first” saves the biggest growth for last.';
+M2.draw.thennow = (g, W, H, t) => {
+  const u = Math.min(W, H), port = W/H < 1, per = tnPer(), n = L.n;
+  m2Header(g, W, H, t);
+  const step = (t - mainStart())/per, k = clamp(Math.floor(step), 0, n - 1), f = t < mainStart() ? 0 : step - k;
+  const it = L.arr[k], a = it.series[0], b = it.series[it.series.length - 1], p = m2Pct(a, b);
+  const l0 = raceLabels[0] || 'THEN', l1 = raceLabels[raceLabels.length - 1] || 'NOW';
+  const inA = m2e(f/0.15), out = k < n - 1 ? sstep(clamp((f - 0.9)/0.1, 0, 1)) : 0, slide = (1 - inA)*W*0.25 - out*W*0.25, alpha = inA*(1 - out);
+  g.save(); g.globalAlpha = alpha; g.translate(slide, 0);
+  // counter of position
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,0.7)'; g.font = `700 ${u*0.03}px ${FAM}`;
+  g.fillText(`${k + 1} / ${n}`, W/2, H*(port ? 0.175 : 0.215));
+  // picture + name
+  const ps = u*(port ? 0.2 : 0.16), py = H*(port ? 0.21 : 0.25);
+  const hasPic = m2Pic(g, it, W/2 - ps/2, py, ps, ps, ps*0.12);
+  const ny = hasPic ? py + ps + u*0.05 : py + u*0.05, nf = fitFont(g, it.name, 900, u*0.07, W*0.85, FAM_T);
+  g.lineJoin = 'round'; g.lineWidth = nf*0.14; g.strokeStyle = '#000'; g.strokeText(it.name, W/2, ny); g.fillStyle = '#fff'; g.fillText(it.name, W/2, ny);
+  // two bars
+  const grow = m2e(clamp((f - 0.12)/0.35, 0, 1)), mx = Math.max(a, b, 1e-9);
+  const base = H*0.93, top = ny + u*0.09, bhMax = base - top - u*0.1, bwid = Math.min(W*0.2, u*0.28), gap = Math.min(W*0.16, u*0.3);
+  [[a, l0, W/2 - gap/2 - bwid, 'rgba(255,255,255,0.55)'], [b, l1, W/2 + gap/2, S.color || '#e0587a']].forEach(([v, lab, x, col], j) => {
+    const gg = j ? m2e(clamp((f - 0.25)/0.35, 0, 1)) : grow, h = Math.max(u*0.005, bhMax*(v/mx)*gg);
+    g.fillStyle = col; rrect(g, x, base - h, bwid, h, u*0.012); g.fill();
+    g.fillStyle = '#fff'; g.font = `800 ${u*0.034}px ${FAM}`; g.textBaseline = 'top'; g.fillText(lab, x + bwid/2, base + u*0.012);
+    g.textBaseline = 'bottom'; const vf = Math.min(u*0.06, bwid*0.32); themeValue(g, fmtV(v*gg), x + bwid/2, base - h - u*0.012, vf, 'center');
+  });
+  g.textBaseline = 'middle';
+  // change badge
+  const bp = sstep(clamp((f - 0.6)/0.12, 0, 1));
+  if(bp > 0){
+    const txt = m2PctTxt(p), bs = u*0.06*(0.6 + 0.4*m2e(bp)), up = p >= 0; g.font = `900 ${bs}px ${FAM_T}`;
+    const tw = g.measureText(txt).width + bs*1.6, bx = W/2 - tw/2, byy = base - bhMax*0.55;
+    g.globalAlpha = alpha*bp; g.fillStyle = up ? '#1fbf6a' : '#e5484d'; rrect(g, bx, byy - bs*0.8, tw, bs*1.6, bs*0.8); g.fill();
+    g.fillStyle = '#fff'; g.fillText((up ? '▲ ' : '▼ ') + txt.replace(/^[+−]/, ''), W/2, byy + bs*0.04);
+  }
+  g.restore();
+};
+M2.sfx.thennow = ({whoosh, tick, ding, fx}) => { for(let k = 0; k < L.n; k++){ const a = mainStart() + k*tnPer(); if(S.whooshEach && k) whoosh(a - 0.15, 0.5, 0.2*fx); ding(a + tnPer()*0.62); } };
+M2.cues.thennow = (it) => `${it.name}: ${fmtV(it.series[0])} → ${fmtV(it.series[it.series.length - 1])} (${m2PctTxt(m2Pct(it.series[0], it.series[it.series.length - 1]))})`;
+
+/* ---------- 3. bracket ---------- */
+M2.items.bracket = () => items.filter(i => i.name && i.value > 0);
+function seedOrder(P){ let a = [1]; while(a.length < P){ const m = a.length*2 + 1; a = a.flatMap(s => [s, m - s]); } return a; }
+M2.prep.bracket = L => {
+  const byV = [...L.arr].sort((a, b) => b.value - a.value); let P = 1; while(P*2 <= Math.min(16, byV.length)) P *= 2;
+  if(P < 2){ L.br = null; return; }
+  const seeds = byV.slice(0, P), order = seedOrder(P).map(s => seeds[s - 1]);
+  const rounds = [order]; while(rounds[rounds.length - 1].length > 1){ const prev = rounds[rounds.length - 1], nx = [];
+    for(let i = 0; i < prev.length; i += 2){ const x = prev[i], y = prev[i + 1]; nx.push(S.order === 'asc' ? (x.value <= y.value ? x : y) : (x.value >= y.value ? x : y)); } rounds.push(nx); }
+  const matches = []; for(let r = 0; r < rounds.length - 1; r++) for(let i = 0; i < rounds[r].length; i += 2) matches.push({r, i: i/2, a: rounds[r][i], b: rounds[r][i + 1], w: rounds[r + 1][i/2]});
+  L.br = {P, rounds, matches, R: rounds.length - 1, seedOf: new Map(seeds.map((s, k) => [s, k + 1]))};
+};
+const brPer = () => Math.max(1.4, (+S.per || 3.5)*0.8);
+M2.dur.bracket = () => (L.br ? L.br.matches.length*brPer() : 1) + 2.4;
+M2.time.bracket = k => mainStart() + k*brPer() + brPer()*0.6;
+M2.check.bracket = named => named.filter(i => i.value > 0).length < 4 ? 'A bracket needs at least 4 items with numbers (4, 8 or 16 are used; extra items are left out). The bigger number wins each match; choose order “Smallest first” to let the smaller number win.' : '';
+M2.help.bracket = 'One item per line with its number: <b>Name - 403M</b>. The top 4, 8 or 16 are seeded (1 vs 16, 2 vs 15…) and the bigger number wins each match. Order “Smallest first” makes the smaller number win.';
+function brSlot(W, H, port, br, r, i){
+  // r = round (0 = first), i = index within that round's list of entrants
+  const R = br.R, n = br.rounds[r].length;
+  if(r === R) return {x: W/2, y: H*(port ? 0.55 : 0.56)};
+  const half = n/2, side = i < half ? 0 : 1, j = side ? i - half : i;
+  if(!port){
+    const top = H*0.2, bot = H*0.95, cols = R, colW = (W*0.42)/cols, x = side ? W - W*0.06 - r*colW - colW*0.42 : W*0.06 + r*colW + colW*0.42;
+    const y = top + (bot - top)*(j + 0.5)/half; return {x, y};
+  }
+  const left = W*0.04, right = W*0.96, rows = R, rowH = (H*0.34)/rows, y = side ? H*0.97 - r*rowH - rowH*0.5 : H*0.2 + r*rowH + rowH*0.5;
+  return {x: left + (right - left)*(j + 0.5)/half, y};
+}
+M2.draw.bracket = (g, W, H, t) => {
+  const u = Math.min(W, H), port = W/H < 1, br = L.br; m2Header(g, W, H, t); if(!br) return;
+  const per = brPer(), M = br.matches.length, step = (t - mainStart())/per, cm = Math.floor(step), f = step - cm;
+  const done = m => m < cm || (m === cm && f >= 0.65);
+  const cardW = port ? Math.min(W*0.92/(br.P/2) - u*0.012, u*0.2) : Math.min(W*0.42/br.R*0.8, u*0.32), cardH = port ? cardW*1.15 : Math.min((H*0.75)/(br.P/2)*0.78, u*0.11);
+  // which entrants are visible in each slot
+  const shownAt = (r, i) => r === 0 ? true : (() => { const mi = br.matches.findIndex(m => m.r === r - 1 && m.i === i); return mi >= 0 && (mi < cm || (mi === cm && f >= 0.85)); })();
+  g.save(); g.lineCap = 'round';
+  // connector lines
+  for(const [mi, m] of br.matches.entries()){
+    const pa = brSlot(W, H, port, br, m.r, m.i*2), pb = brSlot(W, H, port, br, m.r, m.i*2 + 1), pn = brSlot(W, H, port, br, m.r + 1, m.i);
+    const lit = done(mi); g.strokeStyle = lit ? m2Acc() : 'rgba(255,255,255,0.22)'; g.lineWidth = Math.max(2, u*(lit ? 0.005 : 0.003));
+    const wP = lit ? (m.w === m.a ? pa : pb) : null;
+    for(const p of [pa, pb]){ if(lit && p !== wP) { g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = Math.max(2, u*0.003); } else if(lit){ g.strokeStyle = m2Acc(); g.lineWidth = Math.max(2, u*0.005); }
+      g.beginPath(); if(!port){ const mx = (p.x + pn.x)/2; g.moveTo(p.x, p.y); g.lineTo(mx, p.y); g.lineTo(mx, pn.y); g.lineTo(pn.x, pn.y); }
+      else { const my = (p.y + pn.y)/2; g.moveTo(p.x, p.y); g.lineTo(p.x, my); g.lineTo(pn.x, my); g.lineTo(pn.x, pn.y); } g.stroke(); }
+  }
+  // cards
+  const drawCard = (it, p, r, state, sc) => {
+    const w = cardW*sc, h = cardH*sc, x = p.x - w/2, y = p.y - h/2;
+    g.save(); g.globalAlpha = state === 'lost' ? 0.38 : 1;
+    if(state === 'active' || state === 'won'){ g.shadowColor = m2Acc(); g.shadowBlur = u*0.03; }
+    m2Card(g, x, y, w, h, Math.min(w, h)*0.14, 'rgba(14,14,20,0.92)', state === 'won' ? m2Acc() : 'rgba(255,255,255,0.25)', Math.max(1.5, u*0.003)); g.shadowBlur = 0;
+    if(!port){ const ps = h*0.8; const hp = m2Pic(g, it, x + h*0.1, y + h*0.1, ps, ps, ps*0.15); const tx = x + (hp ? h : h*0.15);
+      g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitFont(g, it.name, 700, h*0.34, x + w - tx - h*0.12); g.fillText(it.name, tx, y + h*0.36);
+      g.fillStyle = 'rgba(255,255,255,0.6)'; fitFont(g, '#' + br.seedOf.get(it), 600, h*0.24, w*0.3); g.fillText('#' + br.seedOf.get(it), tx, y + h*0.72);
+      if(state !== 'idle'){ g.fillStyle = m2Acc(); g.textAlign = 'right'; fitFont(g, fmtV(it.value), 800, h*0.3, w*0.4); g.fillText(fmtV(it.value), x + w - h*0.15, y + h*0.72); }
+    } else { const ps = w*0.8; const hp = m2Pic(g, it, x + w*0.1, y + w*0.08, ps, ps, ps*0.15);
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; const ty = hp ? y + w*0.08 + ps + (h - w*0.08 - ps)/2 : y + h/2;
+      fitFont(g, it.name, 700, w*0.17, w*0.92); g.fillText(it.name, x + w/2, ty); }
+    g.restore();
+  };
+  for(let r = 0; r <= br.R; r++) br.rounds[r].forEach((it, i) => {
+    if(!shownAt(r, i)) return; const p = brSlot(W, H, port, br, r, i);
+    const mi = r < br.R ? br.matches.findIndex(m => m.r === r && m.i === Math.floor(i/2)) : -1;
+    let state = 'idle', sc = r === br.R ? 1.35 : 1;
+    if(mi >= 0){ if(mi === cm && f < 0.65) state = 'active'; else if(done(mi)) state = br.matches[mi].w === it ? 'won' : 'lost'; }
+    if(state === 'active') sc *= 1 + 0.05*Math.sin(f*Math.PI*6);
+    if(r > 0){ const pm = br.matches.findIndex(m => m.r === r - 1 && m.i === i); if(pm === cm) sc *= m2e((f - 0.85)/0.15); }
+    drawCard(it, p, r, r === br.R ? 'won' : state, sc);
+  });
+  // champion banner
+  const ce = clamp((t - (mainStart() + M*per))/0.8, 0, 1);
+  if(ce > 0){ const ch = br.rounds[br.R][0], p = brSlot(W, H, port, br, br.R, 0);
+    g.globalAlpha = m2e(ce); g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = '#ffd24a'; const cf = u*0.05;
+    g.font = `900 ${cf}px ${FAM_T}`; g.lineWidth = cf*0.14; g.strokeStyle = '#000'; g.lineJoin = 'round';
+    const yy = p.y - cardH*0.75 - u*0.02; g.strokeText('👑 CHAMPION', p.x, yy); g.fillText('👑 CHAMPION', p.x, yy); }
+  g.restore();
+};
+M2.sfx.bracket = ({tick, ding, boom, fx}) => { if(!L.br) return; L.br.matches.forEach((m, k) => { const a = mainStart() + k*brPer(); tick(a + 0.05, 520, 0.2); ding(a + brPer()*0.62); }); };
+
+/* ---------- 4. line chart race ---------- */
+M2.items.lines = () => { const a = items.filter(i => i.name && i.series && i.series.length >= 2); const top = Math.max(2, +S.raceTop || 10);
+  return a.length <= top ? a : [...a].sort((x, y) => y.series[y.series.length - 1] - x.series[x.series.length - 1]).slice(0, top); };
+M2.dur.lines = () => Math.max(1, (raceLabels.length - 1)*(+S.racePer || 2)) + 2.5;
+M2.time.lines = k => mainStart() + (+S.racePer || 2)*(raceLabels.length - 1);
+M2.check.lines = named => raceLabels.length < 3 ? 'A line race needs numbers for 3 or more years. Paste a table: first row “Name, 2000, 2001, 2002…”, then one row per item (or get it from the World Bank under 1.).' : '';
+M2.help.lines = 'Paste a table. First row: <b>Name, 2000, 2001, …</b> then one row per item. Up to “Bars on screen” lines are drawn (the biggest at the end). Seconds per year is under 5.';
+M2.draw.lines = (g, W, H, t) => {
+  const u = Math.min(W, H), port = W/H < 1, Y = raceLabels.length, per = +S.racePer || 2, arr = L.arr, n = arr.length;
+  m2Header(g, W, H, t);
+  const pos = clamp((t - mainStart())/per, 0, Y - 1), j = Math.floor(pos), fr = pos - j;
+  const valAt = (it, p) => { const a = Math.floor(p), b = Math.min(Y - 1, a + 1), e = p - a; return it.series[a] + (it.series[b] - it.series[a])*e; };
+  const gx0 = W*(port ? 0.1 : 0.08), gx1 = W*(port ? 0.72 : 0.8), gy0 = H*(port ? 0.22 : 0.2), gy1 = H*(port ? 0.82 : 0.88);
+  // smooth y max over the visible part
+  let mx = 0; for(const it of arr){ for(let q = 0; q <= j; q++) mx = Math.max(mx, it.series[q]); mx = Math.max(mx, valAt(it, pos)); }
+  mx = mx*1.12 || 1;
+  const span = Math.max(pos, Math.min(Y - 1, 3)), X = p => gx0 + (gx1 - gx0)*(p/span), Yv = v => gy1 - (gy1 - gy0)*(v/mx);
+  g.save();
+  { const yr = raceLabels[Math.round(pos)] ?? ''; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillStyle = 'rgba(255,255,255,0.22)';
+    g.font = `900 ${u*(port ? 0.14 : 0.18)}px ${FAM_T}`; g.fillText(yr, gx1 - u*0.02, gy1 - u*0.02); }
+  // grid
+  const stepV = (() => { const raw = mx/4, p10 = Math.pow(10, Math.floor(Math.log10(raw))); for(const m of [1, 2, 2.5, 5, 10]) if(raw <= m*p10) return m*p10; return raw; })();
+  g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = Math.max(1, u*0.0015); g.fillStyle = 'rgba(255,255,255,0.55)'; g.font = `600 ${u*0.022}px ${FAM}`; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for(let v = 0; v <= mx; v += stepV){ const y = Yv(v); g.beginPath(); g.moveTo(gx0, y); g.lineTo(gx1, y); g.stroke(); g.fillText(S.prefix + short(v), gx0 - u*0.01, y); }
+  g.textAlign = 'center'; g.textBaseline = 'top'; const ls = Math.max(1, Math.ceil(span/8));
+  for(let q = 0; q <= Math.min(Y - 1, Math.ceil(pos)); q += ls) g.fillText(raceLabels[q], X(q), gy1 + u*0.012);
+  // lines
+  const ends = [];
+  arr.forEach((it, k) => { const col = itemColor(it, items.indexOf(it), items.length);
+    g.strokeStyle = col; g.lineWidth = u*0.006; g.lineJoin = g.lineCap = 'round'; g.beginPath();
+    for(let q = 0; q <= j; q++){ const x = X(q), y = Yv(it.series[q]); q ? g.lineTo(x, y) : g.moveTo(x, y); }
+    const ex = X(pos), ey = Yv(valAt(it, pos)); if(j > 0 || fr > 0) g.lineTo(ex, ey); g.stroke();
+    ends.push({it, col, x: ex, y: ey, v: valAt(it, pos)}); });
+  // labels at line ends, pushed apart
+  ends.sort((a, b) => a.y - b.y); const lh = Math.min(u*0.052, (gy1 - gy0)/Math.max(1, ends.length)*0.98);
+  for(let i = 1; i < ends.length; i++) ends[i].ly = Math.max(ends[i].y, (ends[i - 1].ly ?? ends[i - 1].y) + lh);
+  if(ends.length) ends[0].ly = ends[0].ly ?? ends[0].y;
+  const over = (ends.length ? ends[ends.length - 1].ly : 0) - gy1; if(over > 0) ends.forEach(e => e.ly -= over);
+  const rank = [...ends].sort((a, b) => b.v - a.v);
+  ends.forEach(e => { const ps = lh*0.86, lx = e.x + u*0.012;
+    g.fillStyle = e.col; g.beginPath(); g.arc(e.x, e.y, u*0.008, 0, 7); g.fill();
+    g.strokeStyle = e.col; g.lineWidth = Math.max(1, u*0.002); g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(lx, e.ly); g.stroke();
+    const hp = picOf(e.it); let tx = lx + u*0.006;
+    if(hp){ g.save(); g.beginPath(); g.arc(tx + ps/2, e.ly, ps/2, 0, 7); g.clip(); cover(g, hp, tx, e.ly - ps/2, ps, ps); g.restore(); g.strokeStyle = e.col; g.lineWidth = Math.max(2, u*0.003); g.beginPath(); g.arc(tx + ps/2, e.ly, ps/2, 0, 7); g.stroke(); tx += ps + u*0.008; }
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = `700 ${lh*0.42}px ${FAM}`;
+    const nm = e.it.name.length > 16 ? e.it.name.slice(0, 15) + '…' : e.it.name; g.fillText(nm, tx, e.ly - lh*0.18);
+    g.fillStyle = e.col; g.font = `800 ${lh*0.38}px ${FAM}`; g.fillText(fmtV(e.v), tx, e.ly + lh*0.24);
+    if(rank[0] === e){ g.fillStyle = '#ffd24a'; g.font = `800 ${lh*0.34}px ${FAM}`; g.fillText('#1', tx + g.measureText(fmtV(e.v)).width + u*0.03, e.ly + lh*0.24); } });
+  // year
+  if(S.unit){ g.font = `700 ${u*0.03}px ${FAM}`; g.fillStyle = 'rgba(255,255,255,0.7)'; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText(S.unit, gx0, gy0 - u*0.012); }
+  g.restore();
+};
+M2.sfx.lines = ({tick, fx}) => { for(let q = 1; q < raceLabels.length; q++) tick(mainStart() + q*(+S.racePer || 2), 640, 0.12); };
+
+/* ---------- 5. size comparison zoom ---------- */
+M2.items.zoom = () => [...items.filter(i => i.name && i.value > 0)].sort((a, b) => a.value - b.value);
+const zmPer = () => Math.max(1.5, +S.per || 3);
+M2.dur.zoom = () => L.n*zmPer() + 1.5;
+M2.time.zoom = k => mainStart() + k*zmPer() + 0.4;
+M2.check.zoom = named => named.filter(i => i.value > 0).length < 2 ? 'Add at least 2 items with sizes, e.g. “Dharahara - 72” and “Mount Everest - 8849”. They are shown smallest first.' : '';
+M2.help.zoom = 'One item per line with its size: <b>Mount Everest - 8849</b>. They appear smallest first and the camera zooms out as they grow. Pictures (cut-outs work best) are drawn at their size; for areas choose “Size by: area” under 2.';
+const zmH = it => S.zoomBy === 'area' ? Math.sqrt(it.value) : it.value;
+M2.prep.zoom = L => {
+  let x = 0; L.zm = L.arr.map(it => { const h = zmH(it), pic = picOf(it), asp = pic && (pic.naturalWidth || pic.videoWidth || pic.width) ? (pic.naturalWidth || pic.videoWidth || pic.width)/(pic.naturalHeight || pic.videoHeight || pic.height) : 0.75;
+    const w = h*clamp(asp, 0.3, 2.2), r = {x: x + h*0.15 + w/2, w, h}; x = r.x + w/2; return r; });
+};
+M2.draw.zoom = (g, W, H, t) => {
+  const u = Math.min(W, H), port = W/H < 1, n = L.n, per = zmPer(); if(!L.zm) M2.prep.zoom(L);
+  m2Header(g, W, H, t);
+  const p = clamp((t - mainStart())/per, 0, n - 1 + 0.999), k = Math.floor(p), f = p - k, e = sstep(clamp(f/0.45, 0, 1));
+  const view = i => { const z = L.zm[i], vh = z.h/0.62, cx = z.x - (W/H)*vh*0.18; return {vh, cx}; };
+  const a = view(Math.max(0, k - 1)), b = view(k), ee = k === 0 ? 1 : e;
+  const vh = Math.exp(Math.log(a.vh) + (Math.log(b.vh) - Math.log(a.vh))*ee), cx = a.cx + (b.cx - a.cx)*ee;
+  const gy = H*(port ? 0.86 : 0.88), sc = (H*0.66)/vh, X = wx => W/2 + (wx - cx)*sc;
+  g.save();
+  g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(0, gy, W, Math.max(2, u*0.004));
+  L.arr.forEach((it, i) => { if(i > k) return; const z = L.zm[i], w = z.w*sc, h = z.h*sc, x = X(z.x) - w/2, y = gy - h;
+    if(x > W || x + w < 0 || h < 1) return;
+    const pop = i === k ? m2e(clamp(f/0.3, 0, 1)) : 1; g.globalAlpha = pop;
+    const pic = picOf(it);
+    if(pic){ g.save(); rrect(g, x, y, w, h, Math.min(w, h)*0.04); g.clip(); cover(g, pic, x, y, w, h); g.restore(); }
+    else { g.fillStyle = itemColor(it, i, n); rrect(g, x, y, w, h, Math.min(w, h)*0.06); g.fill(); }
+    if(h > H*0.04){ const fs = clamp(h*0.08, u*0.022, u*0.05); g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineJoin = 'round';
+      g.font = `800 ${fs}px ${FAM}`; g.lineWidth = fs*0.18; g.strokeStyle = '#000'; g.fillStyle = '#fff';
+      const nm = it.name, vy = y - fs*0.3; g.strokeText(nm, X(z.x), vy - fs*1.05); g.fillText(nm, X(z.x), vy - fs*1.05);
+      g.fillStyle = m2Acc(); const vt = shown(it) + (S.unit ? ' ' + S.unit : ''); g.strokeText(vt, X(z.x), vy); g.fillText(vt, X(z.x), vy); }
+  });
+  g.restore();
+};
+M2.sfx.zoom = ({whoosh, ding, fx}) => { for(let k = 0; k < L.n; k++){ if(S.whooshEach && k) whoosh(mainStart() + k*zmPer() - 0.1, 0.8, 0.22*fx); ding(M2.time.zoom(k)); } };
+
+/* ---------- 6. timeline ---------- */
+M2.items.timeline = () => items.filter(i => i.name).map((it, k) => [it, k]).sort((a, b) => (a[0].value || 0) - (b[0].value || 0) || a[1] - b[1]).map(x => x[0]);
+const tlPer = () => Math.max(2, +S.per || 3.5);
+M2.dur.timeline = () => L.n*tlPer() + 0.8;
+M2.time.timeline = k => mainStart() + k*tlPer() + 0.3;
+M2.check.timeline = named => named.length < 2 ? 'Add at least 2 events: “Republic declared - 2008 [Nepal became a federal republic]”.' : '';
+M2.help.timeline = 'One event per line: <b>Event - year</b> and an optional [detail]: <b>Republic declared - 2008 [Nepal became a federal republic]</b>. They are sorted by year. Add pictures for the best look.';
+M2.draw.timeline = (g, W, H, t) => {
+  const u = Math.min(W, H), port = W/H < 1, n = L.n, per = tlPer();
+  m2Header(g, W, H, t);
+  const p = clamp((t - mainStart())/per, 0, n - 1), k = Math.floor(p + 1e-6), f = (t - mainStart())/per - k, cam = Math.max(0, k - 1 + sstep(clamp(f/0.35, 0, 1)));
+  const sp = port ? H*0.3 : W*0.42, lineY = port ? 0 : H*0.6, lineX = port ? W*0.16 : 0;
+  const posOf = i => port ? {x: lineX, y: H*0.55 + (i - (k === 0 ? 0 : cam))*sp} : {x: W*0.62 + (i - (k === 0 ? 0 : cam))*sp, y: lineY};
+  g.save();
+  g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = Math.max(3, u*0.006); g.beginPath();
+  if(port){ g.moveTo(lineX, H*0.18); g.lineTo(lineX, H); } else { g.moveTo(0, lineY); g.lineTo(W, lineY); } g.stroke();
+  L.arr.forEach((it, i) => { if(i > k) return; const P = posOf(i); if(port ? (P.y < H*0.1 || P.y > H*1.1) : (P.x < -sp || P.x > W + sp)) return;
+    const act = i === k, a = act ? m2e(clamp(f/0.3, 0, 1)) : 1, dim = act ? 1 : 0.55;
+    g.globalAlpha = a*dim;
+    g.fillStyle = act ? m2Acc() : '#fff'; g.beginPath(); g.arc(P.x, P.y, u*(act ? 0.018 : 0.012), 0, 7); g.fill();
+    if(act){ g.strokeStyle = m2Acc(); g.lineWidth = Math.max(2, u*0.003); g.globalAlpha = a*(1 - (f*1.5 % 1)); g.beginPath(); g.arc(P.x, P.y, u*(0.02 + 0.03*(f*1.5 % 1)), 0, 7); g.stroke(); g.globalAlpha = a; }
+    const yr = m2Raw(it) || (it.value ? String(it.value) : '');
+    const cw = port ? W*0.74 : Math.min(sp*0.92, W*0.4), up = port ? false : i % 2 === 0;
+    const pic = picOf(it), ph = pic ? cw*0.5 : 0, pad = u*0.02;
+    const ff = m2FitLines(g, it.name, 800, u*(port ? 0.045 : 0.04), cw - pad*2, u*0.12, 2, FAM_T);
+    g.font = `600 ${u*0.026}px ${FAM}`; const fl = it.fact ? m2Wrap(g, it.fact, cw - pad*2, 3) : [];
+    const ch = pad + (pic ? ph + pad : 0) + u*0.06 + ff.lines.length*ff.size*1.15 + fl.length*u*0.034 + pad;
+    const cx = port ? lineX + u*0.05 : P.x - cw/2, cy = port ? P.y - ch/2 : (up ? P.y - u*0.05 - ch : P.y + u*0.05);
+    const lift = act ? (1 - a)*u*0.04*(up ? 1 : -1) : 0;
+    g.save(); g.translate(0, lift);
+    m2Card(g, cx, cy, cw, ch, u*0.02, act ? 'rgba(14,14,20,0.9)' : 'rgba(14,14,20,0.7)', act ? m2Acc() : null, Math.max(2, u*0.003));
+    let yy = cy + pad;
+    if(pic){ g.save(); rrect(g, cx + pad, yy, cw - pad*2, ph, u*0.012); g.clip(); cover(g, pic, cx + pad, yy, cw - pad*2, ph); g.restore(); yy += ph + pad; }
+    g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = m2Acc(); g.font = `900 ${u*0.05}px ${FAM_T}`; g.fillText(yr, cx + pad, yy); yy += u*0.06;
+    g.fillStyle = '#fff'; g.font = `800 ${ff.size}px ${FAM_T}`; ff.lines.forEach(l => { g.fillText(l, cx + pad, yy); yy += ff.size*1.15; });
+    g.fillStyle = 'rgba(255,255,255,0.8)'; g.font = `600 ${u*0.026}px ${FAM}`; fl.forEach(l => { g.fillText(l, cx + pad, yy); yy += u*0.034; });
+    g.restore();
+  });
+  g.restore();
+};
+M2.sfx.timeline = ({whoosh, ding, fx}) => { for(let k = 0; k < L.n; k++){ if(S.whooshEach && k) whoosh(mainStart() + k*tlPer() - 0.2, 0.6, 0.2*fx); ding(M2.time.timeline(k)); } };
+M2.cues.timeline = it => `${m2Raw(it)}: ${it.name}${it.fact ? ' – ' + it.fact : ''}`;
+
+/* ---------- 7. two-choice quiz (fact or myth, Nepal or India…) ---------- */
+M2.items.choice = () => items.filter(i => i.name);
+const chA = () => (S.choiceA || 'FACT').trim(), chB = () => (S.choiceB || 'MYTH').trim();
+function choiceOf(it){
+  const r = m2Raw(it).toLowerCase(), a = chA().toLowerCase(), b = chB().toLowerCase();
+  if(r === a) return 0; if(r === b) return 1;
+  if(['a', '1', 'true', 'yes'].includes(r)) return 0; if(['b', '2', 'false', 'no'].includes(r)) return 1;
+  if(r && (a.startsWith(r) || r.startsWith(a))) return 0; if(r && (b.startsWith(r) || r.startsWith(b))) return 1;
+  return 0;
+}
+const chQ = () => clamp(Math.round(+S.choiceSec || 5), 2, 15), chRound = () => chQ() + 2.6;
+M2.dur.choice = () => L.n*chRound() + 0.4;
+M2.time.choice = k => mainStart() + k*chRound() + chQ();
+M2.check.choice = named => { if(!named.length) return ''; const a = chA().toLowerCase(), b = chB().toLowerCase();
+  const bad = named.filter(i => { const r = m2Raw(i).toLowerCase(); return !r || !(r === a || r === b || ['a', 'b', '1', '2', 'true', 'false', 'yes', 'no'].includes(r) || a.startsWith(r) || b.startsWith(r)); });
+  return bad.length ? `${bad.length} line${bad.length > 1 ? 's have' : ' has'} no answer. End each line with the right answer: “Everest is fully in Nepal - ${chB()}”. The two answers are set under 1. (now “${chA()}” and “${chB()}”).` : ''; };
+M2.help.choice = 'One statement per line with the right answer at the end: <b>Nepal has never been colonised - FACT</b>. Add a [reason] to show after the answer. The two answers (FACT / MYTH, NEPAL / INDIA…) are set just above.';
+M2.draw.choice = (g, W, H, t) => {
+  const u = Math.min(W, H), port = W/H < 1, n = L.n, R = chRound(), Q = chQ();
+  const k = clamp(Math.floor((t - mainStart())/R), 0, n - 1), lt = t - mainStart() - k*R, it = L.arr[k], ans = choiceOf(it);
+  const inA = m2e(clamp(lt/0.35, 0, 1)), rev = sstep(clamp((lt - Q)/0.35, 0, 1)), outA = k < n - 1 ? 1 - sstep(clamp((lt - (R - 0.3))/0.3, 0, 1)) : 1;
+  g.save(); g.globalAlpha = inA*outA;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,0.75)'; g.font = `700 ${u*0.032}px ${FAM}`;
+  g.fillText(`${S.title}  ·  ${k + 1}/${n}`, W/2, H*0.07);
+  // statement
+  const pic = picOf(it), ps = pic ? u*(port ? 0.26 : 0.22) : 0, top = H*(port ? 0.13 : 0.12);
+  if(pic){ g.save(); rrect(g, W/2 - ps*0.75, top, ps*1.5, ps, u*0.015); g.clip(); cover(g, pic, W/2 - ps*0.75, top, ps*1.5, ps); g.restore(); }
+  const sy = top + ps + u*0.03, sh = H*(port ? 0.25 : 0.27) - (pic ? ps*0.3 : 0);
+  const sf = m2FitLines(g, it.name, 900, u*(port ? 0.07 : 0.075), W*0.86, sh, 4, FAM_T);
+  g.font = `900 ${sf.size}px ${FAM_T}`; g.lineJoin = 'round'; g.lineWidth = sf.size*0.14; g.strokeStyle = '#000'; g.fillStyle = '#fff';
+  sf.lines.forEach((l, i) => { const y = sy + sf.size*0.6 + i*sf.size*1.15; g.strokeText(l, W/2, y); g.fillText(l, W/2, y); });
+  // buttons
+  const bw = port ? W*0.42 : W*0.32, bh = u*(port ? 0.13 : 0.15), by = H*(port ? 0.66 : 0.66), gap = port ? W*0.05 : W*0.06;
+  [[chA(), '#2f80ff', W/2 - gap/2 - bw], [chB(), '#ff7a2f', W/2 + gap/2]].forEach(([lab, col, x], j) => {
+    const right = j === ans, sc = rev > 0 ? (right ? 1 + 0.08*rev : 1 - 0.06*rev) : 1, a = rev > 0 && !right ? 1 - 0.6*rev : 1;
+    g.save(); g.globalAlpha = inA*outA*a; g.translate(x + bw/2, by + bh/2); g.scale(sc, sc);
+    if(rev > 0 && right){ g.shadowColor = '#2bd46d'; g.shadowBlur = u*0.04*rev; }
+    rrect(g, -bw/2, -bh/2, bw, bh, bh*0.3); g.fillStyle = rev > 0 && right ? '#1fbf6a' : col; g.fill(); g.shadowBlur = 0;
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, lab.toUpperCase(), 900, bh*0.45, bw*0.8, FAM_T);
+    g.fillText(lab.toUpperCase(), 0, 0);
+    if(rev > 0.5){ g.font = `900 ${bh*0.4}px ${FAM}`; g.textAlign = 'right'; g.fillText(right ? '✓' : '✗', bw/2 - bh*0.25, 0); }
+    g.restore();
+  });
+  // countdown
+  if(lt < Q){ const left = Math.ceil(Q - lt), fr = 1 - ((Q - lt) % 1), cy = by - u*0.09, r = u*0.045;
+    g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = u*0.008; g.beginPath(); g.arc(W/2, cy, r, 0, 7); g.stroke();
+    g.strokeStyle = m2Acc(); g.beginPath(); g.arc(W/2, cy, r, -Math.PI/2, -Math.PI/2 + Math.PI*2*(1 - fr)); g.stroke();
+    g.fillStyle = '#fff'; g.font = `900 ${r*1.1}px ${FAM_T}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(left), W/2, cy + r*0.05); }
+  // reason
+  if(rev > 0 && it.fact){ g.globalAlpha = inA*outA*rev; const ry = by + bh + u*0.07; g.font = `600 ${u*0.034}px ${FAM}`;
+    const lines = m2Wrap(g, it.fact, W*0.84, 3); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'top'; lines.forEach((l, i) => g.fillText(l, W/2, ry + i*u*0.044)); }
+  g.restore();
+};
+M2.sfx.choice = ({whoosh, tick, ding, fx}) => { for(let k = 0; k < L.n; k++){ const r0 = mainStart() + k*chRound(), Q = chQ(); if(S.whooshEach && k) whoosh(r0 - 0.3, 0.6, 0.2*fx); for(let j = 0; j < Q; j++) tick(r0 + j + 0.02, 760, 0.22); ding(r0 + Q); } };
+M2.cues.choice = (it) => `${it.name} – ${choiceOf(it) ? chB() : chA()}${it.fact ? ': ' + it.fact : ''}`;
+
+/* ==== M2 END ==== */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
@@ -534,6 +981,13 @@ Object.assign(TEMPLATES, {
   guessflag:{label:'Guess the country from its flag', mode:'guess', title:'GUESS THE COUNTRY', sub:'FROM ITS FLAG', guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, endText:'Which round was the hardest? Comment below!', unit:'', prefix:'', theme:'space', numfmt:'short',
             list:'Japan\nBrazil\nCanada\nNepal\nGermany\nSouth Korea\nMexico\nSweden\nKenya\nArgentina'},
   swipepop:{label:'Higher or lower: population (approx. 2024)', mode:'swipe', title:'HIGHER OR LOWER?', sub:'POPULATION', endText:'How many did you get right? Comment below!', unit:'People', prefix:'', theme:'nepal', per:4, numfmt:'short', list:''},
+  tierfood:{label:"Nepali food tier list (my picks — change the letters)", mode:"tier", title:"NEPALI FOOD TIER LIST", sub:"DO YOU AGREE?", unit:"", prefix:"", theme:"nepal", per:2.6, numfmt:"short", endText:"What would you change? Comment your tier list!", list:"Momo - S\nDal Bhat - S\nSel Roti - A\nSekuwa - A\nChoila - A\nYomari - B\nChatamari - B\nDhido - B\nThukpa - B\nGundruk - C\nAloo Tama - C\nKheer - C"},
+  thennowgdp:{label:"Then vs now: GDP per person in South Asia, 2000 vs 2024 (World Bank)", mode:"thennow", title:"GDP PER PERSON", sub:"2000 VS 2024", unit:"US$ per person", prefix:"$", theme:"nepal", per:3.4, numfmt:"full", order:"asc", credit:"Data: World Bank (NY.GDP.PCAP.CD)", endText:"Which country grew the most? Comment below!", list:"Name, 2000, 2024\nAfghanistan, 175, 417\nBangladesh, 397, 2593\nBhutan, 772, 4228\nIndia, 443, 2592\nMaldives, 2214, 13379\nNepal, 224, 1460\nPakistan, 642, 1479\nSri Lanka, 860, 4545"},
+  bracketarea:{label:"Bracket: biggest countries by area (World Bank)", mode:"bracket", title:"BIGGEST COUNTRY KNOCKOUT", sub:"BY AREA", unit:"km²", prefix:"", theme:"space", per:2.4, numfmt:"short", order:"desc", credit:"Data: World Bank (AG.SRF.TOTL.K2)", endText:"Did you guess the champion? Comment below!", list:"Russia - 17125190\nCanada - 15634410\nUnited States - 9831510\nChina - 9562910\nBrazil - 8510420\nAustralia - 7741220\nIndia - 3287260\nArgentina - 2780400\nKazakhstan - 2724902\nAlgeria - 2381740\nDR Congo - 2345410\nSaudi Arabia - 2149690\nMexico - 1959142\nIndonesia - 1916907\nSudan - 1878000\nLibya - 1759540"},
+  linesgdp:{label:"Line race: richest countries in South Asia, GDP per person 1990 → 2024 (World Bank)", mode:"lines", title:"RICHEST COUNTRIES IN SOUTH ASIA", sub:"GDP PER PERSON · 1990 → 2024", unit:"US$ per person", prefix:"$", theme:"nepal", racePer:0.9, raceTop:10, numfmt:"short", credit:"Data: World Bank (NY.GDP.PCAP.CD)", endText:"Where will Nepal be in 2035? Comment below!", list:"Name, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024\nBangladesh, 283, 272, 273, 281, 281, 309, 372, 379, 386, 388, 397, 395, 394, 427, 456, 480, 490, 538, 613, 679, 757, 837, 860, 958, 1094, 1224, 1649, 1811, 1965, 2130, 2249, 2483, 2716, 2551, 2593\nBhutan, 488, 401, 416, 407, 467, 530, 553, 630, 638, 685, 772, 812, 896, 1022, 1130, 1300, 1406, 1850, 1920, 1918, 2436, 2788, 2751, 2680, 2849, 2954, 3152, 3435, 3400, 3577, 3192, 3571, 3711, 3831, 4228\nIndia, 371, 306, 319, 303, 348, 375, 401, 416, 414, 442, 443, 450, 469, 544, 624, 710, 802, 1022, 993, 1095, 1348, 1445, 1429, 1433, 1554, 1584, 1708, 1950, 1966, 2041, 1907, 2240, 2280, 2434, 2592\nMaldives, 957, 1054, 1194, 1317, 1419, 1555, 1717, 1898, 1980, 2124, 2214, 3034, 3076, 3549, 4070, 3797, 5019, 5758, 6757, 6734, 7174, 7425, 7461, 8236, 8939, 9645, 9948, 10510, 11423, 11740, 7394, 10176, 11786, 12588, 13379\nNepal, 186, 196, 165, 173, 187, 198, 199, 212, 205, 209, 224, 241, 239, 246, 280, 309, 340, 385, 465, 473, 585, 786, 788, 803, 821, 876, 877, 1034, 1179, 1203, 1154, 1253, 1386, 1382, 1460\nPakistan, 344, 380, 396, 408, 400, 451, 457, 438, 424, 418, 642, 610, 600, 672, 772, 828, 901, 998, 1067, 964, 987, 1132, 1204, 1225, 1267, 1380, 1425, 1519, 1569, 1390, 1278, 1455, 1538, 1360, 1479\nSri Lanka, 491, 546, 580, 607, 678, 742, 776, 827, 848, 829, 860, 804, 835, 946, 1029, 1207, 1389, 1579, 1974, 2027, 2808, 3225, 3328, 3739, 3972, 4058, 4149, 4399, 4359, 4082, 3848, 3997, 3343, 3815, 4545"},
+  zoomarea:{label:"Size comparison: Nepal and its neighbours by area (World Bank)", mode:"zoom", title:"HOW BIG IS NEPAL?", sub:"AREA COMPARED", unit:"km²", prefix:"", theme:"nepal", per:2.8, numfmt:"full", zoomBy:"area", credit:"Data: World Bank (AG.SRF.TOTL.K2)", endText:"Did China surprise you? Comment below!", list:"Maldives - 300\nBhutan - 38390\nSri Lanka - 65610\nNepal - 147180\nBangladesh - 147570\nAfghanistan - 652860\nPakistan - 796100\nIndia - 3287260\nChina - 9562910"},
+  timelinenepal:{label:"Timeline: history of modern Nepal", mode:"timeline", title:"HISTORY OF NEPAL", sub:"1768 → 2015", unit:"", prefix:"", theme:"nepal", per:4, numfmt:"full", endText:"Which moment changed Nepal the most? Comment below!", list:"Prithvi Narayan Shah takes Kathmandu - 1768 [The start of modern, unified Nepal]\nRana rule begins - 1846 [Jung Bahadur Rana takes power after the Kot massacre]\nEnd of Rana rule - 1951 [King Tribhuvan returns and democracy is announced]\nFirst ascent of Mount Everest - 1953 [Tenzing Norgay and Edmund Hillary reach the top]\nDemocracy restored - 1990 [The first People's Movement brings back multi-party politics]\nSecond People's Movement - 2006 [Weeks of protest end direct rule by the king]\nNepal becomes a republic - 2008 [The Constituent Assembly ends the monarchy]\nGorkha earthquake - 2015 [A 7.8 earthquake on 25 April kills about 9,000 people]\nNew constitution - 2015 [Nepal becomes a federal republic with 7 provinces]"},
+  factmyth:{label:"Fact or myth? Nepal edition", mode:"choice", title:"FACT OR MYTH?", sub:"NEPAL EDITION", unit:"", prefix:"", theme:"nepal", choiceA:"FACT", choiceB:"MYTH", choiceSec:5, numfmt:"short", endText:"How many did you get right? Comment your score!", list:"Nepal's flag is the only national flag that is not a rectangle - FACT [Its two stacked triangles make it unique]\nMount Everest is entirely inside Nepal - MYTH [The border with China (Tibet) runs over the summit]\nNepal was never colonised - FACT [Nepal stayed independent through the colonial era]\nNepal uses the same time as India - MYTH [Nepal is 5 hours 45 minutes ahead of UTC, 15 minutes ahead of India]\nLumbini, the birthplace of the Buddha, is in Nepal - FACT [It is a UNESCO World Heritage Site]\nNepal has a coastline - MYTH [Nepal is landlocked between China and India]\n8 of the world's 14 highest mountains are in Nepal - FACT [Including Everest, Kangchenjunga and Lhotse]\nNepal's calendar year is the same as the English year - MYTH [Bikram Sambat is about 56 to 57 years ahead]\nNepal has 7 provinces - FACT [Set out in the 2015 constitution]"},
   counterpop:{label:'World population climbing 1900 → 2026', mode:'counter', title:'WORLD POPULATION', sub:'1900 → 2026', endText:'Where will it be in 2050? Comment below!', unit:'People', prefix:'', theme:'space', per:2.5, numfmt:'short',
             list:'1900 - 1.6B\n1927 - 2B [2 billion people]\n1960 - 3B [3 billion people]\n1974 - 4B [4 billion people]\n1987 - 5B [5 billion people]\n1999 - 6B [6 billion people]\n2011 - 7B [7 billion people]\n2022 - 8B [8 billion people]\n2026 - 8.3B'},
   goals:   {label:'Most international goals 2000 → 2026 (real data, Wikipedia)', mode:'race', title:'MOST INTERNATIONAL GOALS', sub:"Men's football · 2000 → 2026", unit:'Goals', prefix:'', theme:'stadium', racePer:2.2, raceTop:10, raceChart:'bars', raceStyle:'theme', numfmt:'full',
@@ -546,6 +1000,7 @@ Object.assign(TEMPLATES, {
 });
 TEMPLATES.swipepop.list = TEMPLATES.countries.list;
 const MODE_NAME = {pillars:'3D pillars countdown', map:'World map countdown', race:'Bar race over the years', versus:'Head-to-head', guess:'Guess the … quiz', swipe:'Higher or lower?', counter:'One number climbing'};
+Object.assign(MODE_NAME, M2_NAMES);
 $('tpl').innerHTML = Object.keys(MODE_NAME).map(m => `<optgroup label="${esc(MODE_NAME[m])}">` + Object.entries(TEMPLATES).filter(([, t]) => t.mode === m).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join('') + '</optgroup>').join('');
 function syncTpl(){ const t = TEMPLATES[$('tpl').value]; if(t && t.mode === S.mode) return; const k = Object.keys(TEMPLATES).find(k => TEMPLATES[k].mode === S.mode); if(k) $('tpl').value = k; }
 function modeCheck(){
@@ -558,6 +1013,7 @@ function modeCheck(){
   else if(S.mode === 'guess' && named.length){ const no = named.filter(i => !i.media && !flagEntry(i.name) && !i.fact); if(no.length) m = `${no.length} of ${named.length} rounds have no clue: ${no.slice(0, 4).map(i => i.name).join(', ')}${no.length > 4 ? '…' : ''}. Countries get their flag by themselves; for others add a picture or a [clue].`; }
   else if(S.mode === 'swipe' && named.length && named.length < 3) m = 'Higher or lower needs at least 3 items with numbers.';
   else if(S.mode === 'counter' && named.length && named.length < 3) m = 'Add at least 3 steps, in time order (e.g. 1900 - 1.6B, 1950 - 2.5B, 2000 - 6.1B).';
+  else if(M2.check[S.mode]) m = M2.check[S.mode](named);
   else if(S.mode === 'versus' && named.length > 5) m = `Head-to-head compares 2 to 5 items, so only your top 5 of ${named.length} are used.`;
   else if(S.mode === 'pillars' && named.length >= 3 && named.filter(i => COUNTRY.has(cnorm(i.name))).length >= named.length*0.8){ m = 'Tip: these are all countries, so the video type “World map countdown” would work too.'; warn = false; }
   el.textContent = m; el.hidden = !m; el.style.color = warn ? '#ffb4a8' : '';
@@ -572,7 +1028,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5,
   raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'2', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
-  credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
+  choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
@@ -613,8 +1069,12 @@ function parseList(text){
     const fm = line.match(/\[([^\]]*)\]\s*$/); if(fm){ fact = fm[1].trim(); line = line.slice(0, fm.index).trim(); }
     const um = line.match(/https?:\/\/\S+/); if(um){ yt = um[0]; line = line.replace(um[0], '').replace(/[\s\-–—,|;:\t]+$/, '').trim(); }
     line = line.replace(/^#?\d+\s*[.)]\s+/, '');
+    if(['tier', 'choice'].includes(S.mode)){
+      const wm = line.match(/^(.*\S)\s+[-–—|:]\s+([^-–—|:]+?)$/);
+      if(wm && !/^[-−]?[$€£₹]?[\d.,]+\s*[a-z]?$/i.test(wm[2].trim())){ const raw = wm[2].trim(); out.push(newItem({name: wm[1].trim(), raw, value: 0, yt, fact})); continue; }
+    }
     const m = line.match(/^(.*?)\s*(?:\s[-–—]\s|[,\t:|;]|\s{2,})\s*([-−]?[$€£₹]?[\d.,]+\s*[a-z]*)\s*([a-z ]*)$/i) || line.match(/^(.*\D)\s+([-−]?[$€£₹]?[\d.,]+\s*[kmbt]?)$/i);
-    if(!m){ if(yt || (S.mode === 'guess' && line.trim())) out.push(newItem({name: line.trim(), yt, fact})); continue; }
+    if(!m){ if(yt || (['guess', 'tier', 'choice', 'timeline'].includes(S.mode) && line.trim())) out.push(newItem({name: line.trim(), yt, fact})); continue; }
     const value = parseNum(m[2]);
     if(!isFinite(value)) continue;
     const neg = /^[-−]/.test(m[2].trim()); out.push(newItem({name: m[1].trim(), raw: m[2].trim().replace(/\s+/g,'').replace(/^[-−]/,'').replace(/^[$€£₹]/,''), value, yt, fact, neg}));
@@ -647,7 +1107,7 @@ function parseRace(text){
   return {labels, items: out};
 }
 function listText(){
-  if(S.mode === 'race'){
+  if(isTab()){
     const xs = [['Country', 'country'], ['Picture', 'pic'], ['Colour', 'color']].filter(([, k]) => items.some(i => i[k]));
     return [['Name', ...xs.map(x => x[0]), ...raceLabels].join(', '), ...items.map(i => [i.name, ...xs.map(([, k]) => i[k] || '-'), ...(i.series || [i.value]).map(short)].join(', '))].join('\n');
   }
@@ -730,6 +1190,7 @@ function sortedItems(){
   return a;
 }
 function modeItems(){
+  if(M2.items[S.mode]) return M2.items[S.mode]();
   if(S.mode === 'guess') return items.filter(i => i.name);
   if(S.mode === 'counter') return items.filter(i => i.name && isFinite(i.value));
   if(S.mode === 'swipe'){ const a = items.filter(i => i.value > 0 && i.name); if(S.order === 'list') return a; const R = rng(a.length*7 + 3), b = [...a];
@@ -739,7 +1200,7 @@ function modeItems(){
   return a;
 }
 function renderList(){
-  const race = S.mode === 'race';
+  const race = isTab();
   const rankOf = new Map(); [...items].filter(i=>i.value>0).sort((x,y)=>y.value-x.value).forEach((it,k)=>rankOf.set(it,k+1));
   $('list').innerHTML = items.map((it, k) => `<div class="it" data-k="${k}">
     <span class="n" draggable="true" title="Drag to reorder"><b>⋮⋮</b>#${rankOf.get(it)||'–'}</span>
@@ -993,7 +1454,7 @@ function checkTitle(){
 }
 function applyText(text){
   const old = new Map(items.map(i => [norm(i.name), i]));
-  if(S.mode === 'race'){ const r = parseRace(text); raceLabels = r.labels; items = r.items; }
+  if(isTab()){ const r = parseRace(text); raceLabels = r.labels; items = r.items; }
   else items = parseList(text);
   if(items.some(i => i.neg) && !S.drops){ S.drops = true; $('drops').checked = true; }
   items.forEach(i => { const o = old.get(norm(i.name)); if(o){ if(!i.pic || o.mediaFrom === i.pic){ i.media = o.media; i.mediaFrom = o.mediaFrom; } i.audio = o.audio; i.voice = o.voice; i.aStart = o.aStart; i.aLen = o.aLen; if(!i.yt) i.yt = o.yt; if(!i.fact) i.fact = o.fact; } });
@@ -1017,7 +1478,7 @@ async function loadPicLinks(){
 }
 $('applyBulk').onclick = () => {
   S.raceTotalVals = null; applyText($('bulk').value); changed(true); loadPicLinks();
-  listMsg(items.length ? `${items.length} items loaded.` : S.mode === 'race' ? 'No rows could be read. First row: Name, 2020, 2021… then one row per item.' : 'No lines could be read. Use the form “Name - 403M”.');
+  listMsg(items.length ? `${items.length} items loaded.` : isTab() ? 'No rows could be read. First row: Name, 2020, 2021… then one row per item.' : 'No lines could be read. Use the form “Name - 403M”.');
 };
 const listBox = $('list').parentElement;
 listBox.addEventListener('dragover', e => {
@@ -1045,7 +1506,7 @@ listBox.addEventListener('drop', async e => {
 });
 
 /* ---------- settings UI ---------- */
-const FIELDS = ['guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
+const FIELDS = ['choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
   'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText','hookText','hookSub','ytComment'];
 const CHECKS = ['guessShowVal','drops','rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
@@ -1056,10 +1517,10 @@ function fillFields(){
   CHECKS.forEach(f => { $(f).checked = !!S[f]; });
   $('blurv').textContent = S.blur; $('dimv').textContent = S.dim;
   document.querySelectorAll('.mode-only').forEach(el => el.style.display = el.dataset.modes.split(' ').includes(S.mode) ? 'block' : 'none');
-  $('bulkHelp').innerHTML = S.mode === 'race'
+  $('bulkHelp').innerHTML = M2.help[S.mode] ? M2.help[S.mode] : S.mode === 'race'
     ? 'Paste a table. First row: <b>Name, 2020, 2021, …</b> then one row per item: <b>Channel A, 150M, 190M, …</b> (no thousands commas; or paste from a spreadsheet)'
     : 'Paste one item per line: <b>Name - 403M</b>. Optional: a YouTube link and a [fact] at the end: <b>Name - 403M - https://youtu.be/… [Released 2026]</b>';
-  $('order').disabled = ['race', 'guess', 'counter'].includes(S.mode);
+  $('order').disabled = ['race', 'guess', 'counter', 'lines', 'zoom', 'timeline', 'choice'].includes(S.mode);
   syncTpl();
 }
 FIELDS.concat(CHECKS).forEach(f => $(f).addEventListener('input', () => {
@@ -1072,7 +1533,7 @@ FIELDS.concat(CHECKS).forEach(f => $(f).addEventListener('input', () => {
   if(f === 'bg' && S.bg === 'image' && !bgMedia) $('bgfile').click();
   if(f === 'pillar' && S.pillar === 'texture' && !pillarTex) $('texfile').click();
   if(f === 'mode'){
-    if(S.mode === 'race' && !items.some(i => i.series)){ raceLabels = ['Now']; items.forEach(i => i.series = [i.value]); }
+    if(isTab() && !items.some(i => i.series)){ raceLabels = ['Now']; items.forEach(i => i.series = [i.value]); }
     renderList();
   }
   fillFields();
@@ -1152,7 +1613,7 @@ function fitFont(ctx, text, weight, maxSize, maxW, fam = FAM){
   return s;
 }
 function rrect(g, x, y, w, h, r){ g.beginPath(); if(g.roundRect) g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w/2, h/2))); else g.rect(x, y, w, h); }
-const itemColor = (it, k, n) => it && it.color ? it.color : S.mode === 'race' ? `hsl(${Math.round((k*137.508 + 10) % 360)}, 68%, 56%)` : S.colorMode === 'rainbow' ? `hsl(${Math.round(k/Math.max(1,n)*300)}, 72%, 56%)` : S.color;
+const itemColor = (it, k, n) => it && it.color ? it.color : (S.mode === 'race' || S.mode === 'lines') ? `hsl(${Math.round((k*137.508 + 10) % 360)}, 68%, 56%)` : S.colorMode === 'rainbow' ? `hsl(${Math.round(k/Math.max(1,n)*300)}, 72%, 56%)` : S.color;
 
 /* ---------- backgrounds ---------- */
 function paintBg(g, W, H, kind){
@@ -1490,6 +1951,7 @@ function rebuild(){
   if(!ready) return;
   modeCheck();
   disposeGroup();
+  if(isTab() && S.mode !== 'race') items.forEach(i => { if(i.name && (!i.series || i.series.length !== raceLabels.length)) i.series = raceLabels.map(() => i.value); });
   let arr = S.mode === 'race' ? items.filter(i => i.name) : modeItems(), hm = [];
   if(S.mode === 'pillars' && S.hm > 0 && !limitTop && !limitRange && arr.length - S.hm >= 2){
     const small = new Set([...arr].sort((a,b) => a.value - b.value).slice(0, S.hm|0));
@@ -1507,7 +1969,7 @@ function rebuild(){
     $('mapMsg').textContent = !worldShapes() ? 'The world map could not be loaded.' : miss.length ? `Not found on the map, so shown with their card only: ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? '…' : ''}` : `All ${arr.length} items were found on the map.`;
     mixKey = ''; updateTimeline(); draw(cur); return;
   }
-  if(SEQ_MODES.includes(S.mode)){ L = {mode:S.mode, arr, n:arr.length}; mixKey = ''; updateTimeline(); draw(cur); return; }
+  if(SEQ_MODES.includes(S.mode)){ L = {mode:S.mode, arr, n:arr.length}; if(M2.prep[S.mode]) M2.prep[S.mode](L); mixKey = ''; updateTimeline(); draw(cur); return; }
   group = new THREE.Group(); scene.add(group);
   const ranks = new Map([...arr].sort((a,b)=>b.value-a.value).map((it,k)=>[it,k+1+rankOff()]));
   const n = arr.length, R = rng(11);
@@ -1542,7 +2004,7 @@ function rebuild(){
 let rbT; const rebuildSoon = () => { clearTimeout(rbT); rbT = setTimeout(rebuild, 250); };
 
 /* ---------- timeline & camera ---------- */
-const mainDur = () => !L ? 1 : L.mode === 'guess' ? L.n*guessRound() : L.mode === 'swipe' ? Math.max(1, (L.n - 1)*S.per) : L.mode === 'counter' ? Math.max(1, (L.n - 1)*S.per) + 1.5 : L.mode === 'race' ? raceYearsDur() + raceTailDur() : L.mode === 'versus' ? 0.3 + S.vsGrow : Math.max(0.001, (L.n-1)*S.per) + quizLen() + (L.mode === 'map' ? Math.max(1.2, S.per*0.7) : 0);
+const mainDur = () => !L ? 1 : M2.dur[L.mode] ? M2.dur[L.mode]() : L.mode === 'guess' ? L.n*guessRound() : L.mode === 'swipe' ? Math.max(1, (L.n - 1)*S.per) : L.mode === 'counter' ? Math.max(1, (L.n - 1)*S.per) + 1.5 : L.mode === 'race' ? raceYearsDur() + raceTailDur() : L.mode === 'versus' ? 0.3 + S.vsGrow : Math.max(0.001, (L.n-1)*S.per) + quizLen() + (L.mode === 'map' ? Math.max(1.2, S.per*0.7) : 0);
 const hmDur = () => L && L.hm && L.hm.length ? clamp(1.4 + L.hm.length*0.75, 3, 12) : 0;
 const hookDur = () => S.hook ? 2.4 : 0;
 const IN = () => S.intro + hookDur();
@@ -2514,6 +2976,7 @@ function draw(t, o = {}){
     } else if(L.mode === 'guess') drawGuess(g, W, H, t);
     else if(L.mode === 'swipe') drawSwipe(g, W, H, t);
     else if(L.mode === 'counter') drawCounter(g, W, H, t);
+    else if(M2.draw[L.mode]) M2.draw[L.mode](g, W, H, t);
     else {
       const cp = camAt(t, W/H, o.shift || 0);
       camera.position.set(...cp.pos); camera.lookAt(...cp.look);
@@ -2697,7 +3160,8 @@ async function buildMix(rate){
   } else if(SEQ_MODES.includes(L.mode)){
     const tick = (tb, f, v) => { const o = off.createOscillator(), gn = off.createGain(); o.type = 'triangle'; o.frequency.value = f; gn.gain.setValueAtTime(0, tb); gn.gain.linearRampToValueAtTime(v*fx, tb + 0.005); gn.gain.exponentialRampToValueAtTime(0.001, tb + 0.16); o.connect(gn).connect(master); o.start(tb); o.stop(tb + 0.18); };
     const ding = tb => { [880, 1320].forEach((f, j) => tick(tb + j*0.09, f, 0.3)); };
-    for(let k = 0; k < n; k++){
+    if(M2.sfx[L.mode]) M2.sfx[L.mode]({whoosh, tick, ding, boom, fx});
+    else for(let k = 0; k < n; k++){
       if(L.mode === 'guess'){ const r0 = mainStart() + k*guessRound(), Q = guessQ(); if(S.whooshEach) whoosh(r0 - 0.3, 0.7, 0.22*fx); for(let j = 0; j < Q; j++) tick(r0 + j + 0.02, 760, 0.22); ding(r0 + Q); }
       else if(L.mode === 'swipe'){ if(k === 0) continue; const s0 = mainStart() + (k - 1)*S.per; if(S.whooshEach && k > 1) whoosh(s0 - 0.1, 0.6, 0.22*fx); tick(itemTime(k), L.arr[k].value >= L.arr[k-1].value ? 1320 : 520, 0.35); }
       else if(k > 0 && (L.arr[k].fact || L.arr[k].media)) ding(itemTime(k));
@@ -3510,7 +3974,7 @@ $('importFile').onchange = async e => {
     let rows = data.rows.filter(r => r.some(x => String(x ?? '').trim()));
     if(st.perYear) rows = runningTotals(rows);
     const r = rowsToText(rows);
-    if(r.mode === 'race' || S.mode === 'race'){ S.mode = r.mode; }
+    if(r.mode === 'race' ? !isTab() : S.mode === 'race'){ S.mode = r.mode; }
     if(moms){
       const ev = moms.rows.filter(m => String(m[0] ?? '').trim() && String(m[1] ?? '').trim() && !/^(year|when|column)/i.test(String(m[0]).trim())).map(m => `${String(m[0]).trim()} ${String(m[1]).trim()}`);
       if(ev.length){ S.raceEvents = ev.join('\n'); st.done.push('raceEvents'); }
@@ -3615,7 +4079,7 @@ function srtText(){
       cues.push([Math.max(IN(), a), a + S.racePer - 0.1, `${y}: ${top[0].name} leads with ${fmtV(top[1])} ${S.unit}`]); });
   } else if(SEQ_MODES.includes(L.mode)){
     L.arr.forEach((it, k) => { const a = itemTime(k), v = it.value > 0 ? ` – ${shown(it)} ${S.unit}` : '';
-      cues.push([a, a + (L.mode === 'guess' ? 2.4 : Math.max(0.8, S.per*0.4)), L.mode === 'guess' ? `Round ${k + 1}: ${it.name}${S.guessShowVal ? v : ''}` : `${it.name}${it.fact ? ': ' + it.fact : ''}${v}`]); });
+      cues.push([a, a + (L.mode === 'guess' ? 2.4 : Math.max(0.8, S.per*0.4)), M2.cues[L.mode] ? M2.cues[L.mode](it) : L.mode === 'guess' ? `Round ${k + 1}: ${it.name}${S.guessShowVal ? v : ''}` : `${it.name}${it.fact ? ': ' + it.fact : ''}${v}`]); });
   } else {
     const w = [...L.arr].sort((a,b) => b.value - a.value)[0];
     cues.push([mainStart(), endStart() - 0.2, L.arr.map(i => i.name).join(' vs ')], [endStart(), endStart() + S.outro, `Winner: ${w.name} – ${shown(w)} ${S.unit}`]);
@@ -3884,7 +4348,7 @@ function wkCols(){
   const yearCols = T.heads.filter(isYearHead).length;
   $('wkName').innerHTML = opts; $('wkName').value = String(Math.max(0, g.name));
   $('wkNum').innerHTML = (yearCols >= 3 ? `<option value="years">All year columns (${yearCols}) — bar race</option>` : '') + opts;
-  $('wkNum').value = yearCols >= 3 && S.mode === 'race' ? 'years' : String(Math.max(0, g.num));
+  $('wkNum').value = yearCols >= 3 && isTab() ? 'years' : String(Math.max(0, g.num));
   wkPreview();
 }
 function wkRows(){
@@ -3938,8 +4402,8 @@ $('wkUse').onclick = async () => {
   try {
     const T = wk.tables[+$('wkTable').value], {rows, labels} = wkRows(), years = !!labels;
     if(!rows.length) throw new Error('no rows with numbers in that column');
-    if(years && S.mode !== 'race'){ S.mode = 'race'; }
-    if(!years && S.mode === 'race'){ S.mode = 'pillars'; }
+    if(years && !isTab()){ S.mode = 'race'; }
+    if(!years && isTab()){ S.mode = 'pillars'; }
     const old = new Map(items.map(i => [norm(i.name), i]));
     const list = rows.map(r => newItem({name: r.name, value: r.value, raw: rawOf(r.value), series: r.series || null, media: (old.get(norm(r.name)) || {}).media || null, _link: r.link}));
     if($('wkPics').checked){
@@ -4031,8 +4495,8 @@ $('ysGo').onclick = async () => {
 };
 
 /* ---------- shared for the new 2D video types ---------- */
-const FLAT_MODES = ['race', 'map', 'guess', 'swipe', 'counter'];
-const SEQ_MODES = ['guess', 'swipe', 'counter'];
+const FLAT_MODES = ['race', 'map', 'guess', 'swipe', 'counter', ...M2_MODES];
+const SEQ_MODES = ['guess', 'swipe', 'counter', ...M2_MODES];
 const bigFlags = new Map();
 function bigFlag(name){
   const c = COUNTRY.get(cnorm(name)); if(!c) return null;
@@ -4045,6 +4509,7 @@ const picOf = it => { if(!it) return null; if(it.media) return it.media.el; cons
 const guessQ = () => clamp(Math.round(+S.guessSec || 5), 2, 15);
 const guessRound = () => guessQ() + 2.6;
 function itemTime(k){
+  if(M2.time[L.mode]) return M2.time[L.mode](k);
   if(L.mode === 'guess') return mainStart() + k*guessRound() + guessQ();
   if(L.mode === 'swipe') return k ? mainStart() + (k - 1)*S.per + S.per*0.55 : mainStart();
   if(L.mode === 'counter') return mainStart() + k*S.per;
