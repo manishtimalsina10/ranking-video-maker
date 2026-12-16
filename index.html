@@ -136,7 +136,7 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     <label for="tpl">Start from a template (opens as a new project; your current one stays in Recent projects)</label>
     <div class="row2" style="grid-template-columns:minmax(0,1fr) auto"><select id="tpl"></select><button id="tplGo">Use template</button></div>
     <label for="mode">Video type</label>
-    <select id="mode"><option value="pillars">3D pillars countdown</option><option value="race">Bar race over the years</option><option value="versus">Head-to-head (2–5 items)</option><option value="map">World map countdown</option><option value="guess">Guess the … quiz (rounds)</option><option value="swipe">Higher or lower? (swipe game)</option><option value="counter">One number climbing over time</option><option value="tier">Tier list (S, A, B, C, D)</option><option value="thennow">Then vs now</option><option value="bracket">Bracket / knockout</option><option value="lines">Line chart race over the years</option><option value="zoom">Size comparison (zooming out)</option><option value="timeline">Timeline / history</option><option value="choice">Fact or myth? (two-choice quiz)</option></select>
+    <select id="mode"><option value="pillars">3D pillars countdown</option><option value="race">Bar race over the years</option><option value="versus">Head-to-head (2–5 items)</option><option value="map">World map countdown</option><option value="guess">Guess the … quiz (rounds)</option><option value="swipe">Higher or lower? (swipe game)</option><option value="counter">One number climbing over time</option><option value="tier">Tier list (S, A, B, C, D)</option><option value="thennow">Then vs now</option><option value="bracket">Bracket / knockout</option><option value="lines">Line chart race over the years</option><option value="zoom">Size comparison (zooming out)</option><option value="timeline">Timeline / history</option><option value="choice">Fact or myth? (two-choice quiz)</option><option value="mcq">MCQ quiz: 4 options, countdown, answer + explanation (GK, Loksewa…)</option></select>
     <p class="note" id="modeMsg" hidden></p>
     <div class="mode-only" data-modes="guess">
       <label for="guessAsk">Question at the top</label><input id="guessAsk" type="text" maxlength="60">
@@ -148,6 +148,10 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     <div class="mode-only" data-modes="choice">
       <div class="row3"><div><label for="choiceA">Answer 1</label><input id="choiceA" type="text" maxlength="16"></div><div><label for="choiceB">Answer 2</label><input id="choiceB" type="text" maxlength="16"></div><div><label for="choiceSec">Seconds to answer</label><input id="choiceSec" type="number" min="2" max="15" step="1"></div></div>
       <p class="note">e.g. FACT / MYTH, TRUE / FALSE, NEPAL / INDIA. End each line with the right one: “Nepal has never been colonised - FACT [reason]”.</p>
+    </div>
+    <div class="mode-only" data-modes="mcq">
+      <div class="row3"><div><label for="mcqSec">Seconds to answer</label><input id="mcqSec" type="number" min="3" max="60" step="1"></div><div><label for="mcqHold">Seconds to show the answer</label><input id="mcqHold" type="number" min="2" max="30" step="0.5"></div><div><label for="mcqCheck">Score check every … questions (0 = off)</label><input id="mcqCheck" type="number" min="0" max="50" step="1"></div></div>
+      <p class="note">One question per line: <b>question | A | B | C | D | answer [explanation]</b>. 2 to 5 options work. Start a new section with <b>## Topic</b>. Nepali (Devanagari) text works. Each question takes about <span id="mcqPer">16</span> s, so 100 questions make a <span id="mcqLong">27</span>-minute video.</p>
     </div>
     <div class="mode-only" data-modes="zoom"><label for="zoomBy">Size by</label><select id="zoomBy"><option value="height">Height (the number is a height or length)</option><option value="area">Area (the number is an area, e.g. km²)</option></select></div>
     <div class="mode-only" data-modes="swipe"><p class="note">Two at a time: the next item slides in with its number hidden, then it is revealed with HIGHER or LOWER. With order “Keep my list order” your order is used; otherwise the items are mixed. Seconds per item (under 5.) sets the pace.</p></div>
@@ -406,7 +410,7 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
       <div><label for="res">Resolution</label><select id="res"><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K</option></select></div>
     </div>
     <div class="row2">
-      <div><label for="fps">Frame rate</label><select id="fps"><option value="30">30 fps</option><option value="60">60 fps</option></select></div>
+      <div><label for="fps">Frame rate</label><select id="fps"><option value="15">15 fps (smallest file, fastest: good for quizzes and long videos)</option><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></div>
       <div><label for="quality">File size</label><select id="quality"><option value="standard">Standard (smaller)</option><option value="high">High</option><option value="max">Maximum</option></select></div>
     </div>
     <label class="chk"><input id="endScreen" type="checkbox"> Leave room for YouTube end-screen boxes (the video shrinks to the top at the very end)</label>
@@ -425,6 +429,10 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     <div class="row2" style="grid-template-columns:minmax(0,1fr) 90px;align-items:end">
       <button id="cutShorts" style="margin-top:6px">Make Shorts: cut this video into 9:16 parts</button>
       <div><label for="partsN">Parts</label><select id="partsN"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+    </div>
+    <div class="mode-only" data-modes="mcq">
+      <div class="row3" style="align-items:end"><button id="mcqShorts">One 9:16 Short per question</button><div><label for="mcqFrom">From question</label><input id="mcqFrom" type="number" min="1" step="1"></div><div><label for="mcqTo">To question</label><input id="mcqTo" type="number" min="1" step="1"></div></div>
+      <p class="note">Each Short is one question with its countdown, answer and explanation, and ends with a “full test on my channel” banner. Upload a few a day and link them to the full video.</p>
     </div>
     <div><label for="shortSec">Longest Short, in seconds (rankings speed up to fit; 0 = no limit)</label><input id="shortSec" type="number" min="0" max="180" step="5"></div>
     <p class="note">Rankings are cut by rank (#10–#7, #6–#4, #3–#1); other video types are cut by time. Each part gets a “PART 1/3” tag and an ending that points to the next part.</p>
@@ -475,9 +483,9 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
 /* Extra video types: tier list, then vs now, bracket, line race, size zoom, timeline, two-choice quiz.
    Loaded before the main script; everything here is only called after the main script has run. */
 const M2 = {dur:{}, time:{}, draw:{}, items:{}, check:{}, help:{}, sfx:{}, prep:{}, cues:{}};
-const M2_MODES = ['tier', 'thennow', 'bracket', 'lines', 'zoom', 'timeline', 'choice'];
+const M2_MODES = ['tier', 'thennow', 'bracket', 'lines', 'zoom', 'timeline', 'choice', 'mcq'];
 const M2_NAMES = {tier:'Tier list (S, A, B, C, D)', thennow:'Then vs now', bracket:'Bracket / knockout', lines:'Line chart race over the years',
-  zoom:'Size comparison (zooming out)', timeline:'Timeline / history', choice:'Fact or myth? (two-choice quiz)'};
+  zoom:'Size comparison (zooming out)', timeline:'Timeline / history', choice:'Fact or myth? (two-choice quiz)', mcq:'MCQ quiz (4 options, answer + explanation)'};
 const TABLE_MODES = ['race', 'thennow', 'lines'];
 const isTab = (m) => TABLE_MODES.includes(m === undefined ? S.mode : m);
 
@@ -912,6 +920,126 @@ M2.draw.choice = (g, W, H, t) => {
 M2.sfx.choice = ({whoosh, tick, ding, fx}) => { for(let k = 0; k < L.n; k++){ const r0 = mainStart() + k*chRound(), Q = chQ(); if(S.whooshEach && k) whoosh(r0 - 0.3, 0.6, 0.2*fx); for(let j = 0; j < Q; j++) tick(r0 + j + 0.02, 760, 0.22); ding(r0 + Q); } };
 M2.cues.choice = (it) => `${it.name} – ${choiceOf(it) ? chB() : chA()}${it.fact ? ': ' + it.fact : ''}`;
 
+
+/* ---------- 8. MCQ quiz (four options, countdown, answer + explanation) ---------- */
+M2.items.mcq = () => items.filter(i => i.name);
+const MCQ_L = ['A', 'B', 'C', 'D', 'E'], MCQ_C = ['#2f80ff', '#ff7a2f', '#9b5cff', '#12b5a5', '#e0457b'];
+const mcqQ = () => clamp(Math.round(+S.mcqSec || 10), 3, 60), mcqA = () => clamp(+S.mcqHold || 6, 2, 30), mcqRound = () => 0.4 + mcqQ() + mcqA();
+const MCQ_SEC = 2.6, MCQ_CHK = 3.6;
+function mcqAns(it){
+  const r = m2Raw(it), o = it.opts || [], u = r.toUpperCase().replace(/^\(?(OPTION\s*)?/, '').replace(/[).:\s]+$/, '');
+  if(/^[A-E]$/.test(u) && MCQ_L.indexOf(u) < o.length) return MCQ_L.indexOf(u);
+  if(/^[1-5]$/.test(u) && +u <= o.length) return +u - 1;
+  const lo = r.toLowerCase(), i = o.findIndex(x => x.trim().toLowerCase() === lo);
+  return i;
+}
+function mcqSch(){
+  const key = [L.n, mcqQ(), mcqA(), +S.mcqCheck || 0, L.arr.map(i => i.topic || '').join('\u0001')].join('|');
+  if(L._mk === key) return L._ms;
+  const out = [], every = Math.max(0, Math.round(+S.mcqCheck || 0)), R = mcqRound(), topics = new Set(L.arr.map(i => i.topic || ''));
+  let t = mainStart(), tp = null, sec = 0, since = 0;
+  L.arr.forEach((it, k) => {
+    const top = it.topic || '';
+    if(topics.size > 1 && top !== tp){ const n2 = L.arr.slice(k).findIndex(x => (x.topic || '') !== top); sec++;
+      out.push({kind:'sec', t, d:MCQ_SEC, topic: top || 'More questions', sec, from: k + 1, to: n2 < 0 ? L.n : k + n2}); t += MCQ_SEC; }
+    tp = top;
+    out.push({kind:'q', t, d:R, k}); t += R; since++;
+    if(every && since >= every && k < L.n - 1){ out.push({kind:'chk', t, d:MCQ_CHK, from: k + 2 - since, to: k + 1}); t += MCQ_CHK; since = 0; }
+  });
+  L._mk = key; L._ms = {out, dur: t - mainStart() + 0.4, q: out.filter(s => s.kind === 'q')};
+  return L._ms;
+}
+M2.prep.mcq = L2 => { L2._mk = null; };
+M2.dur.mcq = () => mcqSch().dur;
+M2.time.mcq = k => { const s = mcqSch().q[k]; return s ? s.t + 0.4 + mcqQ() : mainStart(); };
+M2.check.mcq = named => { if(!named.length) return '';
+  const bad = named.filter(i => !i.opts || i.opts.length < 2 || mcqAns(i) < 0);
+  return bad.length ? `${bad.length} question${bad.length > 1 ? 's need' : ' needs'} options and an answer, e.g. “${esc((bad[0].name || '').slice(0, 40))} | option A | option B | option C | option D | B [why]”.` : ''; };
+M2.help.mcq = 'One question per line: <b>question | A | B | C | D | answer [explanation]</b>. The answer is a letter (A–D) or the option text. Start a section with a line like <b>## Geography</b>. Or import an Excel / CSV file: <a href="mcq-template.xlsx" download>download the MCQ template</a>.';
+function mcqWrapDraw(g, text, x, y, w, h, size, maxLines, weight, fam, align = 'center', stroke = true){
+  const f = m2FitLines(g, text, weight || 800, size, w, h, maxLines, fam || FAM_T); g.font = `${weight || 800} ${f.size}px ${fam || FAM_T}`;
+  g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round'; const lh = f.size*1.18, y0 = y + h/2 - (f.lines.length - 1)*lh/2;
+  f.lines.forEach((l, i) => { const yy = y0 + i*lh, xx = align === 'center' ? x + w/2 : x; if(stroke){ g.lineWidth = f.size*0.13; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(l, xx, yy); } g.fillText(l, xx, yy); });
+  return f;
+}
+function mcqPill(g, text, x, y, fs, fill, ink, align = 'left'){
+  g.save(); g.font = `800 ${fs}px ${FAM}`; const w = g.measureText(text).width + fs*1.2, x0 = align === 'center' ? x - w/2 : align === 'right' ? x - w : x;
+  rrect(g, x0, y - fs*0.8, w, fs*1.6, fs*0.8); g.fillStyle = fill; g.fill(); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x0 + w/2, y + fs*0.04); g.restore(); return w;
+}
+function mcqAt(t){ const S2 = mcqSch().out; let lo = 0, hi = S2.length - 1; if(!S2.length) return null; if(t < S2[0].t) return S2[0];
+  while(lo < hi){ const m = (lo + hi + 1) >> 1; if(S2[m].t <= t) lo = m; else hi = m - 1; } return S2[lo]; }
+M2.draw.mcq = (g, W, H, t) => {
+  const s = mcqAt(t); if(!s || t >= s.t + s.d) return;
+  const u = Math.min(W, H), port = W/H < 1, lt = t - s.t, inA = m2e(clamp(lt/0.4, 0, 1)), outA = 1 - sstep(clamp((lt - (s.d - 0.3))/0.3, 0, 1));
+  const acc = m2Acc(); g.save(); g.globalAlpha = inA*outA;
+  if(s.kind === 'sec' || s.kind === 'chk'){
+    const cw = W*(port ? 0.86 : 0.62), ch = H*(port ? 0.34 : 0.5), cx = W/2 - cw/2, cy = H/2 - ch/2, sc = 0.94 + 0.06*inA;
+    g.translate(W/2, H/2); g.scale(sc, sc); g.translate(-W/2, -H/2);
+    g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = u*0.05; m2Card(g, cx, cy, cw, ch, u*0.03, 'rgba(12,16,32,.88)', acc, u*0.005); g.restore();
+    g.fillStyle = acc; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if(s.kind === 'sec'){
+      g.font = `800 ${u*0.034}px ${FAM}`; g.fillText(`SECTION ${s.sec}`, W/2, cy + ch*0.2);
+      g.fillStyle = '#fff'; mcqWrapDraw(g, s.topic.toUpperCase(), cx + cw*0.06, cy + ch*0.3, cw*0.88, ch*0.36, u*0.1, 2, 900);
+      g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `600 ${u*0.032}px ${FAM}`; g.fillText(`Questions ${s.from}–${s.to}`, W/2, cy + ch*0.82);
+    } else {
+      g.font = `900 ${u*0.06}px ${FAM_T}`; g.fillText('SCORE CHECK ✍', W/2, cy + ch*0.22);
+      g.fillStyle = '#fff'; mcqWrapDraw(g, `How many of questions ${s.from}–${s.to} did you get right?`, cx + cw*0.07, cy + ch*0.34, cw*0.86, ch*0.32, u*0.055, 3, 800);
+      g.fillStyle = 'rgba(255,255,255,.8)'; g.font = `600 ${u*0.032}px ${FAM}`; g.fillText('Write your score in the comments 👇', W/2, cy + ch*0.82);
+    }
+    g.restore(); return;
+  }
+  const k = s.k, it = L.arr[k], Q = mcqQ(), qt = lt - 0.4, rev = sstep(clamp((qt - Q)/0.35, 0, 1)), ans = mcqAns(it), opts = (it.opts || []).slice(0, 5);
+  // top row: question number, topic, countdown
+  const ty = H*(port ? 0.075 : 0.075);
+  mcqPill(g, `Q ${k + 1} / ${L.n}`, W*(port ? 0.06 : 0.04), ty, u*(port ? 0.042 : 0.034), acc, S.labelc || '#111');
+  if(it.topic){ const pf = u*(port ? 0.042 : 0.034); g.font = `800 ${pf}px ${FAM}`; const qw = g.measureText(`Q ${k + 1} / ${L.n}`).width + pf*1.2; mcqPill(g, it.topic.toUpperCase(), W*(port ? 0.06 : 0.04) + qw + u*0.02, ty, u*(port ? 0.032 : 0.028), 'rgba(255,255,255,.16)', '#fff'); }
+  const r = u*(port ? 0.06 : 0.055), rx = W/2, ry = H*(port ? 0.15 : 0.115);
+  if(rev < 1){ const left = clamp(Q - qt, 0, Q), fr = clamp(left/Q, 0, 1), hot = left <= 3 && left > 0;
+    g.save(); g.globalAlpha *= 1 - rev; g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(rx, ry, r*1.12, 0, 7); g.fill();
+    g.lineCap = 'round'; g.lineWidth = r*0.18; g.strokeStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(rx, ry, r*0.9, 0, 7); g.stroke();
+    g.strokeStyle = hot ? '#ff4d4d' : acc; g.beginPath(); g.arc(rx, ry, r*0.9, -Math.PI/2, -Math.PI/2 + Math.PI*2*fr); g.stroke();
+    const num = String(Math.ceil(left)), pop = hot ? 1 + 0.15*(1 - (left % 1)) : 1; g.fillStyle = hot ? '#ff4d4d' : '#fff'; g.font = `900 ${r*0.95*pop}px ${FAM_T}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(num, rx, ry + r*0.05); g.restore(); }
+  else { g.save(); g.fillStyle = '#1fbf6a'; g.beginPath(); g.arc(rx, ry, r*1.05, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `900 ${r*1.1}px ${FAM}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('✓', rx, ry + r*0.06); g.restore(); }
+  // question
+  const qy = H*(port ? 0.21 : 0.19), qh = H*(port ? 0.2 : 0.22);
+  g.fillStyle = '#fff'; mcqWrapDraw(g, it.name, W*0.06, qy, W*0.88, qh, u*(port ? 0.085 : 0.075), 4, 900);
+  // options
+  const n = Math.max(2, opts.length), grid = !port && n === 4, cols = grid ? 2 : 1, rows = Math.ceil(n/cols);
+  const oy = H*(port ? 0.43 : 0.445), oh = H*(port ? 0.36 : 0.33), gap = u*(port ? 0.03 : 0.03), bw = grid ? W*0.42 : W*(port ? 0.88 : 0.7), bh = Math.min(u*(port ? 0.15 : 0.14), (oh - gap*(rows - 1))/rows);
+  const x0 = W/2 - (cols*bw + (cols - 1)*W*0.03)/2;
+  opts.forEach((o, j) => {
+    const cx = x0 + (j % cols)*(bw + W*0.03), cy = oy + Math.floor(j/cols)*(bh + gap), right = j === ans, ia = m2e(clamp((lt - 0.15 - j*0.08)/0.35, 0, 1));
+    const sc = rev > 0 ? (right ? 1 + 0.04*rev : 1 - 0.02*rev) : 1, a = rev > 0 && !right ? 1 - 0.62*rev : 1;
+    g.save(); g.globalAlpha = inA*outA*a*ia; g.translate(cx + bw/2, cy + bh/2); g.scale(sc, sc); g.translate(-bw/2 + (1 - ia)*(j % 2 ? 1 : -1)*u*0.05, -bh/2);
+    if(rev > 0 && right){ g.shadowColor = '#2bd46d'; g.shadowBlur = u*0.05*rev; }
+    m2Card(g, 0, 0, bw, bh, bh*0.28, rev > 0 && right ? `rgba(31,191,106,${0.35 + 0.6*rev})` : 'rgba(12,16,32,.82)', rev > 0 && right ? '#7dffb2' : 'rgba(255,255,255,.22)', u*0.004);
+    g.shadowBlur = 0; const cr = bh*0.33, ccx = bh*0.5;
+    g.fillStyle = rev > 0 && right ? '#fff' : MCQ_C[j]; g.beginPath(); g.arc(ccx, bh/2, cr, 0, 7); g.fill();
+    g.fillStyle = rev > 0 && right ? '#1a9d57' : '#fff'; g.font = `900 ${cr*1.15}px ${FAM_T}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(MCQ_L[j], ccx, bh/2 + cr*0.06);
+    g.fillStyle = '#fff'; mcqWrapDraw(g, o, bh*0.98, bh*0.1, bw - bh*1.1 - (rev > 0.5 ? bh*0.55 : 0), bh*0.8, bh*0.36, 2, 700, FAM, 'left', false);
+    if(rev > 0.5){ g.font = `900 ${bh*0.42}px ${FAM}`; g.textAlign = 'right'; g.fillStyle = right ? '#fff' : '#ff6b6b'; g.fillText(right ? '✓' : '✗', bw - bh*0.28, bh/2); }
+    g.restore();
+  });
+  // answer + explanation
+  if(rev > 0){
+    const ey = oy + rows*(bh + gap) + u*0.005, eh = H*(port ? 0.93 : 0.955) - ey, ew = W*(port ? 0.88 : 0.86), ex = W/2 - ew/2, slide = (1 - m2e(rev))*u*0.04;
+    g.save(); g.globalAlpha = inA*outA*rev; g.translate(0, slide);
+    m2Card(g, ex, ey, ew, eh, u*0.02, 'rgba(0,0,0,.62)', 'rgba(125,255,178,.5)', u*0.003);
+    const head = `✓ ANSWER: ${ans >= 0 ? MCQ_L[ans] + ') ' + opts[ans] : m2Raw(it)}`;
+    g.fillStyle = '#7dffb2'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitFont(g, head, 900, u*(port ? 0.05 : 0.042), ew*0.92, FAM_T);
+    if(it.fact){ g.fillText(head, ex + ew*0.04, ey + Math.min(eh*0.24, u*0.05)); g.fillStyle = '#fff'; const fy = ey + Math.min(eh*0.24, u*0.05)*2 - u*0.01; mcqWrapDraw(g, it.fact, ex + ew*0.04, fy, ew*0.92, ey + eh - fy - u*0.015, u*(port ? 0.046 : 0.038), port ? 5 : 2, 600, FAM, 'left', false); }
+    else g.fillText(head, ex + ew*0.04, ey + eh/2);
+    g.restore();
+  }
+  g.restore();
+};
+M2.sfx.mcq = ({whoosh, tick, ding, fx}) => { for(const s of mcqSch().out){
+  if(S.whooshEach) whoosh(s.t - 0.25, 0.6, 0.2*fx);
+  if(s.kind === 'chk') ding(s.t + 0.3);
+  if(s.kind !== 'q') continue; const Q = mcqQ(), q0 = s.t + 0.4;
+  for(let j = 0; j < Q; j++) tick(q0 + j + 0.02, Q - j <= 3 ? 1040 : 760, Q - j <= 3 ? 0.3 : 0.2); ding(q0 + Q); } };
+M2.cues.mcq = it => { const k = L.arr.indexOf(it), a = mcqAns(it); return `Answer ${k + 1}: ${a >= 0 ? MCQ_L[a] + ') ' + it.opts[a] : m2Raw(it)}${it.fact ? ' – ' + it.fact : ''}`; };
+
 /* ==== M2 END ==== */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -992,6 +1120,7 @@ Object.assign(TEMPLATES, {
   linesgdp:{label:"Line race: richest countries in South Asia, GDP per person 1990 → 2024 (World Bank)", mode:"lines", title:"RICHEST COUNTRIES IN SOUTH ASIA", sub:"GDP PER PERSON · 1990 → 2024", unit:"US$ per person", prefix:"$", theme:"nepal", racePer:0.9, raceTop:10, numfmt:"short", credit:"Data: World Bank (NY.GDP.PCAP.CD)", endText:"Where will Nepal be in 2035? Comment below!", list:"Name, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024\nBangladesh, 283, 272, 273, 281, 281, 309, 372, 379, 386, 388, 397, 395, 394, 427, 456, 480, 490, 538, 613, 679, 757, 837, 860, 958, 1094, 1224, 1649, 1811, 1965, 2130, 2249, 2483, 2716, 2551, 2593\nBhutan, 488, 401, 416, 407, 467, 530, 553, 630, 638, 685, 772, 812, 896, 1022, 1130, 1300, 1406, 1850, 1920, 1918, 2436, 2788, 2751, 2680, 2849, 2954, 3152, 3435, 3400, 3577, 3192, 3571, 3711, 3831, 4228\nIndia, 371, 306, 319, 303, 348, 375, 401, 416, 414, 442, 443, 450, 469, 544, 624, 710, 802, 1022, 993, 1095, 1348, 1445, 1429, 1433, 1554, 1584, 1708, 1950, 1966, 2041, 1907, 2240, 2280, 2434, 2592\nMaldives, 957, 1054, 1194, 1317, 1419, 1555, 1717, 1898, 1980, 2124, 2214, 3034, 3076, 3549, 4070, 3797, 5019, 5758, 6757, 6734, 7174, 7425, 7461, 8236, 8939, 9645, 9948, 10510, 11423, 11740, 7394, 10176, 11786, 12588, 13379\nNepal, 186, 196, 165, 173, 187, 198, 199, 212, 205, 209, 224, 241, 239, 246, 280, 309, 340, 385, 465, 473, 585, 786, 788, 803, 821, 876, 877, 1034, 1179, 1203, 1154, 1253, 1386, 1382, 1460\nPakistan, 344, 380, 396, 408, 400, 451, 457, 438, 424, 418, 642, 610, 600, 672, 772, 828, 901, 998, 1067, 964, 987, 1132, 1204, 1225, 1267, 1380, 1425, 1519, 1569, 1390, 1278, 1455, 1538, 1360, 1479\nSri Lanka, 491, 546, 580, 607, 678, 742, 776, 827, 848, 829, 860, 804, 835, 946, 1029, 1207, 1389, 1579, 1974, 2027, 2808, 3225, 3328, 3739, 3972, 4058, 4149, 4399, 4359, 4082, 3848, 3997, 3343, 3815, 4545"},
   zoomarea:{label:"Size comparison: Nepal and its neighbours by area (World Bank)", mode:"zoom", title:"HOW BIG IS NEPAL?", sub:"AREA COMPARED", unit:"km²", prefix:"", theme:"nepal", per:2.8, numfmt:"full", zoomBy:"area", credit:"Data: World Bank (AG.SRF.TOTL.K2)", endText:"Did China surprise you? Comment below!", list:"Maldives - 300\nBhutan - 38390\nSri Lanka - 65610\nNepal - 147180\nBangladesh - 147570\nAfghanistan - 652860\nPakistan - 796100\nIndia - 3287260\nChina - 9562910"},
   timelinenepal:{label:"Timeline: history of modern Nepal", mode:"timeline", title:"HISTORY OF NEPAL", sub:"1768 → 2015", unit:"", prefix:"", theme:"nepal", per:4, numfmt:"full", endText:"Which moment changed Nepal the most? Comment below!", list:"Prithvi Narayan Shah takes Kathmandu - 1768 [The start of modern, unified Nepal]\nRana rule begins - 1846 [Jung Bahadur Rana takes power after the Kot massacre]\nEnd of Rana rule - 1951 [King Tribhuvan returns and democracy is announced]\nFirst ascent of Mount Everest - 1953 [Tenzing Norgay and Edmund Hillary reach the top]\nDemocracy restored - 1990 [The first People's Movement brings back multi-party politics]\nSecond People's Movement - 2006 [Weeks of protest end direct rule by the king]\nNepal becomes a republic - 2008 [The Constituent Assembly ends the monarchy]\nGorkha earthquake - 2015 [A 7.8 earthquake on 25 April kills about 9,000 people]\nNew constitution - 2015 [Nepal becomes a federal republic with 7 provinces]"},
+  gkmcq:{"label": "Nepal GK quiz: MCQ with answers (Loksewa practice)", "mode": "mcq", "title": "NEPAL GK QUIZ", "sub": "LOKSEWA PRACTICE", "unit": "", "prefix": "", "theme": "nepal", "mcqSec": 10, "mcqHold": 6, "mcqCheck": 8, "numfmt": "short", "endText": "How many did you get right? Comment your score!", "credit": "Sources: Wikipedia; National Statistics Office, Census 2021", "list": "## Geography\nWhich is the longest river in Nepal? | Koshi | Gandaki | Karnali | Bagmati | C [The Karnali is about 507 km long, the longest river in Nepal.]\nWhat height for Mount Everest did Nepal and China announce in 2020? | 8,848 m | 8,848.86 m | 8,850 m | 8,844.43 m | B [The joint Nepal–China survey announced in 2020 measured it at 8,848.86 m.]\nनेपालको सबैभन्दा ठूलो ताल कुन हो? | फेवा ताल | रारा ताल | बेगनास ताल | तिलिचो ताल | B [रारा ताल नेपालको सबैभन्दा ठूलो ताल हो। यो कर्णाली प्रदेशको मुगु र जुम्ला जिल्लामा पर्छ।]\nIn which district is Lumbini, the birthplace of the Buddha? | Kapilvastu | Rupandehi | Nawalparasi | Dang | B [Lumbini is in Rupandehi District, Lumbini Province.]\nWhich was Nepal's first national park? | Sagarmatha | Bardiya | Chitwan | Langtang | C [Chitwan National Park was set up in 1973 and became a World Heritage Site in 1984.]\nSagarmatha National Park is in which district? | Solukhumbu | Dolakha | Sankhuwasabha | Taplejung | A [It covers 1,148 km² of Solukhumbu District and includes Mount Everest.]\nHow many provinces does Nepal have? | 5 | 6 | 7 | 8 | C [Nepal has 7 provinces and 77 districts.]\n## History & Constitution\nWhen did Nepal's current constitution come into effect? | 28 May 2008 | 20 September 2015 | 15 January 2007 | 9 November 1990 | B [The Constitution of Nepal came into effect on 20 September 2015 (Asoj 3, 2072 BS).]\nHow many articles does the Constitution of Nepal (2015) have? | 270 | 296 | 308 | 350 | C [It has 35 parts, 308 articles and 9 schedules.]\nनेपालका पहिलो राष्ट्रपति को हुन्? | रामचन्द्र पौडेल | विद्यादेवी भण्डारी | रामवरण यादव | परमानन्द झा | C [डा. रामवरण यादव सन् २००८ देखि २०१५ सम्म नेपालका पहिलो राष्ट्रपति हुनुभयो।]\nIn which year was the Treaty of Sugauli signed? | 1768 | 1816 | 1846 | 1923 | B [It was signed on 4 March 1816, after the Anglo-Nepalese War of 1814–16.]\nWhen was Nepal Rastra Bank established? | 1951 | 1956 | 1962 | 1990 | B [Nepal Rastra Bank was set up on 26 April 1956 (Baisakh 14, 2013 BS).]\nWhich is the oldest university in Nepal? | Kathmandu University | Pokhara University | Tribhuvan University | Purbanchal University | C [Tribhuvan University was established in 1959.]\n## Census 2021\nWhich district had the most people in the 2021 census? | Morang | Jhapa | Kathmandu | Rupandehi | C [Kathmandu had 2,041,587 people, then Morang with 1,148,156.]\nWhat is the most common mother tongue in Nepal (Census 2021)? | Maithili | Nepali | Bhojpuri | Tharu | B [13,084,457 people (about 44.9%) speak Nepali as their mother tongue.]\nWhat share of Nepal's people were Hindu in the 2021 census? | About 61% | About 71% | About 81% | About 91% | C [81.19% of people were Hindu, 8.21% Buddhist and 5.09% Muslim.]"},
   factmyth:{label:"Fact or myth? Nepal edition", mode:"choice", title:"FACT OR MYTH?", sub:"NEPAL EDITION", unit:"", prefix:"", theme:"nepal", choiceA:"FACT", choiceB:"MYTH", choiceSec:5, numfmt:"short", endText:"How many did you get right? Comment your score!", list:"Nepal's flag is the only national flag that is not a rectangle - FACT [Its two stacked triangles make it unique]\nMount Everest is entirely inside Nepal - MYTH [The border with China (Tibet) runs over the summit]\nNepal was never colonised - FACT [Nepal stayed independent through the colonial era]\nNepal uses the same time as India - MYTH [Nepal is 5 hours 45 minutes ahead of UTC, 15 minutes ahead of India]\nLumbini, the birthplace of the Buddha, is in Nepal - FACT [It is a UNESCO World Heritage Site]\nNepal has a coastline - MYTH [Nepal is landlocked between China and India]\n8 of the world's 14 highest mountains are in Nepal - FACT [Including Everest, Kangchenjunga and Lhotse]\nNepal's calendar year is the same as the English year - MYTH [Bikram Sambat is about 56 to 57 years ahead]\nNepal has 7 provinces - FACT [Set out in the 2015 constitution]"},
   npdistmap:{label:"Nepal map: most populated districts (Census 2021)", mode:"map", mapArea:"nepal", title:"MOST POPULATED DISTRICTS OF NEPAL", sub:"CENSUS 2021", unit:"People", prefix:"", theme:"nepal", per:3.5, numfmt:"full", order:"desc", credit:"Data: National Population and Housing Census 2021, National Statistics Office (NSO) Nepal", endText:"Is your district on the list? Comment below!", list:"Kathmandu - 2041587\nMorang - 1148156\nRupandehi - 1121957\nJhapa - 998054\nSunsari - 926962\nKailali - 904666\nDhanusha - 867747\nSarlahi - 862470\nRautahat - 813573\nBara - 763137\nSiraha - 739953\nChitwan - 719859"},
   npprovmap:{label:"Nepal map: provinces by population (Census 2021)", mode:"map", mapArea:"nepal", title:"PROVINCES OF NEPAL BY POPULATION", sub:"CENSUS 2021", unit:"People", prefix:"", theme:"nepal", per:4, numfmt:"full", order:"desc", credit:"Data: National Population and Housing Census 2021, National Statistics Office (NSO) Nepal", endText:"Which province do you live in? Comment below!", list:"Bagmati - 6116866\nMadhesh - 6114600\nLumbini - 5122078\nKoshi - 4961412\nSudurpashchim - 2694783\nGandaki - 2466427\nKarnali - 1688412"},
@@ -1050,7 +1179,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5, shortSec:30,
   raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'3', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
-  mapArea:'auto', choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
+  mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
@@ -1082,11 +1211,20 @@ function spoken(v){
   return S.prefix + Math.round(v).toLocaleString('en-US');
 }
 const ytId = u => { const m = String(u||'').match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/); return m ? m[1] : null; };
-const newItem = o => ({name:'', raw:'', value:0, yt:'', fact:'', series:null, country:'', color:'', pic:'', mediaFrom:'', media:null, audio:null, voice:null, aStart:0, aLen:0, ...o});
+const newItem = o => ({opts:null, topic:'', name:'', raw:'', value:0, yt:'', fact:'', series:null, country:'', color:'', pic:'', mediaFrom:'', media:null, audio:null, voice:null, aStart:0, aLen:0, ...o});
 function parseList(text){
-  const out = [];
+  const out = []; let topic = '';
   for(let line of text.split(/\r?\n/)){
     line = line.trim(); if(!line) continue;
+    if(S.mode === 'mcq'){
+      if(/^##/.test(line)){ topic = line.replace(/^#+\s*/, '').trim(); continue; }
+      let fact = ''; const fm = line.match(/\[([^\]]*)\]\s*$/); if(fm){ fact = fm[1].trim(); line = line.slice(0, fm.index).trim(); }
+      line = line.replace(/^(Q\.?\s*)?\d+\s*[.)]\s+/i, '');
+      const ps = line.split(/\s*\|\s*/);
+      if(ps.length >= 4) out.push(newItem({name: ps[0], opts: ps.slice(1, -1).filter(Boolean).slice(0, 5), raw: ps[ps.length - 1], fact, topic}));
+      else out.push(newItem({name: line, opts: [], raw: '', fact, topic}));
+      continue;
+    }
     let yt = '', fact = '';
     const fm = line.match(/\[([^\]]*)\]\s*$/); if(fm){ fact = fm[1].trim(); line = line.slice(0, fm.index).trim(); }
     const um = line.match(/https?:\/\/\S+/); if(um){ yt = um[0]; line = line.replace(um[0], '').replace(/[\s\-–—,|;:\t]+$/, '').trim(); }
@@ -1129,6 +1267,7 @@ function parseRace(text){
   return {labels, items: out};
 }
 function listText(){
+  if(S.mode === 'mcq'){ let tp = ''; return items.map(i => { const h = (i.topic || '') !== tp ? ((tp = i.topic || '') ? `## ${tp}\n` : '') : ''; return h + [i.name, ...(i.opts || []), i.raw].join(' | ') + (i.fact ? ` [${i.fact}]` : ''); }).join('\n'); }
   if(isTab()){
     const xs = [['Country', 'country'], ['Picture', 'pic'], ['Colour', 'color']].filter(([, k]) => items.some(i => i[k]));
     return [['Name', ...xs.map(x => x[0]), ...raceLabels].join(', '), ...items.map(i => [i.name, ...xs.map(([, k]) => i[k] || '-'), ...(i.series || [i.value]).map(short)].join(', '))].join('\n');
@@ -1528,11 +1667,11 @@ listBox.addEventListener('drop', async e => {
 });
 
 /* ---------- settings UI ---------- */
-const FIELDS = ['shortSec','mapArea','choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
+const FIELDS = ['mcqSec','mcqHold','mcqCheck','mcqFrom','mcqTo','shortSec','mapArea','choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
   'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText','hookText','hookSub','ytComment'];
 const CHECKS = ['guessShowVal','drops','rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
-const NO_REBUILD = ['shortSec','partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
+const NO_REBUILD = ['mcqFrom','mcqTo','shortSec','partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
 const AUDIO_KEYS = ['guessSec','mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen','quiz','quizSec','hook'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
@@ -1542,7 +1681,8 @@ function fillFields(){
   $('bulkHelp').innerHTML = M2.help[S.mode] ? M2.help[S.mode] : S.mode === 'race'
     ? 'Paste a table. First row: <b>Name, 2020, 2021, …</b> then one row per item: <b>Channel A, 150M, 190M, …</b> (no thousands commas; or paste from a spreadsheet)'
     : 'Paste one item per line: <b>Name - 403M</b>. Optional: a YouTube link and a [fact] at the end: <b>Name - 403M - https://youtu.be/… [Released 2026]</b>';
-  $('order').disabled = ['race', 'guess', 'counter', 'lines', 'zoom', 'timeline', 'choice'].includes(S.mode);
+  $('order').disabled = ['race', 'guess', 'counter', 'lines', 'zoom', 'timeline', 'choice', 'mcq'].includes(S.mode);
+  if($('mcqPer')){ const per = 0.4 + (+S.mcqSec || 10) + (+S.mcqHold || 6); $('mcqPer').textContent = Math.round(per); $('mcqLong').textContent = Math.round(per*100/60); }
   syncTpl();
 }
 FIELDS.concat(CHECKS).forEach(f => $(f).addEventListener('input', () => {
@@ -3220,9 +3360,56 @@ function speechWindows(buf, offset){
   return wins;
 }
 function hasSound(){ return !!(L && (music || narr || S.whooshEach || S.whooshFinal || introVoice || items.some(i => i.audio || i.voice))); }
-async function buildMix(rate){
-  const T = total(), len = Math.ceil(T*rate);
+const LONG_SEC = 480;
+function audioShift(w0){
+  // While active, automation and start/stop times are recorded; done() replays them moved back by w0, so a mix can be rendered for one stretch of a long video.
+  const AP = AudioParam.prototype, SN = AudioScheduledSourceNode.prototype, AB = AudioBufferSourceNode.prototype;
+  const o = {sv: AP.setValueAtTime, lr: AP.linearRampToValueAtTime, er: AP.exponentialRampToValueAtTime, st: SN.start, sp: SN.stop, ab: AB.start};
+  const pv = new Map(), src = new Map();
+  const rec = ty => function(v, tm){ let e = pv.get(this); if(!e) pv.set(this, e = {base: this.value, ev: []}); e.ev.push([ty, v, tm]); return this; };
+  AP.setValueAtTime = rec('s'); AP.linearRampToValueAtTime = rec('l'); AP.exponentialRampToValueAtTime = rec('e');
+  const rs = function(...a){ let e = src.get(this); if(!e) src.set(this, e = {}); e.start = a; };
+  SN.start = rs; AB.start = rs; SN.stop = function(w){ let e = src.get(this); if(!e) src.set(this, e = {}); e.stop = w; };
+  return {done(){
+    AP.setValueAtTime = o.sv; AP.linearRampToValueAtTime = o.lr; AP.exponentialRampToValueAtTime = o.er; SN.start = o.st; SN.stop = o.sp; AB.start = o.ab;
+    for(const [p, e] of pv){
+      const ev = e.ev.map((x, i) => [...x, i]).sort((a, b) => a[2] - b[2] || a[3] - b[3]);
+      let v = e.base, pt = 0, j = 0;
+      for(; j < ev.length && ev[j][2] <= w0; j++){ v = ev[j][1]; pt = ev[j][2]; }
+      if(j < ev.length && ev[j][0] !== 's'){ const [ty, v1, t1] = ev[j], f = clamp((w0 - pt)/Math.max(1e-9, t1 - pt), 0, 1);
+        v = ty === 'l' ? v + (v1 - v)*f : (v > 0 && v1 > 0 ? v*Math.pow(v1/v, f) : v1); }
+      o.sv.call(p, v, 0);
+      for(; j < ev.length; j++){ const [ty, v1, t1] = ev[j]; (ty === 's' ? o.sv : ty === 'l' ? o.lr : o.er).call(p, v1, t1 - w0); }
+    }
+    for(const [n, e] of src){
+      if(!e.start) continue;
+      const [when = 0, offset = 0, dur] = e.start, isB = n instanceof AudioBufferSourceNode, stopAt = e.stop;
+      let end = stopAt ?? Infinity;
+      if(isB){ const bd = n.buffer ? n.buffer.duration : 0; if(dur !== undefined) end = Math.min(end, when + dur); else if(!n.loop) end = Math.min(end, when + bd - offset); }
+      if(end <= w0) continue;
+      if(when >= w0){ if(isB) o.ab.apply(n, dur !== undefined ? [when - w0, offset, dur] : [when - w0, offset]); else o.st.call(n, when - w0); }
+      else { const d = w0 - when;
+        if(isB){ const bd = n.buffer.duration, ls = n.loopEnd > 0 ? n.loopStart : 0, le = n.loopEnd > 0 ? n.loopEnd : bd; let of2 = offset + d; if(n.loop){ if(of2 >= le) of2 = ls + (of2 - ls) % (le - ls); } else if(of2 >= bd) continue; o.ab.apply(n, dur !== undefined ? [0, of2, dur - d] : [0, of2]); }
+        else o.st.call(n, 0); }
+      if(stopAt !== undefined) o.sp.call(n, stopAt - w0);
+    }
+  }};
+}
+function loopPoints(buf){
+  // when music loops, skip its silent start and fade-out tail so long videos never go quiet between loops
+  const d = buf.getChannelData(0), sr = buf.sampleRate, n = Math.round(sr*0.25), rms = [];
+  for(let i = 0; i + n <= d.length; i += n){ let s = 0; for(let j = i; j < i + n; j += 4) s += d[j]*d[j]; rms.push(Math.sqrt(s/(n/4))); }
+  if(rms.length < 40) return null;
+  const med = [...rms].sort((x, y) => x - y)[rms.length >> 1];
+  let a = 0, b = rms.length - 1; while(a < b && rms[a] < med*0.1) a++; while(b > a && rms[b] < med*0.35) b--;
+  if((b - a)*0.25 < 10 || (a === 0 && b === rms.length - 1)) return null;
+  return [a*0.25, (b + 1)*0.25];
+}
+async function buildMix(rate, win){
+  const T = total(), len = Math.max(1, Math.ceil((win ? win[1] - win[0] : T)*rate));
   const off = new OfflineAudioContext(2, len, rate);
+  const shift = win && win[0] > 0 ? audioShift(win[0]) : null, inW = (a, d) => !win || (a < win[1] + 0.1 && a + d > win[0]);
+  try {
   const master = off.createGain(); master.connect(off.destination);
   master.gain.setValueAtTime(1, 0); master.gain.setValueAtTime(1, Math.max(0, T-1.5)); master.gain.linearRampToValueAtTime(0, T);
   const ducks = [];
@@ -3246,6 +3433,7 @@ async function buildMix(rate){
   if(narr){ const src = off.createBufferSource(), gn = off.createGain(); src.buffer = narr.buf; gn.gain.value = vv; src.connect(gn).connect(master); src.start(Math.max(0, S.narrStart)); ducks.push(...speechWindows(narr.buf, S.narrStart)); }
   if(music){
     const src = off.createBufferSource(); src.buffer = music.buf; src.loop = true;
+    const lp = music.lp !== undefined ? music.lp : (music.lp = loopPoints(music.buf)); if(lp){ src.loopStart = lp[0]; src.loopEnd = lp[1]; }
     const gn = off.createGain(), v = S.mvol/100, dv = v*S.duck/100;
     gn.gain.setValueAtTime(v, 0);
     const merged = []; ducks.sort((a,b) => a[0]-b[0]).forEach(([a,b]) => { const l = merged[merged.length-1]; if(l && a - l[1] < 0.4) l[1] = Math.max(l[1], b); else merged.push([a,b]); });
@@ -3254,14 +3442,14 @@ async function buildMix(rate){
   }
   const noise = noiseBuffer(off), fx = S.sfx/100;
   const whoosh = (t0, d, vol) => {
-    if(t0 < 0 || t0 > T) return;
+    if(t0 < 0 || t0 > T || !inW(t0, d + 0.1)) return;
     const src = off.createBufferSource(); src.buffer = noise;
     const bp = off.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
     bp.frequency.setValueAtTime(250, t0); bp.frequency.exponentialRampToValueAtTime(2600, t0 + d*0.6); bp.frequency.exponentialRampToValueAtTime(500, t0 + d);
     const gn = off.createGain(); gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(vol, t0 + d*0.55); gn.gain.linearRampToValueAtTime(0, t0 + d);
     src.connect(bp).connect(gn).connect(master); src.start(t0, 0, Math.min(2, d));
   };
-  const boom = tb => { const o = off.createOscillator(), gn = off.createGain();
+  const boom = tb => { if(!inW(tb, 1.3)) return; const o = off.createOscillator(), gn = off.createGain();
     o.frequency.setValueAtTime(90, tb); o.frequency.exponentialRampToValueAtTime(32, tb + 0.9);
     gn.gain.setValueAtTime(0, tb); gn.gain.linearRampToValueAtTime(0.9*fx, tb + 0.02); gn.gain.exponentialRampToValueAtTime(0.001, tb + 1.1);
     o.connect(gn).connect(master); o.start(tb); o.stop(tb + 1.2); };
@@ -3273,7 +3461,7 @@ async function buildMix(rate){
       gn.gain.setValueAtTime(0, tb); gn.gain.linearRampToValueAtTime(0.35*fx, tb + 0.005); gn.gain.exponentialRampToValueAtTime(0.001, tb + 0.14); o.connect(gn).connect(master); o.start(tb); o.stop(tb + 0.16); } }
     if(S.whooshFinal && n > 1){ const a = quizOn() ? quizStart() + quizLen() + 0.05 : times[n-2] + (times[n-1]-times[n-2])*0.15; whoosh(a, Math.min(2, (times[n-1]-a)*0.95), 0.55*fx); boom(times[n-1] - 0.05); }
   } else if(SEQ_MODES.includes(L.mode)){
-    const tick = (tb, f, v) => { const o = off.createOscillator(), gn = off.createGain(); o.type = 'triangle'; o.frequency.value = f; gn.gain.setValueAtTime(0, tb); gn.gain.linearRampToValueAtTime(v*fx, tb + 0.005); gn.gain.exponentialRampToValueAtTime(0.001, tb + 0.16); o.connect(gn).connect(master); o.start(tb); o.stop(tb + 0.18); };
+    const tick = (tb, f, v) => { if(!inW(tb, 0.25)) return; const o = off.createOscillator(), gn = off.createGain(); o.type = 'triangle'; o.frequency.value = f; gn.gain.setValueAtTime(0, tb); gn.gain.linearRampToValueAtTime(v*fx, tb + 0.005); gn.gain.exponentialRampToValueAtTime(0.001, tb + 0.16); o.connect(gn).connect(master); o.start(tb); o.stop(tb + 0.18); };
     const ding = tb => { [880, 1320].forEach((f, j) => tick(tb + j*0.09, f, 0.3)); };
     if(M2.sfx[L.mode]) M2.sfx[L.mode]({whoosh, tick, ding, boom, fx});
     else for(let k = 0; k < n; k++){
@@ -3286,6 +3474,7 @@ async function buildMix(rate){
     if(S.whooshEach) whoosh(mainStart() + 0.3, Math.min(2, S.vsGrow*0.5), 0.35*fx);
     if(S.whooshFinal) boom(endStart() - 0.05);
   } else if(S.whooshFinal) boom(endStart() - 0.05);
+  } finally { if(shift) shift.done(); }
   return off.startRendering();
 }
 async function getMix(rate){
@@ -3296,12 +3485,22 @@ async function getMix(rate){
 
 /* ---------- preview playback & voice recording ---------- */
 let cur = 0, playing = false, t0 = 0, raf = 0, srcNode = null, recorder = null, silent = false;
-function fmtT(x){ x = Math.max(0, x); return `${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`; }
+function fmtT(x){ x = Math.max(0, x); const h = Math.floor(x/3600), m = Math.floor(x/60)%60, s = String(Math.floor(x%60)).padStart(2,'0'); return h ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${Math.floor(x/60)}:${s}`; }
 function updateTimeline(){ const T = total(); $('scrub').max = T.toFixed(2); cur = Math.min(cur, T); $('scrub').value = cur; $('time').textContent = `${fmtT(cur)} / ${fmtT(T)}`; }
-function stopSound(){ if(srcNode){ try { srcNode.stop(); } catch(e){} srcNode = null; } }
+let sndW = null;
+function stopSound(){ if(srcNode){ try { srcNode.stop(); } catch(e){} srcNode = null; } if(sndW){ sndW.nodes.forEach(n => { try { n.stop(); } catch(e){} }); sndW = null; } }
+async function queueSnd(ctx){
+  const s = sndW; if(!s || s.busy) return; const T = total(), a = s.next, b = Math.min(T, a + 45); if(a >= T) return;
+  s.busy = true; s.next = b; const buf = await buildMix(ctx.sampleRate, [a, b]); s.busy = false;
+  if(sndW !== s || !playing) return;
+  const nd = ctx.createBufferSource(); nd.buffer = buf; nd.connect(ctx.destination); const at = s.offs + a, late = ctx.currentTime - at;
+  if(late > 0){ if(late < buf.duration) nd.start(0, late); } else nd.start(at);
+  s.nodes.push(nd); if(s.nodes.length > 3) s.nodes.shift();
+}
 async function startSound(){
   stopSound(); if(silent || !hasSound()) return;
   const ctx = audioCtx(); await ctx.resume();
+  if(total() > LONG_SEC){ const now = clamp(performance.now()/1000 - t0, 0, total()); sndW = {offs: ctx.currentTime - now, next: now, nodes: [], busy: false}; queueSnd(ctx); return; }
   const buf = await getMix(ctx.sampleRate); if(!playing || silent) return;
   srcNode = ctx.createBufferSource(); srcNode.buffer = buf; srcNode.connect(ctx.destination);
   cur = performance.now()/1000 - t0; srcNode.start(0, clamp(cur, 0, buf.duration));
@@ -3355,6 +3554,7 @@ function loop(){
   const T = total();
   if(cur >= T){ cur = T; updateScene(cur); draw(cur); updateTimeline(); pause(); startClip('outro'); return; }
   updateScene(cur); draw(cur); $('scrub').value = cur; $('time').textContent = `${fmtT(cur)} / ${fmtT(T)}`;
+  if(sndW && !sndW.busy && sndW.next < T && cur > sndW.next - 15) queueSnd(audioCtx());
   raf = requestAnimationFrame(loop);
 }
 $('play').onclick = () => playing ? pause() : play();
@@ -3431,7 +3631,7 @@ function snapshot(){
   const blobs = [], add = m => m ? (blobs.push(m.file), blobs.length - 1) : -1;
   const ref = m => m ? {i:add(m), name:m.name} : null;
   const meta = {v:2, S, raceLabels, music:ref(music), bg:ref(bgMedia), logo:ref(logo), narr:ref(narr), introVoice:ref(introVoice), tex:ref(pillarTex),
-    items: items.map(it => ({name:it.name, raw:it.raw, value:it.value, yt:it.yt||'', fact:it.fact||'', series:it.series||null, aStart:it.aStart||0, aLen:it.aLen||0, country:it.country||'', color:it.color||'', pic:it.pic||'', mediaFrom:it.mediaFrom||'',
+    items: items.map(it => ({opts:it.opts||null, topic:it.topic||'', name:it.name, raw:it.raw, value:it.value, yt:it.yt||'', fact:it.fact||'', series:it.series||null, aStart:it.aStart||0, aLen:it.aLen||0, country:it.country||'', color:it.color||'', pic:it.pic||'', mediaFrom:it.mediaFrom||'',
       media:ref(it.media), audio:ref(it.audio), voice:ref(it.voice)}))};
   return {meta, blobs};
 }
@@ -3442,7 +3642,7 @@ async function restore({meta, blobs}){
   const blob = r => r && blobs[r.i] ? blobs[r.i] : null;
   const media = r => blob(r) ? loadMedia(blob(r), r.name) : null, sound = r => blob(r) ? loadSound(blob(r), r.name) : null;
   [music, bgMedia, logo, narr, introVoice, pillarTex] = await Promise.all([sound(meta.music), media(meta.bg), media(meta.logo), sound(meta.narr), sound(meta.introVoice), media(meta.tex)]);
-  items = await Promise.all((meta.items || []).map(async r => newItem({name:r.name, raw:r.raw, value:r.value, yt:r.yt||'', fact:r.fact||'', series:r.series||null, aStart:r.aStart||0, aLen:r.aLen||0, country:r.country||'', color:r.color||'', pic:r.pic||'', mediaFrom:r.mediaFrom||'',
+  items = await Promise.all((meta.items || []).map(async r => newItem({opts:r.opts||null, topic:r.topic||'', name:r.name, raw:r.raw, value:r.value, yt:r.yt||'', fact:r.fact||'', series:r.series||null, aStart:r.aStart||0, aLen:r.aLen||0, country:r.country||'', color:r.color||'', pic:r.pic||'', mediaFrom:r.mediaFrom||'',
     media: await media(r.media), audio: await sound(r.audio), voice: await sound(r.voice)})));
   await attachChannel();
   fillFields(); showNames(); renderList(); plateKey = ''; mixKey = ''; setPreviewSize(); rebuild();
@@ -3578,7 +3778,7 @@ function lock(on){
 }
 /* ---------- channel intro / outro clips ---------- */
 const chClips = {intro:null, outro:null};
-const clipsFor = job => S.useClips && (!(job.top || job.range || job.win) || S.clipsShorts) ? {pre: chClips.intro, post: chClips.outro} : {};
+const clipsFor = job => S.useClips && (!(job.top || job.range || job.win || job.winQ !== undefined) || S.clipsShorts) ? {pre: chClips.intro, post: chClips.outro} : {};
 const clipOffset = () => S.useClips && chClips.intro ? chClips.intro.dur : 0;
 async function loadClip(blob, name){
   const md = await loadMedia(blob, name);
@@ -3712,13 +3912,18 @@ function sliceAudio(buf, t0, T){
     for(let i = 0; i < Math.min(fd, n); i++){ if(a > 0) d[i] *= i/fd; d[n - 1 - i] *= i/fd; } }
   return out;
 }
-function drawPartTag(g, W, H, tag, nextTag, lt, T){
+function drawPartTag(g, W, H, tag, nextTag, lt, T, ny){
   const u = Math.min(W, H), fs = u*0.045; g.save(); g.font = `900 ${fs}px ${FAM_T}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   const tw = g.measureText(tag).width + fs*1.4, x = W/2 - tw/2, y = H*0.2, ta = 1 - sstep(clamp((lt - 2.5)/0.4, 0, 1));
-  if(ta > 0){ g.globalAlpha = ta; g.fillStyle = S.unitc || '#e0587a'; rrect(g, x, y - fs*0.85, tw, fs*1.7, fs*0.85); g.fill(); g.fillStyle = S.labelc || '#111'; g.fillText(tag, W/2, y + fs*0.04); g.globalAlpha = 1; }
-  if(nextTag && lt > T - 3){ const a = sstep(clamp((lt - (T - 3))/0.5, 0, 1)), f2 = u*0.06; g.globalAlpha = a; g.font = `900 ${f2}px ${FAM_T}`;
-    const w2 = g.measureText(nextTag).width + f2*1.4, y2 = H*0.72; g.fillStyle = '#ff2d2d'; rrect(g, W/2 - w2/2, y2 - f2*0.85, w2, f2*1.7, f2*0.85); g.fill(); g.fillStyle = '#fff'; g.fillText(nextTag, W/2, y2 + f2*0.04); }
+  if(tag && ta > 0){ g.globalAlpha = ta; g.fillStyle = S.unitc || '#e0587a'; rrect(g, x, y - fs*0.85, tw, fs*1.7, fs*0.85); g.fill(); g.fillStyle = S.labelc || '#111'; g.fillText(tag, W/2, y + fs*0.04); g.globalAlpha = 1; }
+  if(nextTag && lt > T - 3){ const a = sstep(clamp((lt - (T - 3))/0.5, 0, 1)), f2 = u*(ny > 0.9 ? 0.042 : 0.06); g.globalAlpha = a; g.font = `900 ${f2}px ${FAM_T}`;
+    const w2 = g.measureText(nextTag).width + f2*1.4, y2 = H*(ny || 0.72); g.fillStyle = '#ff2d2d'; rrect(g, W/2 - w2/2, y2 - f2*0.85, w2, f2*1.7, f2*0.85); g.fill(); g.fillStyle = '#fff'; g.fillText(nextTag, W/2, y2 + f2*0.04); }
   g.restore();
+}
+function fadeEdges(buf, fin){
+  const n = buf.length, fd = Math.min(Math.round(0.25*buf.sampleRate), n);
+  for(let ch = 0; ch < buf.numberOfChannels; ch++){ const d = buf.getChannelData(ch); for(let i = 0; i < fd; i++){ if(fin) d[i] *= i/fd; d[n - 1 - i] *= i/fd; } }
+  return buf;
 }
 function joinAudio(pre, mix, T, post){
   const sr = 48000, a = pre ? Math.round(pre.dur*sr) : 0, m = Math.ceil(T*sr), b = post ? Math.ceil(post.dur*sr) : 0;
@@ -3727,7 +3932,7 @@ function joinAudio(pre, mix, T, post){
   put(pre && pre.audio, 0, a); put(mix, a, m); put(post && post.audio, a + m, b);
   return out;
 }
-async function exportVideo({W, H, fps, draft = false, name, clips = {}, win = null, tag = '', nextTag = ''}){
+async function exportVideo({W, H, fps, draft = false, name, clips = {}, win = null, tag = '', nextTag = '', nextY = 0}){
   await preloadFlags();
   const t0 = win ? win[0] : 0, T = win ? win[1] - win[0] : total(), pre = clips.pre ? clips.pre.dur : 0, post = clips.post ? clips.post.dur : 0, N = Math.ceil((pre + T + post)*fps);
   const cfg = await pickCodec(W, H, fps, draft);
@@ -3735,16 +3940,24 @@ async function exportVideo({W, H, fps, draft = false, name, clips = {}, win = nu
   setStatus('Preparing sound…');
   let audio = null, acfg = null;
   const clipAudio = !!((clips.pre && clips.pre.audio) || (clips.post && clips.post.audio));
-  if(hasSound() || clipAudio){
-    let mix = hasSound() ? await buildMix(48000) : null;
-    if(mix && win) mix = sliceAudio(mix, t0, T);
-    audio = joinAudio(clips.pre, mix, T, clips.post);
+  const long = pre + T + post > LONG_SEC, wantAudio = hasSound() || clipAudio;
+  if(wantAudio){
+    if(!long){ let mix = hasSound() ? await buildMix(48000, win ? [t0, t0 + T] : null) : null;
+      if(mix && win) fadeEdges(mix, t0 > 0);
+      audio = joinAudio(clips.pre, mix, T, clips.post); }
     for(const codec of ['mp4a.40.2','opus']){
       const c = {codec, sampleRate:48000, numberOfChannels:2, bitrate: draft ? 96000 : 192000};
       try { if((await AudioEncoder.isConfigSupported(c)).supported){ acfg = c; break; } } catch(e) {}
     }
   }
-  const muxer = new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(), fastStart:'in-memory', firstTimestampBehavior:'offset',
+  let fileH = null, ws = null;
+  if(long){
+    // long videos are written straight to the browser's private disk storage, not kept in memory
+    try { const root = await navigator.storage.getDirectory();
+      for await (const [nm] of root.entries()){ const ts = +(nm.match(/^render-(\d+)/) || [])[1]; if(ts && Date.now() - ts > 3600e3) await root.removeEntry(nm).catch(() => {}); }
+      fileH = await root.getFileHandle(`render-${Date.now()}.mp4`, {create:true}); ws = await fileH.createWritable(); } catch(e){ fileH = null; ws = null; }
+  }
+  const muxer = new Mp4Muxer.Muxer({target: ws ? new Mp4Muxer.FileSystemWritableFileStreamTarget(ws) : new Mp4Muxer.ArrayBufferTarget(), fastStart: ws ? false : 'in-memory', firstTimestampBehavior:'offset',
     video:{codec:'avc', width:W, height:H, frameRate:fps}, audio: acfg ? {codec: acfg.codec === 'opus' ? 'opus' : 'aac', sampleRate:48000, numberOfChannels:2} : undefined});
   let err = null;
   const ve = new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m), error:e=>{ err = e; }});
@@ -3755,13 +3968,13 @@ async function exportVideo({W, H, fps, draft = false, name, clips = {}, win = nu
   for(let f = 0; f < N; f++){
     if(cancelled || err) break;
     const tt = f/fps;
-    if(tt < pre) await drawClip(clips.pre, tt, W, H);
-    else if(tt >= pre + T) await drawClip(clips.post, tt - pre - T, W, H);
+    if(tt < pre && clips.pre) await drawClip(clips.pre, tt, W, H);
+    else if(tt >= pre + T && clips.post) await drawClip(clips.post, tt - pre - T, W, H);
     else {
-      const t = t0 + tt - pre;
+      const t = t0 + Math.min(tt - pre, T - 1e-3);
       for(const c of activeVideos(t)){ const v = c.it.media.el; await seekTo(v, t % Math.max(0.1, v.duration||1)); }
       updateScene(t); draw(t);
-      if(tag) drawPartTag(octx, W, H, tag, nextTag, tt - pre, T);
+      if(tag || nextTag) drawPartTag(octx, W, H, tag, nextTag, tt - pre, T, nextY);
     }
     const vf = new VideoFrame(out, {timestamp: Math.round(f*1e6/fps), duration: Math.round(1e6/fps)});
     ve.encode(vf, {keyFrame: f % (fps*2) === 0}); vf.close();
@@ -3774,25 +3987,42 @@ async function exportVideo({W, H, fps, draft = false, name, clips = {}, win = nu
     }
   }
   if(err) throw err;
-  if(cancelled){ try { ve.close(); } catch(e) {} return null; }
+  const drop = async () => { if(ws){ try { await ws.abort(); } catch(e) {} } };
+  if(cancelled){ try { ve.close(); } catch(e) {} await drop(); return null; }
   await ve.flush(); ve.close();
-  if(audio && acfg){
+  if(wantAudio && acfg){
     setStatus('Adding sound…');
     const ae = new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m), error:e=>{ err = e; }});
     ae.configure(acfg);
-    const c0 = audio.getChannelData(0), c1 = audio.getChannelData(1), step = 1024;
-    for(let i = 0; i < audio.length; i += step){
-      const n = Math.min(step, audio.length - i), data = new Float32Array(n*2);
-      data.set(c0.subarray(i, i+n), 0); data.set(c1.subarray(i, i+n), n);
-      const ad = new AudioData({format:'f32-planar', sampleRate:48000, numberOfFrames:n, numberOfChannels:2, timestamp: Math.round(i*1e6/48000), data});
-      ae.encode(ad); ad.close();
+    const sr = 48000, step = 1024; let ts = 0;
+    const push = async (buf, n) => {
+      for(let i = 0; i < n && !cancelled; i += step){
+        const m = Math.min(step, n - i), data = new Float32Array(m*2);
+        if(buf) for(let ch = 0; ch < 2; ch++){ const src = buf.getChannelData(Math.min(ch, buf.numberOfChannels - 1)); if(i < src.length) data.set(src.subarray(i, Math.min(src.length, i + m)), ch*m); }
+        const ad = new AudioData({format:'f32-planar', sampleRate:sr, numberOfFrames:m, numberOfChannels:2, timestamp: Math.round(ts*1e6/sr), data});
+        ae.encode(ad); ad.close(); ts += m;
+        if(ae.encodeQueueSize > 40) await new Promise(r => { const chk = () => ae.encodeQueueSize > 8 ? setTimeout(chk, 1) : r(); chk(); });
+      }
+    };
+    if(audio) await push(audio, audio.length);
+    else {
+      if(clips.pre) await push(clips.pre.audio, Math.round(clips.pre.dur*sr));
+      for(let a = 0; a < T && !cancelled; a += 60){
+        const b = Math.min(T, a + 60); setStatus(`Adding sound… ${Math.round(a/T*100)}%`); setProg(a/T*100);
+        await push(hasSound() ? await buildMix(sr, [t0 + a, t0 + b]) : null, Math.round(b*sr) - Math.round(a*sr));
+      }
+      if(clips.post) await push(clips.post.audio, Math.ceil(clips.post.dur*sr));
     }
     await ae.flush(); ae.close();
     if(err) throw err;
+    if(cancelled){ await drop(); return null; }
   }
   muxer.finalize();
+  let blob;
+  if(ws){ setStatus('Finishing the file…'); await ws.close(); blob = await fileH.getFile(); }
+  else blob = new Blob([muxer.target.buffer], {type:'video/mp4'});
   setProg(100);
-  return {blob: new Blob([muxer.target.buffer], {type:'video/mp4'}), secs: (performance.now()-started)/1000, T: pre + T + post, silent: !!(audio && !acfg)};
+  return {blob, secs: (performance.now()-started)/1000, T: pre + T + post, silent: !!(wantAudio && !acfg)};
 }
 async function runExport(jobs, keep){
   if(!L){ setStatus('Add items first.'); return null; }
@@ -3811,7 +4041,8 @@ async function runExport(jobs, keep){
       if(job.aspect || job.top || job.range) rebuild();
       if(job.fit && L && L.n){ const cl = clipsFor(job), over = total() + (cl.pre ? cl.pre.dur : 0) + (cl.post ? cl.post.dur : 0) - job.fit; if(over > 0){ S.per = Math.max(1.2, S.per - over/L.n); rebuild(); } }
       const [W, H] = job.draft ? exportDims(S.aspect, 360) : exportDims(S.aspect, +S.res);
-      const r = await exportVideo({W, H, fps: job.draft ? 15 : +S.fps, draft: job.draft, name: job.label, clips: clipsFor(job), win: job.win, tag: job.tag, nextTag: job.nextTag});
+      const win = job.winQ !== undefined && L && L.mode === 'mcq' ? (s => [s.t + 0.75, s.t + s.d])(mcqSch().q[job.winQ]) : job.win;
+      const r = await exportVideo({W, H, fps: job.draft ? 15 : +S.fps, draft: job.draft, name: job.label, clips: clipsFor(job), win, tag: job.tag, nextTag: job.nextTag, nextY: job.nextY});
       if(!r) break;
       const fname = `${baseName()}${job.suffix || ''}-${S.aspect.replace(':','x')}-${Math.min(W,H)}p.mp4`;
       if(keep){ results.push({blob:r.blob, fname, job}); done.push(fname); }
@@ -4058,6 +4289,17 @@ function rowsToText(rows){
   const isNum = x => x !== '' && /\d/.test(x) && !/youtu|http/i.test(x) && isFinite(parseNum(x)) && /^[$€£₹]?[\d.,\s]+[a-z]*$/i.test(x);
   const data1 = rows[1] || rows[0];
   if(rows.length > 1 && data1.slice(1).filter(isNum).length >= 3) return {mode:'race', text: rows.map(r => [r[0], ...r.slice(1).map(x => x.replace(/,/g,''))].join('\t')).join('\n')};
+  const hq = rows[0].findIndex(h => /^(question|questions|q|prashna|प्रश्न)$/i.test(h));
+  if(hq >= 0){
+    const hd = rows[0].map(h => h.toLowerCase().trim()), col = re => hd.findIndex(h => re.test(h));
+    const ti = col(/^(topic|section|subject|category|chapter|विषय)/), ai = col(/^(answer|correct|ans|right answer|उत्तर)/), ei = col(/^(explanation|reason|why|note|description|detail|व्याख्या)/);
+    const oi = hd.map((h, i) => i).filter(i => /^(option\s*)?[a-e]$|^(option|opt|choice)\s*[1-5]$|^[1-5]$|^[क-ङ]$/.test(hd[i]));
+    if(oi.length < 2 || ai < 0) throw new Error('the MCQ sheet needs option columns (A, B, C, D) and an Answer column');
+    let tp = ''; const lines = [];
+    rows.slice(1).forEach(r => { if(!r[hq]) return; const tt = ti >= 0 && r[ti] ? r[ti] : tp; if(tt !== tp){ tp = tt; lines.push('## ' + tt); }
+      lines.push([r[hq], ...oi.map(i => r[i]).filter(Boolean), r[ai] || ''].map(x => String(x).replace(/\|/g, '/')).join(' | ') + (ei >= 0 && r[ei] ? ` [${String(r[ei]).replace(/[\[\]]/g, '')}]` : '')); });
+    return {mode:'mcq', text: lines.join('\n')};
+  }
   const head = rows[0], hasHead = head.some(h => /name|title|song|item|player|country|channel|view|value|count|number|score|runs|link|url|fact|note/i.test(h)) && !head.some(isNum);
   const body = hasHead ? rows.slice(1) : rows, sample = body[0] || [];
   const find = (re, test) => { let i = hasHead ? head.findIndex(h => re.test(h)) : -1; if(i < 0 && test) i = sample.findIndex(test); return i; };
@@ -4110,6 +4352,7 @@ $('importFile').onchange = async e => {
     let rows = data.rows.filter(r => r.some(x => String(x ?? '').trim()));
     if(st.perYear) rows = runningTotals(rows);
     const r = rowsToText(rows);
+    if(r.mode === 'mcq') S.mode = 'mcq';
     if(r.mode === 'race' ? !isTab() : S.mode === 'race'){ S.mode = r.mode; }
     if(moms){
       const ev = moms.rows.filter(m => String(m[0] ?? '').trim() && String(m[1] ?? '').trim() && !/^(year|when|column)/i.test(String(m[0]).trim())).map(m => `${String(m[0]).trim()} ${String(m[1]).trim()}`);
@@ -4118,7 +4361,7 @@ $('importFile').onchange = async e => {
     S.raceTotalVals = null; fillFields(); setPreviewSize();
     $('bulk').value = r.text; applyText(r.text); changed(true); loadPicLinks();
     const extra = [st.done.length ? `${st.done.length} settings` : '', moms && st.done.includes('raceEvents') ? 'key moments' : ''].filter(Boolean).join(' and ');
-    listMsg(`Imported ${items.length} items from ${f.name}${extra ? ', plus ' + extra : ''}.` + (r.mode === 'race' ? ` Bar race from ${raceLabels[0]} to ${raceLabels[raceLabels.length - 1]}.` + (st.perYear ? ' Yearly numbers were added up into running totals.' : '') : ''));
+    listMsg(`Imported ${items.length} ${S.mode === 'mcq' ? 'questions' : 'items'} from ${f.name}${extra ? ', plus ' + extra : ''}.` + (r.mode === 'race' ? ` Bar race from ${raceLabels[0]} to ${raceLabels[raceLabels.length - 1]}.` + (st.perYear ? ' Yearly numbers were added up into running totals.' : '') : ''));
   } catch(err) { listMsg('Could not import that file: ' + err.message); }
 };
 
@@ -4140,6 +4383,11 @@ function chapterList(){
     let s = mainStart() + raceYearsDur() + RACE_HOLD;
     if(sceneLen() >= 10) for(const k of raceScenes()){ ch.push([s, k === 'then' ? 'Then vs now' : 'Biggest climbers']); s += sceneLen(); }
     if(S.racePodium && m > 1 && total() - endStart() >= 10) ch.push([endStart(), 'Final ranking']);
+  } else if(L.mode === 'mcq'){
+    const sc = mcqSch().out, secs = sc.filter(s => s.kind === 'sec');
+    if(secs.length) secs.forEach(s => ch.push([s.t, `${s.topic} (Q${s.from}–${s.to})`]));
+    else { const stp = L.n > 40 ? 20 : 10; mcqSch().q.forEach(s => { if(s.k % stp === 0) ch.push([s.t, `Questions ${s.k + 1}–${Math.min(L.n, s.k + stp)}`]); }); }
+    ch.push([endStart(), 'Final score']);
   } else if(L.mode === 'guess'){
     L.arr.forEach((it, k) => ch.push([mainStart() + k*guessRound() - 0.3, `Round ${k + 1}`])); ch.push([endStart(), 'Your score']);
   } else if(L.mode === 'swipe'){
@@ -4168,19 +4416,21 @@ $('ytCommentCopy').onclick = async () => { try { await navigator.clipboard.write
 function ytGenerate(){
   if(!L){ setStatus('Add items first.'); return; }
   const n = L.arr.length + (L.hm ? L.hm.length : 0), base = `${S.title} ${S.sub}`.trim();
-  const tc = s => s.toLowerCase().replace(/(^|[\s(\-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  const tc = s => String(s).split(/(\s+)/).map(w => /^[A-Z]{2,3}$/.test(w) ? w : w.toLowerCase()).join('').replace(/(^|[\s(\-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
   const names = L.arr.map(i => i.name), winner = [...L.arr].sort((a,b) => b.value - a.value)[0];
   let title;
   if(L.mode === 'race'){ const span = raceLabels.length > 1 ? `${raceLabels[0]}–${raceLabels[raceLabels.length-1]}` : '';
     const head = S.sub && S.sub.length <= 24 ? base : `${S.title} ${span}`.trim();
     title = `${/[a-z]/.test(head) ? head : tc(head)} | Bar Chart Race`; }
   else if(L.mode === 'versus') title = `${names.join(' vs ')} | ${tc(base)}`;
+  else if(L.mode === 'mcq') title = `${L.n} ${tc(S.title)} Questions${S.sub ? ' | ' + tc(S.sub) : ''} | MCQ with Answers`;
   else if(L.mode === 'guess') title = `${tc(S.guessAsk || S.title)}${/\?$/.test(S.guessAsk) ? '' : '?'} | ${L.n} Rounds Quiz`;
   else if(L.mode === 'swipe') title = `Higher or Lower? ${tc(base.replace(/higher or lower\??/i, '').trim() || S.unit)}`.trim();
   else if(L.mode === 'counter') title = tc(base);
   else title = (/top\s*\d+/i.test(S.title) ? '' : `Top ${n} `) + tc(base);
   title = title.slice(0, 100);
-  const lead = L.mode === 'guess' ? `${tc(S.guessAsk || S.title)}: ${L.n} rounds, ${guessQ()} seconds each. How many can you get right? Write your score in the comments!`
+  const lead = L.mode === 'mcq' ? `${tc(base)}: ${L.n} multiple-choice questions with answers and short explanations. You get ${mcqQ()} seconds for each one, so pause if you need more time. Keep score and write it in the comments!`
+    : L.mode === 'guess' ? `${tc(S.guessAsk || S.title)}: ${L.n} rounds, ${guessQ()} seconds each. How many can you get right? Write your score in the comments!`
     : L.mode === 'swipe' ? `${tc(base)}: is the next one higher or lower? Play along and count how many you get right.`
     : L.mode === 'counter' ? `${tc(base)}: from ${fmtV(L.arr[0].value)} in ${L.arr[0].name} to ${fmtV(L.arr[L.n-1].value)} in ${L.arr[L.n-1].name}.`
     : L.mode === 'race' ? `${tc(base)}: watch the ranking change from ${raceLabels[0]} to ${raceLabels[raceLabels.length-1]}.`
@@ -4190,11 +4440,11 @@ function ytGenerate(){
     ...[...L.arr].sort((a,b) => b.value - a.value).slice(0, 15).map(i => i.name), S.brandName];
   const seen = new Set(), tags = []; let len = 0;
   for(const t0 of raw){ const t = String(t0 || '').toLowerCase().replace(/[<>,"]/g, '').replace(/\s+/g, ' ').trim(); if(!t || seen.has(t) || t.length > 60) continue; if(len + t.length + 2 > 480) break; seen.add(t); tags.push(t); len += t.length + 2; }
-  const hash = [tc(S.title).replace(/[^\p{L}\p{N}]+/gu, ''), S.sub.replace(/[^\p{L}\p{N}]+/gu, ''), L.mode === 'race' ? 'BarChartRace' : 'Ranking'].filter(Boolean).map(h => '#' + h);
+  const hash = [tc(S.title).replace(/[^\p{L}\p{N}]+/gu, ''), tc(S.sub).replace(/[^\p{L}\p{N}]+/gu, ''), L.mode === 'race' ? 'BarChartRace' : L.mode === 'mcq' ? 'MCQ' : 'Ranking'].filter(Boolean).map(h => '#' + h);
   const desc = [lead, '', S.credit ? S.credit.replace(/^Data:/, 'Source:') : '', S.credit ? '' : null, 'Timestamps', ...chapterList().map(([t, l], i) => `${fmtT(i ? t + clipOffset() : 0)} ${l}`), '', S.endText,
     S.musicCredit ? '' : null, S.musicCredit ? 'Music: ' + S.musicCredit : null,
     (L.np || (L.mode === 'guess' && S.guessClue === 'shape' && L.arr.some(i => nepalShapeFor(i.name)))) ? 'Map: Survey Department of Nepal, via UN OCHA / HDX (CC BY-IGO)' : null,
-    S.brandName ? `Subscribe to ${S.brandName} for more rankings.` : 'Subscribe for more rankings.', '', hash.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    `Subscribe${S.brandName ? ' to ' + S.brandName : ''} for more ${L.mode === 'mcq' ? 'quizzes' : 'rankings'}.`, '', hash.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n').trim();
   S.ytTitle = title; S.ytDesc = desc.slice(0, 4900); S.ytTags = tags.join(', '); S.ytComment = pinComment(winner);
   fillFields(); autosave(); recordHist();
 }
@@ -4214,6 +4464,8 @@ function srtText(){
   } else if(L.mode === 'race'){
     raceLabels.forEach((y, j) => { const a = mainStart() + (j - 0.5)*S.racePer, top = L.arr.map(it => [it, it.series[j]]).sort((x, z) => z[1] - x[1])[0];
       cues.push([Math.max(IN(), a), a + S.racePer - 0.1, `${y}: ${top[0].name} leads with ${fmtV(top[1])} ${S.unit}`]); });
+  } else if(L.mode === 'mcq'){
+    mcqSch().q.forEach(s => { const it = L.arr[s.k], rv = itemTime(s.k); cues.push([s.t + 0.3, rv - 0.05, `Q${s.k + 1}. ${it.name} ${(it.opts || []).map((o, j) => `${MCQ_L[j]}) ${o}`).join('  ')}`], [rv, s.t + s.d - 0.2, M2.cues.mcq(it)]); });
   } else if(SEQ_MODES.includes(L.mode)){
     L.arr.forEach((it, k) => { const a = itemTime(k), v = it.value > 0 ? ` – ${shown(it)} ${S.unit}` : '';
       cues.push([a, a + (L.mode === 'guess' ? 2.4 : Math.max(0.8, S.per*0.4)), M2.cues[L.mode] ? M2.cues[L.mode](it) : L.mode === 'guess' ? `Round ${k + 1}: ${it.name}${S.guessShowVal ? v : ''}` : `${it.name}${it.fact ? ': ' + it.fact : ''}${v}`]); });
@@ -4321,7 +4573,7 @@ $('ytUp').onclick = async () => {
 
 /* ---------- undo / redo ---------- */
 let hist = [], hpos = -1, histT = 0, applyingHist = false;
-const stateKey = () => JSON.stringify({S, raceLabels, it: items.map(i => [i.name, i.raw, i.value, i.yt, i.fact, i.series, i.aStart, i.aLen, i.media && i.media.id, i.audio && i.audio.id, i.voice && i.voice.id]),
+const stateKey = () => JSON.stringify({S, raceLabels, it: items.map(i => [i.opts, i.topic, i.name, i.raw, i.value, i.yt, i.fact, i.series, i.aStart, i.aLen, i.media && i.media.id, i.audio && i.audio.id, i.voice && i.voice.id]),
   m: [music, bgMedia, logo, narr, introVoice, pillarTex].map(x => x && x.id)});
 function updHistBtns(){ $('undo').disabled = hpos <= 0; $('redo').disabled = hpos >= hist.length - 1; }
 function recordHist(){
@@ -4888,6 +5140,14 @@ $('cutShorts').onclick = () => {
   runExport(jobs);
 };
 
+$('mcqShorts').onclick = () => {
+  if(!L || L.mode !== 'mcq'){ setStatus('Choose the MCQ quiz video type first.'); return; }
+  const a = clamp(parseInt(S.mcqFrom) || 1, 1, L.n), b = clamp(parseInt(S.mcqTo) || a, a, L.n);
+  if(b - a >= 20 && !confirm(`Make ${b - a + 1} Shorts? Each one takes a little while.`)) return;
+  const jobs = []; for(let k = a - 1; k < b; k++) jobs.push({label:`Short Q${k + 1}`, aspect:'9:16', winQ:k, tag:'', nextTag:'FULL TEST ON MY CHANNEL ▶', nextY:0.962, suffix:`-q${k + 1}`});
+  runExport(jobs);
+};
+
 /* ---------- trending ideas from YouTube ---------- */
 const TR_CATS = [['','All'], ['10','Music'], ['17','Sports'], ['20','Gaming'], ['24','Entertainment'], ['23','Comedy'], ['1','Film & Animation'], ['25','News & Politics']], TR_CAT = Object.fromEntries(TR_CATS);
 $('trCat').innerHTML = TR_CATS.map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
@@ -4974,7 +5234,7 @@ async function boot(){
   fillFields(); showNames();
   if(typeof THREE === 'undefined'){ $('loadnote').textContent = 'The 3D engine could not load. Reload the page.'; return; }
   initThree(); ready = true;
-  try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 3000))]); await Promise.all(['900 40px Poppins','700 40px Poppins','600 40px Poppins','500 40px Roboto','700 40px Roboto','700 40px Mukta'].map(f => document.fonts.load(f, 'Aaनेपाल'))); } catch(e) {}
+  try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 3000))]); await Promise.all(['900 40px Poppins','700 40px Poppins','600 40px Poppins','500 40px Roboto','700 40px Roboto','700 40px Mukta','800 40px Mukta','600 40px Mukta'].map(f => document.fonts.load(f, 'Aaनेपाल'))); } catch(e) {}
   let restored = false;
   await loadChannels();
   try {
