@@ -116,6 +116,17 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
   .hist{margin-left:0}
 }
 .trI{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:6px 0}.trI b{font-weight:600;font-size:13px}.trI button{flex:none}
+#thumbGal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+#thumbGal h4{grid-column:1/-1;margin:6px 0 0;font-size:13px}
+#thumbGal figure{margin:0;position:relative;border:2px solid transparent;border-radius:8px;overflow:hidden;background:#0003}
+#thumbGal figure.sel{border-color:var(--accent,#e0662a)}
+#thumbGal figure.tall{grid-column:span 1}
+#thumbGal img{width:100%;display:block}
+#thumbGal figcaption{font-size:11px;padding:3px 6px;opacity:.85}
+#thumbGal .tg-b{position:absolute;top:5px;right:5px;display:flex;gap:4px}
+#thumbGal .tg-b button{padding:3px 7px;font-size:12px;border-radius:6px;background:rgba(0,0,0,.7);color:#fff;border:1px solid #fff5;cursor:pointer}
+#thumbGal .tg-b button:hover{background:#000}
+#thumbGal .tall-row{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 </style>
 </head>
 <body>
@@ -420,12 +431,15 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
       <div><label for="thumbLayout">Thumbnail layout</label><select id="thumbLayout"><option value="scene">Scene from the video + title</option><option value="top3">Top 3 pictures + big text + arrow</option><option value="big1">Big #1 picture + text + arrow</option><option value="quiz">Hidden #1: “Guess the #1”</option><option value="ndMap">Nepal Data Desk: Nepal map + big title</option><option value="ndVs">Nepal Data Desk: top 2 face-off (VS)</option><option value="ndStat">Nepal Data Desk: one giant number</option></select></div>
       <div><label for="thumbText">Thumbnail text (empty = video title)</label><input id="thumbText" type="text" maxlength="40"></div>
     </div>
-    <div class="btns" style="margin-top:6px"><button id="thumbPv">Preview thumbnail</button></div>
+    <div><label for="thumbAt">Scene moment (for “Scene” layouts)</label><select id="thumbAt"><option value="end">End: every pillar</option><option value="top1">The #1 reveal</option><option value="mid">Middle of the video</option><option value="start">Start of the countdown</option></select></div>
+    <div class="btns" style="margin-top:6px"><button id="thumbPv">Preview thumbnail</button><button id="thumbIdeas" class="main">Show thumbnail ideas</button></div>
+    <div id="thumbGal" hidden></div>
     <img id="thumbPrev" alt="Thumbnail preview" hidden style="width:100%;margin-top:8px;border-radius:6px">
     <div class="row2" style="margin-top:8px">
-      <div><label for="sthumbLayout">Short cover (9:16) layout</label><select id="sthumbLayout"><option value="quiz">Hidden #1 + top 2 &amp; 3</option><option value="top3">Big #1 + top 2 &amp; 3</option><option value="big1">Giant #1 picture</option></select></div>
+      <div><label for="sthumbLayout">Short cover (9:16) layout</label><select id="sthumbLayout"><option value="quiz">Hidden #1 + top 2 &amp; 3</option><option value="top3">Big #1 + top 2 &amp; 3</option><option value="big1">Giant #1 picture</option><option value="scene">Scene from the Short + text</option></select></div>
       <div><label for="sthumbText">Short cover text (empty = “GUESS THE #1” / title)</label><input id="sthumbText" type="text" maxlength="40"></div>
     </div>
+    <div><label for="sthumbAt">Short cover scene moment</label><select id="sthumbAt"><option value="end">End: every pillar</option><option value="top1">The #1 reveal</option><option value="mid">Middle of the video</option><option value="start">Start of the countdown</option></select></div>
     <div class="btns" style="margin-top:6px"><button id="sthumbPv">Preview Short cover</button><button id="sthumb">Short cover (9:16)</button></div>
     <img id="sthumbPrev" alt="Short cover preview" hidden style="width:45%;margin-top:8px;border-radius:6px">
     <div class="row2" style="grid-template-columns:minmax(0,1fr) 90px;align-items:end">
@@ -1199,7 +1213,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5, shortSec:30,
   raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'3', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
-  mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytsTitle:'', ytsDesc:'', sthumbLayout:'quiz', sthumbText:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
+  mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytsTitle:'', ytsDesc:'', sthumbLayout:'quiz', sthumbText:'', thumbAt:'end', sthumbAt:'end', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
@@ -1697,9 +1711,9 @@ listBox.addEventListener('drop', async e => {
 /* ---------- settings UI ---------- */
 const FIELDS = ['mcqSec','mcqHold','mcqCheck','mcqFrom','mcqTo','shortSec','mapArea','choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
-  'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText','ytsTitle','ytsDesc','sthumbLayout','sthumbText','hookText','hookSub','ytComment'];
+  'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText','ytsTitle','ytsDesc','sthumbLayout','sthumbText','thumbAt','sthumbAt','hookText','hookSub','ytComment'];
 const CHECKS = ['guessShowVal','drops','rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
-const NO_REBUILD = ['ytsTitle','ytsDesc','sthumbLayout','sthumbText','mcqFrom','mcqTo','shortSec','partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
+const NO_REBUILD = ['thumbAt','sthumbAt','ytsTitle','ytsDesc','sthumbLayout','sthumbText','mcqFrom','mcqTo','shortSec','partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
 const AUDIO_KEYS = ['guessSec','mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen','quiz','quizSec','hook'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
@@ -4229,53 +4243,126 @@ async function exportRealtime(){
 }
 
 /* YouTube thumbnail */
-async function makeThumb(type = 'image/png', q){
+// the moment of the video a "scene" thumbnail shows: the end with every pillar, the #1 reveal, the middle or the start
+function sceneT(at){
+  const end = endStart() + 0.01; if(!L || !L.n || L.mode !== 'pillars' && L.mode !== 'map') return end;
+  const n = L.n, kw = L.arr.indexOf([...L.arr].sort((a, b) => b.value - a.value)[0]);
+  if(at === 'top1'){ const k0 = timeAtItem(kw); return Math.min(k0 + 0.3*(end - k0), end - 0.02); }
+  if(at === 'mid') return timeAtItem(Math.floor(n/2));
+  if(at === 'start') return timeAtItem(Math.min(1, n - 1));
+  return end;
+}
+let thumbRestT = 0, thumbGal = false;
+function thumbRestore(){ clearTimeout(thumbRestT); thumbRestT = setTimeout(() => { if(!busy && !thumbGal){ plateKey = ''; setPreviewSize(); updateScene(cur, true); draw(cur); } }, 400); }
+function thumbTitle(g, W, H, text, center){
+  const words = String(text).toUpperCase().split(/\s+/).filter(Boolean), lines = [];
+  for(const w of words){ const l = lines[lines.length-1]; if(l && (l + ' ' + w).length <= 12) lines[lines.length-1] = l + ' ' + w; else lines.push(w); }
+  const maxW = center ? W*0.92 : W*0.56, n = Math.min(lines.length, 4), lh = center ? Math.min(W*0.15, H*0.2/Math.max(1, n)) : Math.min(H*0.2, H*0.62/Math.max(1, n));
+  g.textAlign = center ? 'center' : 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const x = center ? W/2 : W*0.05; let y = center ? H*0.07 + lh/2 : H*0.5 - (n*lh + (S.sub ? lh*0.9 : 0))/2 + lh/2;
+  lines.slice(0, 4).forEach(l => { fitFont(g, l, 900, lh*0.92, maxW); g.lineWidth = lh*0.12; g.strokeStyle = '#000'; g.strokeText(l, x, y); g.fillStyle = '#fff'; g.fillText(l, x, y); y += lh; });
+  if(S.sub){ fitFont(g, S.sub, 900, lh*0.85, maxW); g.lineWidth = lh*0.12; g.strokeStyle = '#000'; g.strokeText(S.sub, x, y); g.fillStyle = S.unitc; g.fillText(S.sub, x, y); }
+}
+async function makeThumb(type = 'image/png', q, o = {}){
   if(!L || busy){ if(!L) setStatus('Add items first.'); return null; }
   pause(); await preloadFlags();
-  const W = 1280, H = 720, t = endStart() + 0.01;
-  setSize(W, H); plateKey = '';
-  const g = octx, lay = S.thumbLayout || 'scene';
+  const W = 1280, H = 720, lay = o.lay || S.thumbLayout || 'scene', at = o.at || S.thumbAt || 'end';
   if(lay !== 'scene'){
     const fl = [...new Set([...L.arr.slice(0, 2), ...[...L.arr].sort((a, b) => b.value - a.value).slice(0, 3)])].filter(i => !i.media).map(i => flagEntry(i.name)).filter(Boolean).map(f => f.done);
     await Promise.race([Promise.all(fl), new Promise(r => setTimeout(r, 5000))]);
-    drawThumbLayout(g, W, H, lay);
-  } else { updateScene(t, true); draw(t, {thumb:true, shift: L.mode === 'pillars' ? -SP*0.62 : 0}); }
+  }
+  setSize(W, H); plateKey = '';
+  const g = octx;
+  if(lay !== 'scene') drawThumbLayout(g, W, H, lay);
+  else { const tt = sceneT(at); updateScene(tt, true); draw(tt, {thumb:true, shift: L.mode === 'pillars' ? -SP*0.62 : 0}); }
   if(lay === 'scene' && L.mode !== 'race'){
-    const sh = g.createLinearGradient(0, 0, W*0.7, 0); sh.addColorStop(0, 'rgba(0,0,0,.75)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = sh; g.fillRect(0, 0, W*0.7, H);
-    const words = String(S.thumbText || S.title).toUpperCase().split(/\s+/).filter(Boolean), lines = [];
-    for(const w of words){ const l = lines[lines.length-1]; if(l && (l + ' ' + w).length <= 12) lines[lines.length-1] = l + ' ' + w; else lines.push(w); }
-    const maxW = L.mode === 'versus' ? W*0.9 : W*0.56, n = Math.min(lines.length, 4), lh = Math.min(H*0.2, H*0.62/Math.max(1, n));
-    g.textAlign = L.mode === 'versus' ? 'center' : 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    const x = L.mode === 'versus' ? W/2 : W*0.05;
-    let y = L.mode === 'versus' ? H*0.14 : H*0.5 - (n*lh + (S.sub ? lh*0.9 : 0))/2 + lh/2;
-    const shown2 = L.mode === 'versus' ? [lines.join(' ')] : lines.slice(0, 4);
-    shown2.forEach(l => { fitFont(g, l, 900, lh*0.92, maxW); g.lineWidth = lh*0.12; g.strokeStyle = '#000'; g.strokeText(l, x, y); g.fillStyle = '#fff'; g.fillText(l, x, y); y += lh; });
-    if(S.sub && L.mode !== 'versus'){ fitFont(g, S.sub, 900, lh*0.85, maxW); g.lineWidth = lh*0.12; g.strokeStyle = '#000'; g.strokeText(S.sub, x, y); g.fillStyle = S.unitc; g.fillText(S.sub, x, y); }
+    if(L.mode === 'versus'){ thumbTitle(g, W, H, S.thumbText || S.title, true); }
+    else { const sh = g.createLinearGradient(0, 0, W*0.7, 0); sh.addColorStop(0, 'rgba(0,0,0,.75)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(0, 0, W*0.7, H); thumbTitle(g, W, H, S.thumbText || S.title, false); }
   }
   drawBrand(g, W, H, 1);
   const blob = await new Promise(r => out.toBlob(r, type, q));
-  setTimeout(() => { if(!busy){ setPreviewSize(); updateScene(cur, true); draw(cur); } }, 1500);
+  thumbRestore();
   return blob;
 }
 async function thumbPreview(){ const b = await makeThumb('image/jpeg', 0.85); if(!b) return; const im = $('thumbPrev'); if(im.src) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b); im.hidden = false; }
 $('thumbPv').onclick = thumbPreview;
-async function makeShortThumb(type = 'image/png', q){
+// a gallery of thumbnail ideas for the video and the Short, each with a save button and a Use button
+const VID_IDEAS = [['scene','end','Scene: every pillar + title'], ['scene','top1','Scene: the #1 reveal + title'], ['scene','mid','Scene: middle of the video + title'], ['scene','start','Scene: start of the countdown + title'],
+  ['top3',0,'Top 3 + big text + arrow'], ['big1',0,'Big #1 + text + arrow'], ['quiz',0,'Hidden #1: guess the #1'], ['ndVs',0,'Top 2 face-off (VS)'], ['ndStat',0,'One giant number'], ['ndMap',0,'Nepal map + big title']];
+const SHORT_IDEAS = [['quiz',0,'Short: hidden #1'], ['top3',0,'Short: big #1 + top 2 & 3'], ['big1',0,'Short: giant #1'], ['scene','end','Short: scene, every pillar'], ['scene','mid','Short: scene, middle']];
+async function showThumbIdeas(){
+  if(!L){ setStatus('Add items first.'); return; }
+  if(busy || thumbGal) return;
+  const box = $('thumbGal'), b = $('thumbIdeas'); thumbGal = true; b.disabled = true;
+  box.querySelectorAll('img').forEach(im => URL.revokeObjectURL(im.src));
+  box.innerHTML = '<h4>For the video (16:9)</h4>'; box.hidden = false;
+  const row = document.createElement('div'); row.className = 'tall-row';
+  const tile = (blob, kind, lay, at, label, parent) => {
+    const f = document.createElement('figure'), url = URL.createObjectURL(blob);
+    const isSel = kind === 'v' ? S.thumbLayout === lay && (lay !== 'scene' || (S.thumbAt || 'end') === at) : S.sthumbLayout === lay && (lay !== 'scene' || (S.sthumbAt || 'end') === at);
+    if(isSel) f.className = 'sel';
+    f.innerHTML = `<img alt="${esc(label)}"><figcaption>${esc(label)}</figcaption><div class="tg-b"><button class="tg-use" title="Use this one for the upload">Use</button><button class="tg-save" title="Save this thumbnail" aria-label="Save">💾</button></div>`;
+    f.querySelector('img').src = url;
+    f.querySelector('.tg-save').onclick = () => saveBlob(blob, `${baseName()}-${kind === 'v' ? 'thumbnail' : 'short-cover'}-${lay}${at ? '-' + at : ''}.png`);
+    f.querySelector('.tg-use').onclick = () => {
+      if(kind === 'v'){ S.thumbLayout = lay; if(at) S.thumbAt = at; } else { S.sthumbLayout = lay; if(at) S.sthumbAt = at; }
+      fillFields(); autosave(); recordHist();
+      (kind === 'v' ? box.querySelectorAll(':scope > figure') : row.querySelectorAll('figure')).forEach(x => x.classList.toggle('sel', x === f));
+      setStatus(`${kind === 'v' ? 'Video thumbnail' : 'Short cover'} set to “${label}”.`);
+    };
+    parent.appendChild(f);
+  };
+  try {
+    const nd = L.np || /nepal/i.test(S.title + ' ' + S.sub) || S.bg === 'nepal';
+    for(const [lay, at, label] of VID_IDEAS){
+      if(lay === 'ndMap' && !nd) continue;
+      if(lay === 'scene' && at !== 'end' && L.mode !== 'pillars' && L.mode !== 'map') continue;
+      setStatus(`Making thumbnail ideas: ${label}…`);
+      const bl = await makeThumb('image/png', undefined, {lay, at: at || undefined}); if(bl) tile(bl, 'v', lay, at, label, box);
+    }
+    const h = document.createElement('h4'); h.textContent = 'For the Short (9:16)'; box.appendChild(h); box.appendChild(row);
+    for(const [lay, at, label] of SHORT_IDEAS){
+      if(lay === 'scene' && at !== 'end' && L.mode !== 'pillars' && L.mode !== 'map') continue;
+      setStatus(`Making thumbnail ideas: ${label}…`);
+      const bl = await makeShortThumb('image/png', undefined, {lay, at: at || undefined}); if(bl) tile(bl, 's', lay, at, label, row);
+    }
+    setStatus('Thumbnail ideas ready: 💾 saves one, Use picks it for the upload. Change the thumbnail text above and press Show thumbnail ideas again to redo them.');
+  } finally { thumbGal = false; b.disabled = false; thumbRestore(); }
+}
+$('thumbIdeas').onclick = showThumbIdeas;
+async function makeShortThumb(type = 'image/png', q, o = {}){
   if(!L || busy){ if(!L) setStatus('Add items first.'); return null; }
   pause(); await preloadFlags();
-  const W = 1080, H = 1920; setSize(W, H); plateKey = '';
-  const fl = [...L.arr].sort((a, b) => b.value - a.value).slice(0, 3).filter(i => !i.media).map(i => flagEntry(i.name)).filter(Boolean).map(f => f.done);
-  await Promise.race([Promise.all(fl), new Promise(r => setTimeout(r, 5000))]);
-  drawShortThumb(octx, W, H, S.sthumbLayout || 'quiz'); drawBrand(octx, W, H, 1);
-  const blob = await new Promise(r => out.toBlob(r, type, q));
-  plateKey = ''; setTimeout(() => { if(!busy){ setPreviewSize(); updateScene(cur, true); draw(cur); } }, 300);
+  const W = 1080, H = 1920, lay = o.lay || S.sthumbLayout || 'quiz', at = o.at || S.sthumbAt || 'end';
+  let blob;
+  if(lay === 'scene'){
+    // a frame of the Short itself (9:16, top N only) with the text on top
+    const saved = S.aspect; S.aspect = '9:16'; limitTop = Math.max(2, S.shortTop|0);
+    try {
+      rebuild(); setSize(W, H); plateKey = '';
+      const tt = sceneT(at); updateScene(tt, true); draw(tt, {thumb:true});
+      const g = octx, txt = S.sthumbText || S.thumbText || S.title, nl = thumbLines(txt, 11).length, bh = H*0.05 + Math.min(H*0.24/nl, H*0.24*0.4)*nl + H*0.03;
+      g.fillStyle = 'rgba(0,0,0,.82)'; g.fillRect(0, 0, W, bh);
+      const sh = g.createLinearGradient(0, bh, 0, bh + H*0.08); sh.addColorStop(0, 'rgba(0,0,0,.82)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(0, bh, W, H*0.08);
+      thumbText(g, txt, W/2, H*0.05, W*0.92, H*0.24, 'center');
+      drawBrand(g, W, H, 1);
+      blob = await new Promise(r => out.toBlob(r, type, q));
+    } finally { limitTop = 0; S.aspect = saved; rebuild(); }
+  } else {
+    const fl = [...L.arr].sort((a, b) => b.value - a.value).slice(0, 3).filter(i => !i.media).map(i => flagEntry(i.name)).filter(Boolean).map(f => f.done);
+    await Promise.race([Promise.all(fl), new Promise(r => setTimeout(r, 5000))]);
+    setSize(W, H); plateKey = '';
+    drawShortThumb(octx, W, H, lay); drawBrand(octx, W, H, 1);
+    blob = await new Promise(r => out.toBlob(r, type, q));
+  }
+  thumbRestore();
   return blob;
 }
 async function sthumbPreview(){ const b = await makeShortThumb('image/jpeg', 0.85); if(!b) return; const im = $('sthumbPrev'); if(im.src) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b); im.hidden = false; }
 $('sthumbPv').onclick = sthumbPreview;
-['sthumbLayout', 'sthumbText'].forEach(id => $(id).addEventListener('change', () => { if(!$('sthumbPrev').hidden) sthumbPreview(); }));
+['sthumbLayout', 'sthumbText', 'sthumbAt'].forEach(id => $(id).addEventListener('change', () => { if(!$('sthumbPrev').hidden) sthumbPreview(); }));
 $('sthumb').onclick = async () => { const b = await makeShortThumb(); if(!b) return; await saveBlob(b, `${baseName()}-short-cover.png`); setStatus('Short cover saved to your Downloads folder (1080×1920).'); };
-['thumbLayout', 'thumbText'].forEach(id => $(id).addEventListener('change', () => { if(!$('thumbPrev').hidden) thumbPreview(); }));
+['thumbLayout', 'thumbText', 'thumbAt'].forEach(id => $(id).addEventListener('change', () => { if(!$('thumbPrev').hidden) thumbPreview(); }));
 $('thumb').onclick = async () => {
   const blob = await makeThumb(); if(!blob) return;
   await saveBlob(blob, `${baseName()}-thumbnail.png`);
