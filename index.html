@@ -3416,13 +3416,18 @@ async function buildMix(rate, win){
   const pillarsMode = L.mode === 'pillars' || L.mode === 'map', n = L.n;
   const times = pillarsMode ? L.arr.map((_, k) => timeAtItem(k)) : [];
   if(pillarsMode){
-    const wins = L.arr.map((_, k) => [k ? (times[k-1]+times[k])/2 : Math.max(0, mainStart() - 0.3), k < n-1 ? (times[k]+times[k+1])/2 : T]);
+    // with no background music, the pillar sounds join up end to end (looping if one is too short) so the video never goes silent
+    const noBed = !music, firstA = L.arr.findIndex(i => i.audio);
+    const wins = L.arr.map((_, k) => [k && !(noBed && k === firstA) ? (times[k-1]+times[k])/2 : noBed ? 0 : Math.max(0, mainStart() - 0.3), k < n-1 ? (times[k]+times[k+1])/2 : T]);
+    if(noBed) L.arr.forEach((it, k) => { if(!it.audio) return; let j = k + 1; while(j < n && !L.arr[j].audio) j++; wins[k][1] = j < n ? wins[j][0] : T; });
     L.arr.forEach((it, k) => {
       if(!it.audio) return;
       const [a, b] = wins[k], src = off.createBufferSource(), gn = off.createGain(), v = S.ivol/100;
-      const cut = it.aLen > 0 && a + it.aLen < b + 0.3, e2 = cut ? a + it.aLen : b + 0.3;
+      if(!inW(a, b - a + 0.5)) return;
+      const cut = !noBed && it.aLen > 0 && a + it.aLen < b + 0.3, e2 = cut ? a + it.aLen : b + 0.3;
       src.buffer = it.audio.buf; ducks.push([a, cut ? e2 : b]);
-      gn.gain.setValueAtTime(0, a); gn.gain.linearRampToValueAtTime(v, a+0.2);
+      if(noBed && (it.aStart || 0) + (b - a) > it.audio.buf.duration - 0.1){ src.loop = true; }
+      gn.gain.setValueAtTime(0, a); gn.gain.linearRampToValueAtTime(v, a + (a === 0 ? 1.2 : 0.2));
       if(cut){ gn.gain.setValueAtTime(v, Math.max(a+0.2, e2-0.35)); gn.gain.linearRampToValueAtTime(0, e2); }
       else { gn.gain.setValueAtTime(v, Math.max(a+0.2, b-0.1)); gn.gain.linearRampToValueAtTime(0, b+0.3); }
       src.connect(gn).connect(master); src.start(a, Math.min(it.aStart||0, Math.max(0, it.audio.buf.duration-0.05)), (cut ? e2 : b + 0.35) - a);
@@ -3432,13 +3437,28 @@ async function buildMix(rate, win){
   for(const sl of voiceSlots()){ const src = off.createBufferSource(), gn = off.createGain(); src.buffer = sl.buf; gn.gain.value = vv*1.1; src.connect(gn).connect(master); src.start(Math.max(0, sl.at)); ducks.push([sl.at, sl.at + sl.buf.duration]); }
   if(narr){ const src = off.createBufferSource(), gn = off.createGain(); src.buffer = narr.buf; gn.gain.value = vv; src.connect(gn).connect(master); src.start(Math.max(0, S.narrStart)); ducks.push(...speechWindows(narr.buf, S.narrStart)); }
   if(music){
-    const src = off.createBufferSource(); src.buffer = music.buf; src.loop = true;
-    const lp = music.lp !== undefined ? music.lp : (music.lp = loopPoints(music.buf)); if(lp){ src.loopStart = lp[0]; src.loopEnd = lp[1]; }
-    const gn = off.createGain(), v = S.mvol/100, dv = v*S.duck/100;
-    gn.gain.setValueAtTime(v, 0);
-    const merged = []; ducks.sort((a,b) => a[0]-b[0]).forEach(([a,b]) => { const l = merged[merged.length-1]; if(l && a - l[1] < 0.4) l[1] = Math.max(l[1], b); else merged.push([a,b]); });
-    merged.forEach(([a,b]) => { gn.gain.setValueAtTime(v, Math.max(0,a-0.25)); gn.gain.linearRampToValueAtTime(dv, a+0.05); gn.gain.setValueAtTime(dv, Math.max(a+0.05, b)); gn.gain.linearRampToValueAtTime(v, b+0.4); });
-    src.connect(gn).connect(master); src.start(0, Math.min(S.mstart||0, Math.max(0, music.buf.duration-0.05)));
+    // music: fades in and out on every video, stays at one steady lower level under sound clips, and crossfades when it loops
+    const buf = music.buf, v = S.mvol/100, dv = v*Math.max(15, +S.duck || 0)/100;
+    const lp = music.lp !== undefined ? music.lp : (music.lp = loopPoints(buf)), ls = lp ? lp[0] : 0, le = lp ? lp[1] : buf.duration;
+    const XF = clamp((le - ls)/6, 0.3, 1.5), fin = Math.min(1.5, T/6), fout = Math.min(3, T/5);
+    const duckG = off.createGain(), fadeG = off.createGain();
+    duckG.gain.setValueAtTime(v, 0);
+    const merged = []; ducks.sort((a,b) => a[0]-b[0]).forEach(([a,b]) => { const l = merged[merged.length-1]; if(l && a - l[1] < 2.5) l[1] = Math.max(l[1], b); else merged.push([a,b]); });
+    merged.forEach(([a,b]) => { duckG.gain.setValueAtTime(v, Math.max(0, a-0.5)); duckG.gain.linearRampToValueAtTime(dv, a); duckG.gain.setValueAtTime(dv, Math.max(a, b)); duckG.gain.linearRampToValueAtTime(v, Math.max(a, b)+0.8); });
+    fadeG.gain.setValueAtTime(0, 0); fadeG.gain.linearRampToValueAtTime(1, fin); fadeG.gain.setValueAtTime(1, Math.max(fin, T - fout)); fadeG.gain.linearRampToValueAtTime(0, T);
+    duckG.connect(fadeG).connect(master);
+    let at = 0, first = true;
+    while(at < T){
+      const from = first ? Math.min(S.mstart || 0, Math.max(0, buf.duration - 0.05)) : ls, end = from < le - 2 ? le : buf.duration, dur = Math.max(0.5, end - from);
+      if(inW(at, dur)){
+        const s2 = off.createBufferSource(), g2 = off.createGain(); s2.buffer = buf;
+        g2.gain.setValueAtTime(first ? 1 : 0, at); if(!first) g2.gain.linearRampToValueAtTime(1, at + XF);
+        g2.gain.setValueAtTime(1, Math.max(at + XF, at + dur - XF)); g2.gain.linearRampToValueAtTime(0, at + dur);
+        s2.connect(g2).connect(duckG); s2.start(at, from, dur);
+      }
+      if(dur <= XF*2) break;
+      at += dur - XF; first = false;
+    }
   }
   const noise = noiseBuffer(off), fx = S.sfx/100;
   const whoosh = (t0, d, vol) => {
