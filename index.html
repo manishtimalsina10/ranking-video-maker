@@ -3832,9 +3832,13 @@ $('projSave').onclick = async () => {
 $('projOpen').onclick = () => $('projFile').click();
 async function chanFromFile(meta, blobs){
   // a project file can bring its channel: reuse the same channel here (by id, then by name), fill in clips or logo it lacks, or add it as a new channel
-  const m = meta.chan; if(!m || !meta.S) return '';
+  if(!meta.S) return '';
+  // older files have no channel inside: use the project's own corner name and logo for the channel it lands on, if that channel has none
+  const m = meta.chan || ((meta.S.brandName || meta.logo) ? {id: meta.S.channel, brandName: meta.S.brandName, brandPos: meta.S.brandPos, bop: meta.S.bop, logo: meta.logo, legacy: true} : null);
+  if(!m) return '';
   const file = r => r && blobs[r.i] ? {blob: blobs[r.i], name: r.name} : null;
-  let c = channels.find(x => x.id === m.id) || channels.find(x => x.name === m.name), made = false; const got = [];
+  let c = channels.find(x => x.id === m.id) || (m.legacy ? curChan() || channels[0] : channels.find(x => x.name === m.name)), made = false; const got = [];
+  if(!c && m.legacy) return '';
   if(!c){ c = {id: m.id || newChId(), name: m.name || 'Channel', brandName: m.brandName, brandPos: m.brandPos, bop: m.bop, logo: null, intro: null, outro: null, ytId: '', ytTitle: ''}; channels.push(c); made = true; }
   for(const k of ['logo', 'intro', 'outro']){ const f = file(m[k]); if(f && !c[k]){ c[k] = f; got.push(k); } }
   if(!made && !c.brandName && m.brandName){ c.brandName = m.brandName; c.brandPos = m.brandPos; c.bop = m.bop; got.push('name'); }
