@@ -1646,7 +1646,15 @@ async function loadPicLinks(){
   listMsg(`Got ${ok} of ${todo.length} pictures from the Picture column.` + (ok < todo.length ? ' Some links had no picture: use a direct image link or a Wikipedia page link.' : ''));
   changed(true);
 }
+// text typed into the list box is kept per project until you press Use this list, so a refresh never loses it
+const bulkKey = () => 'rpvm-bulk:' + curId;
+$('bulk').addEventListener('input', () => { try { localStorage.setItem(bulkKey(), $('bulk').value); } catch(e) {} });
+function restoreBulkDraft(){
+  try { const d = localStorage.getItem(bulkKey()); if(d == null) return false; if(d === $('bulk').value || d === listText()){ localStorage.removeItem(bulkKey()); return false; }
+    $('bulk').value = d; listMsg('Your list text from before the refresh was kept. Press Use this list to apply it.'); return true; } catch(e) { return false; }
+}
 $('applyBulk').onclick = () => {
+  try { localStorage.removeItem(bulkKey()); } catch(e) {}
   S.raceTotalVals = null; applyText($('bulk').value); changed(true); loadPicLinks();
   listMsg(items.length ? `${items.length} items loaded.` : isTab() ? 'No rows could be read. First row: Name, 2020, 2021… then one row per item.' : 'No lines could be read. Use the form “Name - 403M”.');
 };
@@ -3786,7 +3794,13 @@ $('tplGo').onclick = async () => {
     $('ysMsg').textContent = msg; setStatus(msg); $('ysGo').scrollIntoView({block:'center', behavior:'smooth'}); }
 };
 let saveT;
-function autosave(){ clearTimeout(saveT); saveT = setTimeout(() => saveProject().catch(() => {}), 1200); }
+// your work is saved in this browser half a second after every change, and at once if the page is refreshed, closed or hidden, so a refresh never loses anything
+let savePending = false;
+function autosave(){ clearTimeout(saveT); savePending = true; saveT = setTimeout(() => { savePending = false; saveProject().catch(() => {}); }, 500); }
+function saveNow(){ if(typeof saveChannelsNow === 'function') saveChannelsNow(); if(!savePending) return; clearTimeout(saveT); savePending = false; saveProject().catch(() => {}); }
+addEventListener('pagehide', saveNow);
+addEventListener('beforeunload', saveNow);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') saveNow(); });
 function changed(relist){ if(relist) renderList(); autosave(); rebuildSoon(); recordHist(); }
 
 async function saveBlob(blob, name){
@@ -3803,6 +3817,12 @@ async function saveBlob(blob, name){
 const baseName = () => (S.title + ' ' + S.sub).trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-').replace(/-+/g,'-').toLowerCase() || 'ranking';
 $('projSave').onclick = async () => {
   const {meta, blobs} = snapshot();
+  // the file also carries this project's channel (name, corner text, logo, intro and outro clips), so they come along to another browser
+  const ch = curChan();
+  if(ch){
+    const put = f => f && f.blob ? (blobs.push(f.blob), {i: blobs.length - 1, name: f.name}) : null;
+    meta.chan = {id: ch.id, name: ch.name, brandName: ch.brandName || '', brandPos: ch.brandPos || 'tr', bop: ch.bop ?? 85, logo: put(ch.logo), intro: put(ch.intro), outro: put(ch.outro)};
+  }
   meta.sizes = blobs.map(b => b.size); meta.types = blobs.map(b => b.type);
   const head = new TextEncoder().encode(JSON.stringify(meta)), len = new Uint8Array(new Uint32Array([head.length]).buffer);
   const file = new Blob([new TextEncoder().encode('RVM1'), len, head, ...blobs], {type:'application/octet-stream'});
@@ -3810,6 +3830,20 @@ $('projSave').onclick = async () => {
   $('projMsg').textContent = `Saved ${baseName()}.rvm (${(file.size/1048576).toFixed(1)} MB) to your downloads.`;
 };
 $('projOpen').onclick = () => $('projFile').click();
+async function chanFromFile(meta, blobs){
+  // a project file can bring its channel: reuse the same channel here (by id, then by name), fill in clips or logo it lacks, or add it as a new channel
+  const m = meta.chan; if(!m || !meta.S) return '';
+  const file = r => r && blobs[r.i] ? {blob: blobs[r.i], name: r.name} : null;
+  let c = channels.find(x => x.id === m.id) || channels.find(x => x.name === m.name), made = false; const got = [];
+  if(!c){ c = {id: m.id || newChId(), name: m.name || 'Channel', brandName: m.brandName, brandPos: m.brandPos, bop: m.bop, logo: null, intro: null, outro: null, ytId: '', ytTitle: ''}; channels.push(c); made = true; }
+  for(const k of ['logo', 'intro', 'outro']){ const f = file(m[k]); if(f && !c[k]){ c[k] = f; got.push(k); } }
+  if(!made && !c.brandName && m.brandName){ c.brandName = m.brandName; c.brandPos = m.brandPos; c.bop = m.bop; got.push('name'); }
+  if(got.length){ c._loaded = false; }
+  if(made || got.length) await saveChannels();
+  meta.S.channel = c.id;
+  const what = got.filter(k => k === 'intro' || k === 'outro').map(k => k + ' clip').join(' and ');
+  return made ? `Added its channel “${c.name}”${what ? ' with its ' + what : ''}.` : what ? `Gave the channel “${c.name}” its ${what}.` : '';
+}
 $('projFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if(!f) return;
   try {
@@ -3817,9 +3851,10 @@ $('projFile').onchange = async e => {
     if(new TextDecoder().decode(buf.slice(0,4)) !== 'RVM1') throw new Error('not a project file');
     const hl = new Uint32Array(buf.slice(4,8))[0], meta = JSON.parse(new TextDecoder().decode(buf.slice(8, 8+hl)));
     let o = 8 + hl; const blobs = meta.sizes.map((s, i) => { const b = new Blob([buf.slice(o, o+s)], {type: meta.types[i]}); o += s; return b; });
+    const added = await chanFromFile(meta, blobs);
     await saveProject(); curId = newId(); try { localStorage.setItem('rpvm-cur', curId); } catch(e) {}
     await restore({meta, blobs}); await saveProject();
-    $('projMsg').textContent = `Opened ${f.name} as a new project.`;
+    $('projMsg').textContent = `Opened ${f.name} as a new project.` + (added ? ` ${added}` : '');
   } catch(err) { $('projMsg').textContent = 'Could not open that file: ' + err.message; }
 };
 
@@ -3875,7 +3910,9 @@ const newChId = () => 'c' + Date.now().toString(36) + Math.random().toString(36)
 async function saveChannels(){
   try { await req((await store('readwrite')).put(channels.map(({_logo, _intro, _outro, _loaded, _migrate, ...c}) => c), 'channels')); return true; } catch(e) { return false; }
 }
-function saveChannelsSoon(){ clearTimeout(chanT); chanT = setTimeout(saveChannels, 600); }
+let chanPending = false;
+function saveChannelsSoon(){ clearTimeout(chanT); chanPending = true; chanT = setTimeout(() => { chanPending = false; saveChannels(); }, 600); }
+function saveChannelsNow(){ if(!chanPending) return; clearTimeout(chanT); chanPending = false; saveChannels(); }
 async function migrateOldStores(){
   const d = await idb();
   if(!d.objectStoreNames.contains('projects') || !d.objectStoreNames.contains('index')) return;
@@ -5316,6 +5353,7 @@ async function boot(){
     fillFields(); renderList(); setPreviewSize(); rebuild();
   }
   renderChanUI(); renderProjects();
+  restoreBulkDraft();
   $('loadnote').textContent = restored ? 'Your last project was restored. Find others under 7. Projects.' : 'Sample list from a most-viewed-songs ranking: replace it with your own, or start from a template.';
   cur = openPos = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
   if(await openShared()){ cur = openPos = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur); }
