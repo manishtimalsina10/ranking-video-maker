@@ -3414,6 +3414,17 @@ function loopPoints(buf){
   if((b - a)*0.25 < 10 || (a === 0 && b === rms.length - 1)) return null;
   return [a*0.25, (b + 1)*0.25];
 }
+function clipEdges(buf){
+  // where a sound clip really starts and ends: skips silent padding and any silent moment near either end, so joins and repeats have no gap
+  if(buf._edges) return buf._edges;
+  const d = buf.getChannelData(0), sr = buf.sampleRate, n = Math.max(1, Math.round(sr*0.02)), lim = 0.004, nb = Math.floor(d.length/n), bs = n/sr;
+  const q = []; for(let i = 0; i < nb; i++){ let m = 0; for(let j = i*n, e = j + n; j < e; j += 2){ const x = Math.abs(d[j]); if(x > m) m = x; } q.push(m < lim); }
+  const zone = Math.min(1.5, buf.duration*0.3)/bs; let a = 0, b = nb;
+  for(let i = 0; i < nb;){ if(!q[i]){ i++; continue; } let j = i; while(j < nb && q[j]) j++;
+    if(i === 0 || j === nb || (j - i)*bs >= 0.1){ if(i <= zone && j > a) a = j; if(j >= nb - zone && i < b){ b = i; break; } } i = j; }
+  const hs = a*bs, he = Math.min(buf.duration, b*bs);
+  return buf._edges = he - hs > 0.5 ? [hs, he] : [0, buf.duration];
+}
 async function buildMix(rate, win){
   const T = total(), len = Math.max(1, Math.ceil((win ? win[1] - win[0] : T)*rate));
   const off = new OfflineAudioContext(2, len, rate);
@@ -3429,17 +3440,35 @@ async function buildMix(rate, win){
     const noBed = !music, firstA = L.arr.findIndex(i => i.audio);
     const wins = L.arr.map((_, k) => [k && !(noBed && k === firstA) ? (times[k-1]+times[k])/2 : noBed ? 0 : Math.max(0, mainStart() - 0.3), k < n-1 ? (times[k]+times[k+1])/2 : T]);
     if(noBed) L.arr.forEach((it, k) => { if(!it.audio) return; let j = k + 1; while(j < n && !L.arr[j].audio) j++; wins[k][1] = j < n ? wins[j][0] : T; });
+    // songs hand over with a real crossfade: the next one fades in while the last fades out, centred on the switch
+    const XF = clamp((+S.per || 3.5)*0.25, 0.4, 1.4);
     L.arr.forEach((it, k) => {
       if(!it.audio) return;
-      const [a, b] = wins[k], src = off.createBufferSource(), gn = off.createGain(), v = S.ivol/100;
-      if(!inW(a, b - a + 0.5)) return;
-      const cut = !noBed && it.aLen > 0 && a + it.aLen < b + 0.3, e2 = cut ? a + it.aLen : b + 0.3;
-      src.buffer = it.audio.buf; ducks.push([a, cut ? e2 : b]);
-      if(noBed && (it.aStart || 0) + (b - a) > it.audio.buf.duration - 0.1){ src.loop = true; }
-      gn.gain.setValueAtTime(0, a); gn.gain.linearRampToValueAtTime(v, a + (a === 0 ? 1.2 : 0.2));
-      if(cut){ gn.gain.setValueAtTime(v, Math.max(a+0.2, e2-0.35)); gn.gain.linearRampToValueAtTime(0, e2); }
-      else { gn.gain.setValueAtTime(v, Math.max(a+0.2, b-0.1)); gn.gain.linearRampToValueAtTime(0, b+0.3); }
-      src.connect(gn).connect(master); src.start(a, Math.min(it.aStart||0, Math.max(0, it.audio.buf.duration-0.05)), (cut ? e2 : b + 0.35) - a);
+      const [a, b] = wins[k], src = off.createBufferSource(), gn = off.createGain(), v = S.ivol/100, buf = it.audio.buf;
+      if(!inW(a - XF, b - a + XF*2)) return;
+      const [hs, he] = clipEdges(buf), first = noBed && a === 0;
+      const s0 = noBed ? (first ? 0 : Math.max(0, a - XF/2)) : a;
+      const off0 = Math.min((it.aStart || 0) > 0 ? it.aStart : hs, Math.max(0, buf.duration - 0.05));
+      const cut = !noBed && it.aLen > 0 && a + it.aLen < b + 0.3, e2 = cut ? a + it.aLen : noBed ? b + XF/2 : b + 0.3;
+      src.buffer = buf; ducks.push([a, cut ? e2 : b]);
+      const fin = first ? 1.2 : noBed ? XF : 0.2;
+      gn.gain.setValueAtTime(0, s0); gn.gain.linearRampToValueAtTime(v, s0 + fin);
+      if(cut){ gn.gain.setValueAtTime(v, Math.max(s0+fin, e2-0.35)); gn.gain.linearRampToValueAtTime(0, e2); }
+      else if(noBed){ gn.gain.setValueAtTime(v, Math.max(s0+fin, e2-XF)); gn.gain.linearRampToValueAtTime(0, e2); }
+      else { gn.gain.setValueAtTime(v, Math.max(s0+0.2, b-0.1)); gn.gain.linearRampToValueAtTime(0, b+0.3); }
+      gn.connect(master); const endAt = cut ? e2 : e2 + 0.05;
+      if(noBed && off0 + (endAt - s0) > he){
+        // too short for its pole: play it again from its start, blending each repeat into the next
+        const RX = Math.min(0.25, (he - hs)/4); let at = s0, from = off0;
+        while(at < endAt - 0.01){
+          const sr = at === s0 ? src : off.createBufferSource(), pg = off.createGain(); if(sr !== src) sr.buffer = buf;
+          const len = Math.min(he - from, endAt - at), stop = at + len;
+          pg.gain.setValueAtTime(at === s0 ? 1 : 0, at); if(at !== s0) pg.gain.linearRampToValueAtTime(1, at + RX);
+          if(stop < endAt - 0.01){ pg.gain.setValueAtTime(1, Math.max(at + RX, stop - RX)); pg.gain.linearRampToValueAtTime(0, stop); }
+          sr.connect(pg).connect(gn); sr.start(at, from, len);
+          if(stop >= endAt - 0.01) break; at = stop - RX; from = hs;
+        }
+      } else { src.connect(gn); src.start(s0, off0, endAt - s0); }
     });
   }
   const vv = S.vvol/100;
