@@ -51,7 +51,9 @@ button.rec{background:#8a1f2e;border-color:#b02a3e}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--pink2);outline-offset:2px}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.libRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 2px;cursor:pointer;touch-action:none}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 #warn{display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:#3b2f14;color:var(--warn);font-size:14px}
@@ -337,6 +339,9 @@ button:disabled{opacity:.5;cursor:default}
     <label>Background music (MP3, WAV, M4A…)</label>
     <div class="btns" style="margin-top:0"><button id="musicBtn">Choose music…</button><button id="musicClear">No music</button><input id="music" type="file" accept="audio/*,video/*" hidden></div>
     <p class="note" id="musicName">No music chosen.</p>
+    <label for="libSel">Or pick free music (Kevin MacLeod, free to use with credit)</label>
+    <div class="libRow"><select id="libSel"></select><button id="libPlay" aria-label="Listen">▶ Listen</button><button id="libUse">Use</button></div>
+    <p class="note" id="libMsg">The music credit is added to your YouTube description for you (under 9. YouTube, press “Write title, description & tags”).</p>
     <div class="row2">
       <div><label for="mstart">Start music at (sec)</label><input id="mstart" type="number" min="0" step="0.5"></div>
       <div><label for="mvol">Music volume %</label><input id="mvol" type="number" min="0" max="200" step="5"></div>
@@ -567,7 +572,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5,
   raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'2', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
-  credit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
+  credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
@@ -599,7 +604,7 @@ function spoken(v){
   return S.prefix + Math.round(v).toLocaleString('en-US');
 }
 const ytId = u => { const m = String(u||'').match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/); return m ? m[1] : null; };
-const newItem = o => ({name:'', raw:'', value:0, yt:'', fact:'', series:null, country:'', color:'', pic:'', mediaFrom:'', media:null, audio:null, voice:null, aStart:0, ...o});
+const newItem = o => ({name:'', raw:'', value:0, yt:'', fact:'', series:null, country:'', color:'', pic:'', mediaFrom:'', media:null, audio:null, voice:null, aStart:0, aLen:0, ...o});
 function parseList(text){
   const out = [];
   for(let line of text.split(/\r?\n/)){
@@ -756,13 +761,72 @@ function renderList(){
       <label>Fact line under the number (optional)</label><input type="text" class="fct" value="${esc(it.fact||'')}" placeholder="e.g. Released March 2026">
       <label>Sound for this item</label>
       <div class="btns" style="margin-top:0"><button class="snd">Choose sound…</button><input type="file" class="sndf" accept="audio/*,video/*" hidden>${it.audio ? `<button class="sndx">Remove sound</button>` : ''}<span class="fname">${it.audio ? esc(it.audio.name) : 'None'}</span></div>
-      <div class="row2"><div><label>Start the sound at (sec)</label><input type="number" class="ast" min="0" step="0.5" value="${it.aStart||0}"></div>
+      ${it.audio ? `<canvas class="wave" width="640" height="76" title="Click or drag to choose where the sound starts"></canvas>
+      <div class="row3"><div><label>Length to use (sec, 0 = whole pillar time)</label><input type="number" class="alen" min="0" step="0.5" value="${it.aLen||0}"></div>
+      <div><label>&nbsp;</label><button class="aplay">▶ Play the cut</button></div><div></div></div>` : ''}
+      <div class="row2"><div><label>Start the sound at (sec)</label><input type="number" class="ast" min="0" step="0.1" value="${it.aStart||0}"></div>
       <div><label>&nbsp;</label>${it.media ? '<button class="mdx">Remove picture</button>' : ''}</div></div>
     </div>` : ''}
   </div>`).join('');
   $('bulk').value = listText();
   checkTitle();
+  drawWaves();
 }
+/* ---------- per-item sound cutter ---------- */
+const cutLen = it => it.aLen > 0 ? it.aLen : Math.max(0.8, +S.per || 3.5);
+function wavePeaks(au, n){
+  if(au._peaks && au._peaks.length === n) return au._peaks;
+  const d = au.buf.getChannelData(0), step = Math.max(1, Math.floor(d.length/n)), pk = new Float32Array(n);
+  for(let i = 0; i < n; i++){ let m = 0; const s = i*step, e = Math.min(d.length, s + step); for(let j = s; j < e; j += 8){ const v = Math.abs(d[j]); if(v > m) m = v; } pk[i] = m; }
+  let mx = 0; pk.forEach(v => { if(v > mx) mx = v; }); if(mx > 0) for(let i = 0; i < n; i++) pk[i] /= mx;
+  return (au._peaks = pk);
+}
+function drawWave(cv, it, head){
+  if(!it.audio) return;
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, dur = it.audio.buf.duration, pk = wavePeaks(it.audio, W);
+  const s = Math.min(it.aStart || 0, dur), e = Math.min(dur, s + cutLen(it)), xs = s/dur*W, xe = e/dur*W;
+  g.clearRect(0, 0, W, H); g.fillStyle = '#1c1720'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(224,88,122,0.25)'; g.fillRect(xs, 0, Math.max(2, xe - xs), H);
+  for(let x = 0; x < W; x++){ const h = Math.max(1, pk[x]*(H/2 - 8)); g.fillStyle = x >= xs && x <= xe ? '#ff7aa0' : '#6d6272'; g.fillRect(x, H/2 - h, 1, h*2); }
+  g.fillStyle = '#fff'; g.fillRect(xs - 1, 0, 2, H);
+  if(head != null){ g.fillStyle = '#ffd166'; g.fillRect(head/dur*W - 1, 0, 2, H); }
+  g.font = '600 12px system-ui, sans-serif'; g.textBaseline = 'top';
+  const lab = `${fmtT(s)}.${Math.floor((s%1)*10)} → ${fmtT(e)}.${Math.floor((e%1)*10)}  (${(e - s).toFixed(1)} s)`;
+  const tw = g.measureText(lab).width, lx = Math.min(Math.max(4, xs + 4), W - tw - 6);
+  g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(lx - 3, 3, tw + 6, 17); g.fillStyle = '#fff'; g.fillText(lab, lx, 5);
+  g.fillStyle = 'rgba(255,255,255,0.55)'; g.textAlign = 'right'; g.fillText(fmtT(dur), W - 4, H - 16); g.textAlign = 'left';
+}
+function drawWaves(){ document.querySelectorAll('#list canvas.wave').forEach(cv => { const row = cv.closest('.it'); if(row) drawWave(cv, items[+row.dataset.k]); }); }
+let cutSrc = null, cutRaf = 0, cutBtn = null;
+function stopCut(){
+  if(cutSrc){ try { cutSrc.stop(); } catch(e) {} cutSrc = null; }
+  cancelAnimationFrame(cutRaf); if(cutBtn){ cutBtn.textContent = '▶ Play the cut'; cutBtn = null; } drawWaves();
+}
+async function playCut(it, btn){
+  const was = cutBtn === btn; stopCut(); if(was || !it.audio) return;
+  const ctx = audioCtx(); await ctx.resume();
+  const s = Math.min(it.aStart || 0, it.audio.buf.duration - 0.05), len = cutLen(it), src = ctx.createBufferSource(), gn = ctx.createGain(), t0 = ctx.currentTime;
+  src.buffer = it.audio.buf; gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(1, t0 + 0.05);
+  gn.gain.setValueAtTime(1, t0 + Math.max(0.05, len - 0.3)); gn.gain.linearRampToValueAtTime(0, t0 + len);
+  src.connect(gn).connect(ctx.destination); src.start(t0, s, len + 0.05);
+  cutSrc = src; cutBtn = btn; btn.textContent = '■ Stop';
+  src.onended = () => { if(cutSrc === src) stopCut(); };
+  const cv = btn.closest('.it').querySelector('canvas.wave');
+  const tick = () => { if(cutSrc !== src) return; if(cv) drawWave(cv, it, s + (ctx.currentTime - t0)); cutRaf = requestAnimationFrame(tick); }; tick();
+}
+let waveDrag = null;
+function waveSet(e){
+  const cv = waveDrag.cv, it = waveDrag.it, r = cv.getBoundingClientRect(), dur = it.audio.buf.duration;
+  it.aStart = Math.round(clamp((e.clientX - r.left)/r.width, 0, 1)*Math.max(0, dur - 0.5)*10)/10; mixKey = '';
+  const ast = cv.closest('.it').querySelector('.ast'); if(ast) ast.value = it.aStart; drawWave(cv, it);
+}
+$('list').addEventListener('pointerdown', e => {
+  if(!e.target.classList.contains('wave')) return; const it = rowItem(e); if(!it || !it.audio) return;
+  if(cutSrc) stopCut();
+  waveDrag = {cv: e.target, it}; e.target.setPointerCapture(e.pointerId); waveSet(e);
+});
+$('list').addEventListener('pointermove', e => { if(waveDrag && e.target === waveDrag.cv) waveSet(e); });
+$('list').addEventListener('pointerup', e => { if(!waveDrag) return; const it = waveDrag.it; waveDrag = null; $('bulk').value = listText(); changed(); playCut(it, e.target.closest('.it').querySelector('.aplay')); });
 const rowItem = e => { const row = e.target.closest('.it'); return row ? items[+row.dataset.k] : null; };
 $('list').addEventListener('input', e => {
   const it = rowItem(e); if(!it) return;
@@ -771,7 +835,8 @@ $('list').addEventListener('input', e => {
   else if(cl.contains('vl')){ it.raw = e.target.value.trim(); it.value = parseNum(it.raw) || 0; }
   else if(cl.contains('ytl')) it.yt = e.target.value.trim();
   else if(cl.contains('fct')) it.fact = e.target.value;
-  else if(cl.contains('ast')){ it.aStart = parseFloat(e.target.value) || 0; mixKey = ''; }
+  else if(cl.contains('ast')){ it.aStart = Math.max(0, parseFloat(e.target.value) || 0); mixKey = ''; drawWaves(); }
+  else if(cl.contains('alen')){ it.aLen = Math.max(0, parseFloat(e.target.value) || 0); mixKey = ''; drawWaves(); }
   $('bulk').value = listText(); checkTitle(); changed();
 });
 $('list').addEventListener('change', async e => {
@@ -890,7 +955,8 @@ $('list').addEventListener('click', async e => {
   else if(cl.contains('pfile')) b.parentElement.querySelector('.pfi').click();
   else if(cl.contains('pget')) pickLink(it, b.closest('.pick'));
   else if(cl.contains('snd')) b.parentElement.querySelector('.sndf').click();
-  else if(cl.contains('sndx')){ it.audio = null; mixKey = ''; changed(true); }
+  else if(cl.contains('sndx')){ stopCut(); it.audio = null; mixKey = ''; changed(true); }
+  else if(cl.contains('aplay')) playCut(it, b);
   else if(cl.contains('mdx')){ it.media = null; changed(true); }
   else if(cl.contains('usett')){ it.name = it._ytt; changed(true); }
   else if(cl.contains('ytget')){
@@ -930,7 +996,7 @@ function applyText(text){
   if(S.mode === 'race'){ const r = parseRace(text); raceLabels = r.labels; items = r.items; }
   else items = parseList(text);
   if(items.some(i => i.neg) && !S.drops){ S.drops = true; $('drops').checked = true; }
-  items.forEach(i => { const o = old.get(norm(i.name)); if(o){ if(!i.pic || o.mediaFrom === i.pic){ i.media = o.media; i.mediaFrom = o.mediaFrom; } i.audio = o.audio; i.voice = o.voice; i.aStart = o.aStart; if(!i.yt) i.yt = o.yt; if(!i.fact) i.fact = o.fact; } });
+  items.forEach(i => { const o = old.get(norm(i.name)); if(o){ if(!i.pic || o.mediaFrom === i.pic){ i.media = o.media; i.mediaFrom = o.mediaFrom; } i.audio = o.audio; i.voice = o.voice; i.aStart = o.aStart; i.aLen = o.aLen; if(!i.yt) i.yt = o.yt; if(!i.fact) i.fact = o.fact; } });
 }
 const listMsg = t => { $('listMsg').textContent = t; };
 let picJob = 0;
@@ -1024,8 +1090,32 @@ $('logoBtn').onclick = () => $('logofile').click();
 $('logofile').onchange = async e => { const f = e.target.files[0], md = f && await loadMedia(f); e.target.value = ''; if(md && md.kind==='img'){ logo = md; const c = curChan(); if(c){ c.logo = {blob:f, name:f.name}; c._logo = md; saveChannels(); } showNames(); changed(); } };
 $('logoClear').onclick = () => { logo = null; const c = curChan(); if(c){ c.logo = null; c._logo = null; saveChannels(); } showNames(); changed(); };
 $('musicBtn').onclick = () => $('music').click();
-$('music').onchange = async e => { const f = e.target.files[0]; if(!f) return; const s = await loadSound(f); if(s){ music = s; mixKey = ''; showNames(); changed(); } };
-$('musicClear').onclick = () => { music = null; mixKey = ''; showNames(); changed(); };
+$('music').onchange = async e => { const f = e.target.files[0]; if(!f) return; const s = await loadSound(f); if(s){ music = s; S.musicCredit = ''; mixKey = ''; showNames(); changed(); } };
+$('musicClear').onclick = () => { music = null; S.musicCredit = ''; mixKey = ''; showNames(); changed(); };
+const MUSIC_LIB = [{"g": "Countdown & epic", "t": "Heroic Age", "f": "heroic-age.mp3", "len": "1:37", "feel": "Action, Bright, Driving"}, {"g": "Countdown & epic", "t": "Rising Game", "f": "rising-game.mp3", "len": "1:52", "feel": "Dark, Driving, Epic"}, {"g": "Countdown & epic", "t": "Movement Proposition", "f": "movement-proposition.mp3", "len": "2:21", "feel": "Action, Aggressive, Driving"}, {"g": "Countdown & epic", "t": "Volatile Reaction", "f": "volatile-reaction.mp3", "len": "2:45", "feel": "Action, Aggressive, Dark"}, {"g": "Countdown & epic", "t": "Hitman", "f": "hitman.mp3", "len": "3:21", "feel": "Action, Dark, Driving"}, {"g": "Countdown & epic", "t": "Cut and Run", "f": "cut-and-run.mp3", "len": "3:35", "feel": "Action, Aggressive, Driving"}, {"g": "Countdown & epic", "t": "Five Armies", "f": "five-armies.mp3", "len": "2:36", "feel": "Action, Aggressive, Dark"}, {"g": "Countdown & epic", "t": "Exhilarate", "f": "exhilarate.mp3", "len": "2:25", "feel": "Aggressive, Driving, Intense"}, {"g": "Upbeat & fun", "t": "Monkeys Spinning Monkeys", "f": "monkeys-spinning-monkeys.mp3", "len": "2:05", "feel": "Bouncy, Bright, Humorous"}, {"g": "Upbeat & fun", "t": "Fluffing a Duck", "f": "fluffing-a-duck.mp3", "len": "1:07", "feel": "Bouncy, Bright, Humorous"}, {"g": "Upbeat & fun", "t": "Sneaky Snitch", "f": "sneaky-snitch.mp3", "len": "2:17", "feel": "Bouncy, Dark, Humorous"}, {"g": "Upbeat & fun", "t": "Run Amok", "f": "run-amok.mp3", "len": "1:47", "feel": "Action, Bouncy, Bright"}, {"g": "Upbeat & fun", "t": "Hyperfun", "f": "hyperfun.mp3", "len": "3:53", "feel": "Bouncy, Bright, Humorous"}, {"g": "Upbeat & fun", "t": "Itty Bitty 8 Bit", "f": "itty-bitty-8-bit.mp3", "len": "3:14", "feel": "Bouncy, Bright"}, {"g": "Chill & background", "t": "Wallpaper", "f": "wallpaper.mp3", "len": "3:40", "feel": "Bouncy, Bright, Calming"}, {"g": "Chill & background", "t": "Carefree", "f": "carefree.mp3", "len": "3:25", "feel": "Bouncy, Bright, Calming"}, {"g": "Chill & background", "t": "Local Forecast - Elevator", "f": "local-forecast-elevator.mp3", "len": "3:09", "feel": "Bouncy, Bright, Grooving"}, {"g": "Chill & background", "t": "Life of Riley", "f": "life-of-riley.mp3", "len": "3:55", "feel": "Bright, Relaxed, Uplifting"}, {"g": "Chill & background", "t": "Cipher", "f": "cipher.mp3", "len": "3:51", "feel": "Bright, Grooving, Uplifting"}, {"g": "Chill & background", "t": "Werq", "f": "werq.mp3", "len": "2:42", "feel": "Bright, Grooving, Relaxed"}, {"g": "Chill & background", "t": "Easy Lemon", "f": "easy-lemon.mp3", "len": "2:06", "feel": "Bright, Calming, Relaxed"}, {"g": "Suspense & mystery", "t": "Investigations", "f": "investigations.mp3", "len": "1:34", "feel": "Humorous, Mysterious"}, {"g": "Suspense & mystery", "t": "Impact Prelude", "f": "impact-prelude.mp3", "len": "3:23", "feel": "Calming, Grooving, Mysterious"}, {"g": "Suspense & mystery", "t": "Crusade", "f": "crusade.mp3", "len": "3:19", "feel": "Dark, Epic, Somber"}];
+const libUrl = tr => 'music/' + tr.f;
+const libCredit = tr => `"${tr.t}" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0 License\nhttp://creativecommons.org/licenses/by/4.0/`;
+$('libSel').innerHTML = [...new Set(MUSIC_LIB.map(x => x.g))].map(g => `<optgroup label="${esc(g)}">` +
+  MUSIC_LIB.map((x, i) => [x, i]).filter(([x]) => x.g === g).map(([x, i]) => `<option value="${i}">${esc(x.t)} · ${esc(x.feel)} · ${x.len}</option>`).join('') + '</optgroup>').join('');
+let libAudio = null;
+function libStop(){ if(libAudio){ libAudio.pause(); libAudio = null; } $('libPlay').textContent = '▶ Listen'; }
+$('libPlay').onclick = () => {
+  if(libAudio){ libStop(); return; }
+  const tr = MUSIC_LIB[+$('libSel').value]; libAudio = new Audio(libUrl(tr)); libAudio.volume = 0.8;
+  libAudio.onended = libStop; libAudio.play().catch(() => { libStop(); $('libMsg').textContent = 'Could not play it. Check your internet connection.'; });
+  $('libPlay').textContent = '■ Stop';
+};
+$('libSel').onchange = () => { if(libAudio){ libStop(); $('libPlay').click(); } };
+$('libUse').onclick = async () => {
+  const tr = MUSIC_LIB[+$('libSel').value]; libStop();
+  $('libUse').disabled = true; $('libMsg').textContent = `Loading “${tr.t}”…`;
+  try {
+    const r = await fetch(libUrl(tr)); if(!r.ok) throw new Error('HTTP ' + r.status);
+    const blob = await r.blob(), s = await loadSound(new File([blob], tr.f, {type:'audio/mpeg'}), tr.t + ' (Kevin MacLeod)');
+    if(s){ music = s; S.musicCredit = libCredit(tr); mixKey = ''; showNames(); changed(); $('libMsg').textContent = `Using “${tr.t}”. Credit for your description: ${tr.t} by Kevin MacLeod (incompetech.com), CC BY 4.0. It is added when you press “Write title, description & tags” under 9. YouTube.`; }
+  } catch(e) { $('libMsg').textContent = 'Could not load that music: ' + (e.message || e) + '. Check your internet connection.'; }
+  $('libUse').disabled = false;
+};
 $('narrBtn').onclick = () => $('narrfile').click();
 $('narrfile').onchange = async e => { const f = e.target.files[0]; if(!f) return; const s = await loadSound(f); if(s){ narr = s; mixKey = ''; showNames(); changed(); } };
 $('narrClear').onclick = () => { narr = null; mixKey = ''; showNames(); changed(); };
@@ -2565,9 +2655,12 @@ async function buildMix(rate){
     L.arr.forEach((it, k) => {
       if(!it.audio) return;
       const [a, b] = wins[k], src = off.createBufferSource(), gn = off.createGain(), v = S.ivol/100;
-      src.buffer = it.audio.buf; ducks.push([a, b]);
-      gn.gain.setValueAtTime(0, a); gn.gain.linearRampToValueAtTime(v, a+0.2); gn.gain.setValueAtTime(v, Math.max(a+0.2, b-0.1)); gn.gain.linearRampToValueAtTime(0, b+0.3);
-      src.connect(gn).connect(master); src.start(a, Math.min(it.aStart||0, Math.max(0, it.audio.buf.duration-0.05)), b - a + 0.35);
+      const cut = it.aLen > 0 && a + it.aLen < b + 0.3, e2 = cut ? a + it.aLen : b + 0.3;
+      src.buffer = it.audio.buf; ducks.push([a, cut ? e2 : b]);
+      gn.gain.setValueAtTime(0, a); gn.gain.linearRampToValueAtTime(v, a+0.2);
+      if(cut){ gn.gain.setValueAtTime(v, Math.max(a+0.2, e2-0.35)); gn.gain.linearRampToValueAtTime(0, e2); }
+      else { gn.gain.setValueAtTime(v, Math.max(a+0.2, b-0.1)); gn.gain.linearRampToValueAtTime(0, b+0.3); }
+      src.connect(gn).connect(master); src.start(a, Math.min(it.aStart||0, Math.max(0, it.audio.buf.duration-0.05)), (cut ? e2 : b + 0.35) - a);
     });
   }
   const vv = S.vvol/100;
@@ -2617,7 +2710,7 @@ async function buildMix(rate){
   return off.startRendering();
 }
 async function getMix(rate){
-  const key = [total(), rate, music ? music.id : 0, narr ? narr.id : 0, introVoice ? introVoice.id : 0, L.mode, L.arr.map(i => (i.audio ? i.audio.id : 0) + ':' + (i.voice ? i.voice.id : 0) + ':' + (i.aStart||0)).join(','), ...AUDIO_KEYS.map(k => S[k])].join('|');
+  const key = [total(), rate, music ? music.id : 0, narr ? narr.id : 0, introVoice ? introVoice.id : 0, L.mode, L.arr.map(i => (i.audio ? i.audio.id : 0) + ':' + (i.voice ? i.voice.id : 0) + ':' + (i.aStart||0) + ':' + (i.aLen||0)).join(','), ...AUDIO_KEYS.map(k => S[k])].join('|');
   if(key !== mixKey || !mixBuf || mixRate !== rate){ mixBuf = await buildMix(rate); mixKey = key; mixRate = rate; }
   return mixBuf;
 }
@@ -2759,7 +2852,7 @@ function snapshot(){
   const blobs = [], add = m => m ? (blobs.push(m.file), blobs.length - 1) : -1;
   const ref = m => m ? {i:add(m), name:m.name} : null;
   const meta = {v:2, S, raceLabels, music:ref(music), bg:ref(bgMedia), logo:ref(logo), narr:ref(narr), introVoice:ref(introVoice), tex:ref(pillarTex),
-    items: items.map(it => ({name:it.name, raw:it.raw, value:it.value, yt:it.yt||'', fact:it.fact||'', series:it.series||null, aStart:it.aStart||0, country:it.country||'', color:it.color||'', pic:it.pic||'', mediaFrom:it.mediaFrom||'',
+    items: items.map(it => ({name:it.name, raw:it.raw, value:it.value, yt:it.yt||'', fact:it.fact||'', series:it.series||null, aStart:it.aStart||0, aLen:it.aLen||0, country:it.country||'', color:it.color||'', pic:it.pic||'', mediaFrom:it.mediaFrom||'',
       media:ref(it.media), audio:ref(it.audio), voice:ref(it.voice)}))};
   return {meta, blobs};
 }
@@ -2770,7 +2863,7 @@ async function restore({meta, blobs}){
   const blob = r => r && blobs[r.i] ? blobs[r.i] : null;
   const media = r => blob(r) ? loadMedia(blob(r), r.name) : null, sound = r => blob(r) ? loadSound(blob(r), r.name) : null;
   [music, bgMedia, logo, narr, introVoice, pillarTex] = await Promise.all([sound(meta.music), media(meta.bg), media(meta.logo), sound(meta.narr), sound(meta.introVoice), media(meta.tex)]);
-  items = await Promise.all((meta.items || []).map(async r => newItem({name:r.name, raw:r.raw, value:r.value, yt:r.yt||'', fact:r.fact||'', series:r.series||null, aStart:r.aStart||0, country:r.country||'', color:r.color||'', pic:r.pic||'', mediaFrom:r.mediaFrom||'',
+  items = await Promise.all((meta.items || []).map(async r => newItem({name:r.name, raw:r.raw, value:r.value, yt:r.yt||'', fact:r.fact||'', series:r.series||null, aStart:r.aStart||0, aLen:r.aLen||0, country:r.country||'', color:r.color||'', pic:r.pic||'', mediaFrom:r.mediaFrom||'',
     media: await media(r.media), audio: await sound(r.audio), voice: await sound(r.voice)})));
   await attachChannel();
   fillFields(); showNames(); renderList(); plateKey = ''; mixKey = ''; setPreviewSize(); rebuild();
@@ -3499,6 +3592,7 @@ function ytGenerate(){
   for(const t0 of raw){ const t = String(t0 || '').toLowerCase().replace(/[<>,"]/g, '').replace(/\s+/g, ' ').trim(); if(!t || seen.has(t) || t.length > 60) continue; if(len + t.length + 2 > 480) break; seen.add(t); tags.push(t); len += t.length + 2; }
   const hash = [tc(S.title).replace(/[^\p{L}\p{N}]+/gu, ''), S.sub.replace(/[^\p{L}\p{N}]+/gu, ''), L.mode === 'race' ? 'BarChartRace' : 'Ranking'].filter(Boolean).map(h => '#' + h);
   const desc = [lead, '', S.credit ? S.credit.replace(/^Data:/, 'Source:') : '', S.credit ? '' : null, 'Timestamps', ...chapterList().map(([t, l], i) => `${fmtT(i ? t + clipOffset() : 0)} ${l}`), '', S.endText,
+    S.musicCredit ? '' : null, S.musicCredit ? 'Music: ' + S.musicCredit : null,
     S.brandName ? `Subscribe to ${S.brandName} for more rankings.` : 'Subscribe for more rankings.', '', hash.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n').trim();
   S.ytTitle = title; S.ytDesc = desc.slice(0, 4900); S.ytTags = tags.join(', '); S.ytComment = pinComment(winner);
   fillFields(); autosave(); recordHist();
@@ -3626,7 +3720,7 @@ $('ytUp').onclick = async () => {
 
 /* ---------- undo / redo ---------- */
 let hist = [], hpos = -1, histT = 0, applyingHist = false;
-const stateKey = () => JSON.stringify({S, raceLabels, it: items.map(i => [i.name, i.raw, i.value, i.yt, i.fact, i.series, i.aStart, i.media && i.media.id, i.audio && i.audio.id, i.voice && i.voice.id]),
+const stateKey = () => JSON.stringify({S, raceLabels, it: items.map(i => [i.name, i.raw, i.value, i.yt, i.fact, i.series, i.aStart, i.aLen, i.media && i.media.id, i.audio && i.audio.id, i.voice && i.voice.id]),
   m: [music, bgMedia, logo, narr, introVoice, pillarTex].map(x => x && x.id)});
 function updHistBtns(){ $('undo').disabled = hpos <= 0; $('redo').disabled = hpos >= hist.length - 1; }
 function recordHist(){
