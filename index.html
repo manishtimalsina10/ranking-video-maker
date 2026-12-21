@@ -257,7 +257,7 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     <div class="row3">
       <div><label for="prefix">Before number</label><input id="prefix" type="text" placeholder="e.g. $"></div>
       <div><label for="unit">Word under it</label><input id="unit" type="text"></div>
-      <div><label for="numfmt">Numbers</label><select id="numfmt"><option value="short">403M</option><option value="typed">As typed</option><option value="full">403,000,000</option></select></div>
+      <div><label for="numfmt">Numbers</label><select id="numfmt"><option value="short">403M</option><option value="typed">As typed</option><option value="full">403,000,000</option><option value="np">4.4 Arba (Nepali: Lakh, Crore, Arba, Kharba)</option></select></div>
     </div>
     <label class="chk"><input id="count" type="checkbox"> Numbers count up as each pillar arrives</label>
     <label class="chk"><input id="drops" type="checkbox"> These are drops or losses: show numbers in red with a minus (e.g. −2.1M). Typing “-2.1M” in the list turns this on.</label>
@@ -1223,8 +1223,24 @@ let limitRange = null;     // [from rank, to rank] while exporting a Shorts part
 const rankOff = () => limitRange ? limitRange[0] - 1 : 0;
 
 /* ---------- numbers & parsing ---------- */
+// Nepali amounts: 4.4 Arba, 3 Kharba 10 Arba, 25 Crore, 5 Lakh (also लाख करोड अर्ब खर्ब and Nepali digits)
+const NP_UNITS = {hajar:1e3, 'हजार':1e3, lakh:1e5, lac:1e5, 'लाख':1e5, crore:1e7, karod:1e7, karor:1e7, 'करोड':1e7, 'करोड़':1e7, arba:1e9, arab:1e9, arb:1e9, 'अर्ब':1e9, 'अरब':1e9, kharba:1e11, kharab:1e11, kharb:1e11, 'खर्ब':1e11, 'खरब':1e11};
+const NP_RX = '(?:kharba|kharab|kharb|arba|arab|arb|crore|karod|karor|lakh|lac|hajar|हजार|लाख|करोड़|करोड|अर्ब|अरब|खर्ब|खरब)';
+const NP_AMT = new RegExp('^\\s*(?:[\\d.,]+\\s*' + NP_RX + '\\s*)+$', 'i');
+const npDigits = s => String(s).replace(/[०-९]/g, d => '०१२३४५६७८९'.indexOf(d));
+function parseNp(str){
+  const s = npDigits(str).replace(/,/g, '').replace(/^[-−–]\s*/, '').trim(); if(!NP_AMT.test(s)) return NaN;
+  let v = 0; for(const m of s.matchAll(new RegExp('([\\d.]+)\\s*' + NP_RX, 'gi'))){ const u = m[0].slice(m[1].length).trim().toLowerCase(); v += parseFloat(m[1]) * (NP_UNITS[u] || 1); }
+  return v;
+}
+function npFmt(v){
+  const a = Math.abs(v), r = x => (x >= 100 ? Math.round(x) : Math.round(x*10)/10).toString();
+  if(a >= 1e11) return r(v/1e11) + ' Kharba'; if(a >= 1e9) return r(v/1e9) + ' Arba'; if(a >= 1e7) return r(v/1e7) + ' Crore'; if(a >= 1e5) return r(v/1e5) + ' Lakh';
+  return Math.round(v).toLocaleString('en-IN');
+}
 function parseNum(str){
-  const m = String(str).trim().toLowerCase().replace(/[,$€£₹]/g,'').replace(/^[-−–]\s*/, '').match(/^([\d.]+)\s*(k|m|b|t|thousand|million|billion|trillion|mn|bn|cr|crore|lakh)?/);
+  { const np = parseNp(str); if(isFinite(np)) return np; }
+  const m = npDigits(str).trim().toLowerCase().replace(/[,$€£₹]/g,'').replace(/^[-−–]\s*/, '').match(/^([\d.]+)\s*(k|m|b|t|thousand|million|billion|trillion|mn|bn|cr|crore|lakh)?/);
   if(!m) return NaN;
   const f = {k:1e3,thousand:1e3,m:1e6,mn:1e6,million:1e6,b:1e9,bn:1e9,billion:1e9,t:1e12,trillion:1e12,cr:1e7,crore:1e7,lakh:1e5}[m[2]||''] || 1;
   return parseFloat(m[1]) * f;
@@ -1235,7 +1251,7 @@ function short(v){
     if(r >= 1000 && u > 0) return short(r*d); return r.toString().replace(/\.0+$/,'') + s; } }
   return '0';
 }
-function fmtV(v){ return (S.drops && v > 0 && L && !SEQ_MODES.includes(L.mode) ? '−' : '') + S.prefix + (S.numfmt === 'full' ? Math.round(v).toLocaleString('en-US') : short(v)); }
+function fmtV(v){ return (S.drops && v > 0 && L && !SEQ_MODES.includes(L.mode) ? '−' : '') + S.prefix + (S.numfmt === 'full' ? Math.round(v).toLocaleString('en-US') : S.numfmt === 'np' ? npFmt(v) : short(v)); }
 function shown(it, p = 1){
   if(p < 0.999) return fmtV(it.value*p);
   return S.numfmt === 'typed' ? (S.drops ? '−' : '') + S.prefix + it.raw : fmtV(it.value);
@@ -1267,6 +1283,8 @@ function parseList(text){
       const wm = line.match(/^(.*\S)\s+[-–—|:]\s+([^-–—|:]+?)$/);
       if(wm && !/^[-−]?[$€£₹]?[\d.,]+\s*[a-z]?$/i.test(wm[2].trim())){ const raw = wm[2].trim(); out.push(newItem({name: wm[1].trim(), raw, value: 0, yt, fact})); continue; }
     }
+    const npm = line.match(new RegExp('^(.*?)\\s*(?:\\s[-–—]\\s|[\\t:|;]|\\s-)\\s*([-−]?(?:Rs\\.?|रु\\.?)?\\s*(?:[\\d०-९.,]+\\s*' + NP_RX + '\\s*)+)$', 'i'));
+    if(npm){ const value = parseNum(npm[2].replace(/^[-−]/, '').replace(/^(Rs\.?|रु\.?)\s*/i, '')); if(isFinite(value) && value > 0){ out.push(newItem({name: npm[1].trim(), raw: npm[2].trim().replace(/^[-−]/, '').replace(/\s+/g, ' '), value, yt, fact, neg: /^[-−]/.test(npm[2].trim()), np: true})); continue; } }
     const m = line.match(/^(.*?)\s*(?:\s[-–—]\s|[,\t:|;]|\s{2,})\s*([-−]?[$€£₹]?[\d.,]+\s*[a-z]*)\s*([a-z ]*)$/i) || line.match(/^(.*\D)\s+([-−]?[$€£₹]?[\d.,]+\s*[kmbt]?)$/i);
     if(!m){ if(yt || (['guess', 'tier', 'choice', 'timeline'].includes(S.mode) && line.trim())) out.push(newItem({name: line.trim(), yt, fact})); continue; }
     const value = parseNum(m[2]);
@@ -1652,6 +1670,7 @@ function applyText(text){
   if(isTab()){ const r = parseRace(text); raceLabels = r.labels; items = r.items; }
   else items = parseList(text);
   if(items.some(i => i.neg) && !S.drops){ S.drops = true; $('drops').checked = true; }
+  if(items.length && items.filter(i => i.np).length*2 >= items.length && S.numfmt === 'short'){ S.numfmt = 'np'; $('numfmt').value = 'np'; if(/^\s*[$€£]\s*$/.test(S.prefix)){ S.prefix = 'Rs '; $('prefix').value = 'Rs '; } }
   items.forEach(i => { const o = old.get(norm(i.name)); if(o){ if(!i.pic || o.mediaFrom === i.pic){ i.media = o.media; i.mediaFrom = o.mediaFrom; } i.audio = o.audio; i.voice = o.voice; i.aStart = o.aStart; i.aLen = o.aLen; if(!i.yt) i.yt = o.yt; if(!i.fact) i.fact = o.fact; } });
 }
 const listMsg = t => { $('listMsg').textContent = t; };
