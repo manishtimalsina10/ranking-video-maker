@@ -428,6 +428,10 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     </div>
     <label class="chk"><input id="endScreen" type="checkbox"> Leave room for YouTube end-screen boxes (the video shrinks to the top at the very end)</label>
     <div><label for="esLen">End-screen seconds (YouTube allows 5–20)</label><input id="esLen" type="number" min="5" max="20" step="1"></div>
+    <h3>End of the Short</h3>
+    <label class="chk"><input id="shortCta" type="checkbox"> At the end of every Short, show “watch the full video” (link below)</label>
+    <label for="shortCtaText">Words shown at the end of the Short</label><input id="shortCtaText" type="text" maxlength="90" placeholder="WATCH THE FULL VIDEO ON YOUTUBE">
+    <p class="note">When you upload from here, the full video's link is added at the top of the Short's description for you. If you upload by hand, paste the link at the top of the Short's description: viewers tap it from there.</p>
     <div class="btns"><button id="export" class="main">Export MP4</button><button id="draft">Quick draft</button><button id="thumb">YouTube thumbnail</button><button id="cancel" hidden>Cancel</button></div>
     <div class="row2">
       <div><label for="thumbLayout">Thumbnail layout</label><select id="thumbLayout"><option value="scene">Scene from the video + title</option><option value="top3">Top 3 pictures + big text + arrow</option><option value="big1">Big #1 picture + text + arrow</option><option value="quiz">Hidden #1: “Guess the #1”</option><option value="ndMap">Nepal Data Desk: Nepal map + big title</option><option value="ndVs">Nepal Data Desk: top 2 face-off (VS)</option><option value="ndStat">Nepal Data Desk: one giant number</option></select></div>
@@ -474,9 +478,6 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     <p class="note">The 9:16 Short gets its own title, description and cover. “Write title, description &amp; tags” fills these too; empty = use the video's.</p>
     <label for="ytsTitle">Short title</label><input id="ytsTitle" type="text" maxlength="100">
     <label for="ytsDesc">Short description</label><textarea id="ytsDesc" style="min-height:110px"></textarea>
-    <label class="chk"><input id="shortCta" type="checkbox"> At the end of every Short, show “watch the full video” (link below)</label>
-    <label for="shortCtaText">Words shown at the end of the Short</label><input id="shortCtaText" type="text" maxlength="90" placeholder="WATCH THE FULL VIDEO ON YOUTUBE">
-    <p class="note">When you upload from here, the full video's link is added at the top of the Short's description for you. If you upload by hand, paste the link at the top of the Short's description: viewers tap it from there.</p>
     <div class="btns"><button data-copy="ytsTitle">Copy Short title</button><button data-copy="ytsDesc">Copy Short description</button></div>
     <h3>Upload straight to YouTube</h3>
     <details class="help"><summary>One-time setup (about 5 minutes) — please read</summary>
