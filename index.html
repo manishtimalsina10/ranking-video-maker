@@ -330,9 +330,11 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
       <div><label for="bop">Opacity %</label><input id="bop" type="number" min="10" max="100" step="5"></div>
     </div>
     <h3>Channel intro & outro clips</h3>
-    <p class="note">Upload once per channel. They're kept in this browser and added to the start and end of every export of this channel's projects. The preview plays them too when you press Play from the start (press Skip to jump past them).</p>
+    <p class="note">Upload once per channel. They're kept in this browser for good (the browser is asked not to clear them) and added to the start and end of every export of this channel's projects. The preview plays them too when you press Play from the start (press Skip to jump past them).</p>
     <div class="btns"><button id="cinBtn">Intro clip…</button><button id="cinClear">Remove</button><input id="cinFile" type="file" accept="video/*" hidden><span class="fname" id="cinName">No intro clip.</span></div>
     <div class="btns"><button id="coutBtn">Outro clip…</button><button id="coutClear">Remove</button><input id="coutFile" type="file" accept="video/*" hidden><span class="fname" id="coutName">No outro clip.</span></div>
+    <div class="btns"><button id="brandSave">Save brand kit…</button><button id="brandLoad">Load brand kit…</button><input id="brandFile" type="file" accept=".rvb" hidden></div>
+    <p class="note" id="brandMsg">The brand kit is one small file with this channel's corner name, logo, intro and outro. Save it once; in any other browser or computer, press Load brand kit and pick it.</p>
     <label class="chk"><input id="useClips" type="checkbox"> Add them to this project's videos</label>
     <label class="chk"><input id="clipsShorts" type="checkbox"> Also add them to Shorts (9:16)</label>
   </details>
@@ -3578,7 +3580,7 @@ async function buildMix(rate, win){
     o.frequency.setValueAtTime(90, tb); o.frequency.exponentialRampToValueAtTime(32, tb + 0.9);
     gn.gain.setValueAtTime(0, tb); gn.gain.linearRampToValueAtTime(0.9*fx, tb + 0.02); gn.gain.exponentialRampToValueAtTime(0.001, tb + 1.1);
     o.connect(gn).connect(master); o.start(tb); o.stop(tb + 1.2); };
-  if(hookDur()){ whoosh(0.05, 1.7, 0.35*fx); boom(hookDur() - 0.4); }
+  if(hookDur()){ if(S.whooshEach) whoosh(0.05, 1.7, 0.35*fx); if(S.whooshFinal) boom(hookDur() - 0.4); }
   if(pillarsMode){
     if(S.whooshEach && L.hm && L.hm.length){ whoosh(IN() - 0.35, 0.8, 0.25*fx); whoosh(mainStart() - 0.6, 0.8, 0.25*fx); }
     if(S.whooshEach) for(let k = 1; k < n - (S.whooshFinal ? 1 : 0); k++) whoosh(times[k] - Math.min(0.7, S.per*0.6), Math.min(0.9, S.per*0.7), 0.22*fx);
@@ -3962,7 +3964,7 @@ async function setClip(kind, file){
   if(!c || !isFinite(c.dur) || c.dur <= 0){ setStatus('Could not read that video. MP4 or WebM files work best.'); return; }
   chClips[kind] = c; showClips();
   setStatus(`${kind === 'intro' ? 'Intro' : 'Outro'} clip saved: it will be added to every export of ${ch ? '“' + ch.name + '”' : 'this channel'}.` + (c.dur > 15 ? ' Tip: channel intros under 5 seconds keep more viewers.' : ''));
-  if(ch){ ch[kind] = {blob:file, name:file.name}; ch['_' + kind] = c; if(!(await saveChannels())) setStatus('The clip works for now, but this browser could not save it for next time.'); }
+  if(ch){ ch[kind] = {blob:file, name:file.name}; ch['_' + kind] = c; keepStorage(); if(!(await saveChannels())) setStatus('The clip works for now, but this browser could not save it for next time.'); }
 }
 /* ---------- channel profiles ---------- */
 let channels = [], chanT = 0;
@@ -4033,10 +4035,41 @@ $('chanSel').onchange = async () => {
   setStatus(`This project now belongs to “${c.name}”.`);
 };
 $('chanNew').onclick = async () => {
-  const c = {id:newChId(), name:`Channel ${channels.length + 1}`, brandName:'', brandPos:'tr', bop:85, logo:null, intro:null, outro:null, ytId:'', ytTitle:''};
+  const cur = curChan();
+  const c = {id:newChId(), name:`Channel ${channels.length + 1}`, brandName: cur ? cur.brandName : '', brandPos: cur ? cur.brandPos : 'tr', bop: cur ? cur.bop : 85, logo: cur ? cur.logo : null, intro: cur ? cur.intro : null, outro: cur ? cur.outro : null, ytId:'', ytTitle:''};
   channels.push(c); await saveChannels(); await applyChannel(c); changed(); renderProjects();
   $('chanName').focus(); $('chanName').select();
-  setStatus('New channel made and given to this project. Name it, then add its logo and clips.');
+  setStatus('New channel made and given to this project. It starts with the same corner name, logo and clips as the channel before it; change what differs.');
+};
+// ask the browser to keep this site's data (logo, clips, projects) instead of clearing it when space runs low
+async function keepStorage(){ try { if(navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch(e) {} }
+$('brandSave').onclick = async () => {
+  const c = curChan(); if(!c) return;
+  const blobs = [], put = f => f && f.blob ? (blobs.push(f.blob), {i: blobs.length - 1, name: f.name}) : null;
+  const meta = {brand: 1, name: c.name, brandName: c.brandName || '', brandPos: c.brandPos || 'tr', bop: c.bop ?? 85, logo: put(c.logo), intro: put(c.intro), outro: put(c.outro)};
+  if(!blobs.length && !meta.brandName){ $('brandMsg').textContent = 'Nothing to save yet: add a name, logo or clips first.'; return; }
+  meta.sizes = blobs.map(b => b.size); meta.types = blobs.map(b => b.type);
+  const head = new TextEncoder().encode(JSON.stringify(meta)), len = new Uint8Array(new Uint32Array([head.length]).buffer);
+  const file = new Blob([new TextEncoder().encode('RVB1'), len, head, ...blobs], {type:'application/octet-stream'});
+  const nm = (c.brandName || c.name || 'channel').toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'channel';
+  await saveBlob(file, `${nm}-brand-kit.rvb`);
+  $('brandMsg').textContent = `Saved ${nm}-brand-kit.rvb (${(file.size/1048576).toFixed(1)} MB). Keep it somewhere safe, for example Google Drive.`;
+};
+$('brandLoad').onclick = () => $('brandFile').click();
+$('brandFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  try {
+    const buf = await f.arrayBuffer();
+    if(new TextDecoder().decode(buf.slice(0,4)) !== 'RVB1') throw new Error('not a brand kit file');
+    const hl = new Uint32Array(buf.slice(4,8))[0], meta = JSON.parse(new TextDecoder().decode(buf.slice(8, 8+hl)));
+    let o = 8 + hl; const blobs = meta.sizes.map((s, i) => { const b = new Blob([buf.slice(o, o+s)], {type: meta.types[i]}); o += s; return b; });
+    const c = curChan(); if(!c) throw new Error('no channel');
+    const file = r => r && blobs[r.i] ? {blob: blobs[r.i], name: r.name} : null;
+    c.brandName = meta.brandName || c.brandName; c.brandPos = meta.brandPos || c.brandPos; c.bop = meta.bop ?? c.bop;
+    for(const k of ['logo', 'intro', 'outro']){ const x = file(meta[k]); if(x) c[k] = x; }
+    c._loaded = false; await saveChannels(); await applyChannel(c); keepStorage(); changed();
+    $('brandMsg').textContent = `Loaded the brand kit: ${[c.brandName, c.logo && 'logo', c.intro && 'intro clip', c.outro && 'outro clip'].filter(Boolean).join(', ')}.`;
+  } catch(err) { $('brandMsg').textContent = 'Could not open that file: ' + err.message; }
 };
 $('chanDel').onclick = async () => {
   const c = curChan(); if(!c || channels.length < 2) return;
@@ -5495,7 +5528,7 @@ async function boot(){
   initThree(); ready = true;
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 3000))]); await Promise.all(['900 40px Poppins','700 40px Poppins','600 40px Poppins','500 40px Roboto','700 40px Roboto','700 40px Mukta','800 40px Mukta','600 40px Mukta'].map(f => document.fonts.load(f, 'Aaनेपाल'))); } catch(e) {}
   let restored = false;
-  await loadChannels();
+  await loadChannels(); keepStorage();
   try {
     if(curId) restored = await openProject(curId);
     if(!restored){
