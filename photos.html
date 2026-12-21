@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo downloader: full quality, to one folder</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#14121a;color:#eee;padding:20px}
+  main{max-width:760px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 4px}
+  p.sub{margin:0 0 18px;color:#b8b4c4}
+  .card{background:#1f1c29;border:1px solid #34304a;border-radius:14px;padding:16px;margin-bottom:16px}
+  button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 16px;background:#3a3552;color:#fff;cursor:pointer}
+  button.main{background:#e0527a}
+  button:disabled{opacity:.5;cursor:default}
+  textarea{width:100%;min-height:96px;font:inherit;background:#12101a;color:#fff;border:1px solid #403b5a;border-radius:10px;padding:10px;resize:vertical}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .folder{font-weight:700;color:#ffd166;word-break:break-all}
+  .note{color:#a9a4b8;font-size:14px;margin:8px 0 0}
+  label.chk{display:flex;gap:8px;align-items:center;margin-top:10px;color:#ddd}
+  .item{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #34304a}
+  .item:first-child{border-top:0}
+  .item img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#000;flex:none}
+  .item .ph{width:64px;height:64px;border-radius:8px;background:#2a2640;flex:none}
+  .item .t{min-width:0;flex:1}
+  .item .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ok{color:#7ee2a0}.bad{color:#ff8a8a}.wait{color:#ffd166}
+  a{color:#9ec5ff}
+  a.back{display:inline-block;margin-bottom:12px}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">← Back to the video maker</a>
+  <h1>Photo downloader</h1>
+  <p class="sub">Paste a link to a photo. It is saved in the best quality it can find, straight into your chosen folder.</p>
+
+  <div class="card">
+    <div class="row"><button id="pick" class="main">Choose folder…</button><span>Saving to: <span id="fname" class="folder">no folder chosen yet</span></span></div>
+    <p class="note" id="fnote">The folder is remembered until you choose another one. If the browser asks “Allow editing files?”, press Allow.</p>
+  </div>
+
+  <div class="card">
+    <textarea id="links" placeholder="Paste photo links here, one per line…" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:10px"><button id="go" class="main">Download</button><button id="clr">Clear</button></div>
+    <label class="chk"><input id="auto" type="checkbox" checked> Download as soon as I paste a link</label>
+    <p class="note">Works with direct photo links (ending in .jpg, .png, .webp…) and Wikipedia / Wikimedia Commons photo pages. Small “thumbnail” links are turned into the full-size original when the site allows it.</p>
+  </div>
+
+  <div class="card" id="logCard" hidden><div id="log"></div></div>
+  <p class="note" id="support"></p>
+</main>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const HAS_FS = typeof window.showDirectoryPicker === 'function';
+let dir = null;   // FileSystemDirectoryHandle
+
+/* ---------- remember the folder (IndexedDB) ---------- */
+const idb = () => new Promise((ok, no) => { const r = indexedDB.open('photo-dl', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const kvGet = async k => { const d = await idb(); return new Promise(ok => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); };
+const kvSet = async (k, v) => { const d = await idb(); return new Promise(ok => { const tx = d.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => ok(); tx.onerror = () => ok(); }); };
+
+async function ensurePerm(h, ask){
+  const o = {mode:'readwrite'};
+  if(await h.queryPermission(o) === 'granted') return true;
+  return ask && await h.requestPermission(o) === 'granted';
+}
+function showFolder(){
+  $('fname').textContent = dir ? dir.name : (HAS_FS ? 'no folder chosen yet' : 'your Downloads folder (this browser cannot pick a folder)');
+}
+async function pickFolder(){
+  if(!HAS_FS) return;
+  try { const h = await window.showDirectoryPicker({id:'photo-dl', mode:'readwrite'}); dir = h; await kvSet('dir', h); showFolder(); $('fnote').textContent = 'Folder saved. Every photo goes here until you choose another folder.'; }
+  catch(e){ if(e.name !== 'AbortError') $('fnote').textContent = 'Could not use that folder: ' + e.message; }
+}
+$('pick').onclick = pickFolder;
+
+/* ---------- best-quality link ---------- */
+function bestUrl(u){
+  let url; try { url = new URL(u); } catch(e){ return {url: u, note: ''}; }
+  const h = url.hostname, p = url.pathname;
+  // Wikimedia thumbnails -> original file
+  if(/(^|\.)wikimedia\.org$|(^|\.)wikipedia\.org$/.test(h) && /\/thumb\//.test(p)){
+    const m = p.match(/^(.*?)\/thumb\/(.+?)\/[^/]+$/); if(m) return {url: url.origin + m[1] + '/' + m[2], note: 'original file'};
+  }
+  // Google-hosted images: =w800-h600 -> =s0 (original size)
+  if(/(^|\.)googleusercontent\.com$|(^|\.)ggpht\.com$/.test(h) && /=[wsh]\d/.test(u)) return {url: u.replace(/=[^=/]*$/, '=s0'), note: 'original size'};
+  // Twitter / X media
+  if(h === 'pbs.twimg.com' && /\/media\//.test(p)){ url.searchParams.set('name', 'orig'); return {url: url.toString(), note: 'original size'}; }
+  // Amazon size tags: ._SX300_. -> removed
+  if(/(^|\.)media-amazon\.com$|ssl-images-amazon\.com$/.test(h) && /\._[A-Z0-9,_]+_\./.test(p)){ url.pathname = p.replace(/\._[A-Z0-9,_]+_\./, '.'); return {url: url.toString(), note: 'original size'}; }
+  // Unsplash / Pexels / Pixabay style resize parameters
+  if(/(^|\.)unsplash\.com$|(^|\.)pexels\.com$/.test(h) && url.search){
+    ['w','h','q','fit','crop','auto','cs','dpr','fm','ixid','ixlib','fp-x','fp-y','fp-z'].forEach(k => url.searchParams.delete(k));
+    if(/unsplash/.test(h)) url.searchParams.set('q', '100');
+    return {url: url.toString(), note: 'full size'};
+  }
+  return {url: u, note: ''};
+}
+// Wikipedia / Commons "File:" pages -> the original file via the site's own API
+async function resolvePage(u){
+  let url; try { url = new URL(u); } catch(e){ return null; }
+  if(!/(^|\.)(wikipedia|wikimedia)\.org$/.test(url.hostname)) return null;
+  const m = decodeURIComponent(url.pathname).match(/\/wiki\/((?:File|Image):.+)$/i); if(!m) return null;
+  const api = `${url.origin}/w/api.php?action=query&titles=${encodeURIComponent(m[1])}&prop=imageinfo&iiprop=url&format=json&origin=*`;
+  const j = await (await fetch(api)).json(), pg = Object.values(j.query.pages)[0];
+  return pg && pg.imageinfo && pg.imageinfo[0] ? pg.imageinfo[0].url : null;
+}
+
+/* ---------- names ---------- */
+const EXT = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','image/avif':'avif','image/svg+xml':'svg','image/bmp':'bmp','image/tiff':'tif','image/heic':'heic'};
+function baseName(u, mime){
+  let n = 'photo';
+  try { n = decodeURIComponent(new URL(u).pathname.split('/').filter(Boolean).pop() || 'photo'); } catch(e){}
+  n = n.replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ').trim() || 'photo';
+  const ext = EXT[mime] || 'jpg', m = n.match(/^(.*)\.([A-Za-z0-9]{2,5})$/);
+  const stem = (m && /^(jpe?g|png|webp|gif|avif|svg|bmp|tiff?|heic)$/i.test(m[2]) ? m[1] : n).slice(0, 120);
+  const e = m && /^(jpe?g|png|webp|gif|avif|svg|bmp|tiff?|heic)$/i.test(m[2]) ? m[2].toLowerCase().replace('jpeg', 'jpg') : ext;
+  return {stem, ext: e};
+}
+async function freeName(stem, ext){
+  let n = `${stem}.${ext}`, i = 2;
+  for(;;){ try { await dir.getFileHandle(n); n = `${stem} (${i++}).${ext}`; } catch(e){ return n; } }
+}
+
+/* ---------- download ---------- */
+const fmtMB = b => b >= 1048576 ? (b/1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b/1024)) + ' KB';
+function addRow(u){
+  $('logCard').hidden = false;
+  const d = document.createElement('div'); d.className = 'item';
+  d.innerHTML = '<div class="ph"></div><div class="t"><div class="n"></div><div class="s wait">Working…</div></div>';
+  d.querySelector('.n').textContent = u;
+  $('log').prepend(d);
+  return {set(cls, txt){ const s = d.querySelector('.s'); s.className = 's ' + cls; s.textContent = txt; }, name(t){ d.querySelector('.n').textContent = t; }, thumb(blob){ const im = new Image(); im.src = URL.createObjectURL(blob); d.querySelector('.ph').replaceWith(im); }};
+}
+async function one(raw){
+  const row = addRow(raw);
+  try {
+    if(HAS_FS){
+      if(!dir){ row.set('bad', 'Choose a folder first (button at the top), then paste the link again.'); return false; }
+      if(!(await ensurePerm(dir, true))){ row.set('bad', 'The browser did not allow saving to that folder. Press Choose folder… and allow it.'); return false; }
+    }
+    let src = raw;
+    const viaPage = await resolvePage(raw).catch(() => null); if(viaPage) src = viaPage;
+    const b = bestUrl(src);
+    let res, used = b.url;
+    try { res = await fetch(b.url, {mode:'cors', credentials:'omit'}); if(!res.ok) throw new Error('HTTP ' + res.status); }
+    catch(e){
+      if(b.url !== src){ used = src; res = await fetch(src, {mode:'cors', credentials:'omit'}); if(!res.ok) throw new Error('HTTP ' + res.status); }
+      else throw e;
+    }
+    const blob = await res.blob();
+    if(!/^image\//.test(blob.type)) throw new Error('that link is a web page, not a photo. Right-click the photo and choose “Copy image address”, then paste that.');
+    const {stem, ext} = baseName(used, blob.type);
+    let dim = ''; try { const bm = await createImageBitmap(blob); dim = `${bm.width}×${bm.height}, `; bm.close(); } catch(e){}
+    let saved;
+    if(HAS_FS){
+      saved = await freeName(stem, ext);
+      const fh = await dir.getFileHandle(saved, {create:true}), w = await fh.createWritable(); await w.write(blob); await w.close();
+    } else {
+      saved = `${stem}.${ext}`; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = saved; document.body.appendChild(a); a.click(); a.remove();
+    }
+    row.name(saved); row.thumb(blob);
+    row.set('ok', `Saved ${dim}${fmtMB(blob.size)}${b.note && used === b.url ? ' (' + b.note + ')' : ''}${HAS_FS ? ' in “' + dir.name + '”' : ' in Downloads'}`);
+    return true;
+  } catch(e){
+    const cors = e instanceof TypeError;
+    row.set('bad', cors
+      ? 'This website does not let other pages download its photos. Open the photo, right-click → “Save image as…” instead, or try a link from Wikipedia, Wikimedia Commons, Unsplash or Pexels.'
+      : 'Could not download: ' + (e.message || e));
+    return false;
+  }
+}
+let queue = Promise.resolve();
+function run(text){
+  const urls = [...new Set(String(text).split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s)))];
+  if(!urls.length) return;
+  urls.forEach(u => { queue = queue.then(() => one(u)); });
+}
+$('go').onclick = () => { run($('links').value); $('links').value = ''; };
+$('clr').onclick = () => { $('log').innerHTML = ''; $('logCard').hidden = true; };
+$('links').addEventListener('paste', e => {
+  if(!$('auto').checked) return;
+  const t = (e.clipboardData || window.clipboardData).getData('text'); if(!/https?:\/\//i.test(t)) return;
+  e.preventDefault(); run(t);
+});
+
+/* ---------- start ---------- */
+(async () => {
+  if(!HAS_FS){ $('pick').disabled = true; $('support').textContent = 'This browser cannot save into a chosen folder, so photos go to your normal Downloads folder. Use Chrome or Edge on a computer to pick a folder.'; }
+  else { try { const h = await kvGet('dir'); if(h){ dir = h; $('fnote').textContent = 'Folder remembered from last time. If the browser asks to allow it, press Allow.'; } } catch(e){} }
+  showFolder();
+})();
+window.__photoDl = {bestUrl, baseName};
+})();
+</script>
+</body>
+</html>
