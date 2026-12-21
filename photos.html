@@ -29,6 +29,18 @@
   .ok{color:#7ee2a0}.bad{color:#ff8a8a}.wait{color:#ffd166}
   a{color:#9ec5ff}
   a.back{display:inline-block;margin-bottom:12px}
+  input.txt{font:inherit;background:#12101a;color:#fff;border:1px solid #403b5a;border-radius:10px;padding:9px 10px;min-width:0}
+  select.txt{font:inherit;background:#12101a;color:#fff;border:1px solid #403b5a;border-radius:10px;padding:9px 10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:12px}
+  .tile{background:#12101a;border:1px solid #34304a;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
+  .tile.sel{border-color:#e0527a}
+  .tile img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#000}
+  .tile .m{font-size:12px;color:#b8b4c4;line-height:1.3}
+  .tile .m b{color:#fff}
+  .tile input.txt{width:100%;padding:6px 8px;font-size:13px}
+  .rn{display:flex;gap:6px;margin-top:6px}
+  .rn input{flex:1;padding:6px 8px;font-size:14px}
+  .rn button{padding:6px 12px;font-size:14px}
 </style>
 </head>
 <body>
@@ -45,9 +57,22 @@
   <div class="card">
     <textarea id="links" placeholder="Paste photo links here, one per line…" spellcheck="false"></textarea>
     <div class="row" style="margin-top:10px"><button id="go" class="main">Download</button><button id="clr">Clear</button></div>
+    <div class="row" style="margin-top:10px"><label for="saveAs" style="flex:none">Save as (optional):</label><input id="saveAs" class="txt" style="flex:1" placeholder="e.g. ben-stokes  (files become ben-stokes, ben-stokes (2)…)"></div>
     <label class="chk"><input id="auto" type="checkbox" checked> Download as soon as I paste a link</label>
     <label class="chk"><input id="relay" type="checkbox" checked> If a website blocks the download, use a free relay (wsrv.nl). The relay sees the photo link.</label>
     <p class="note">Works with direct photo links (ending in .jpg, .png, .webp…) and Wikipedia / Wikimedia Commons photo pages. Small “thumbnail” links are turned into the full-size original when the site allows it.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0 0 8px;font-size:19px">Find free photos by name</h2>
+    <div class="row"><input id="q" class="txt" style="flex:1;min-width:200px" placeholder="e.g. Ben Stokes" spellcheck="false">
+      <select id="minw" class="txt"><option value="1920">HD (1920 px or more)</option><option value="1280" selected>Good (1280 px or more)</option><option value="0">Any size</option></select>
+      <button id="sgo" class="main">Search</button></div>
+    <p class="note">Searches Wikimedia Commons and Openverse (free-licence photos from Wikimedia, Flickr and more). Tick the ones you want, edit the names, press Download. The photographer and licence go into <b>credits.txt</b> in your folder, ready to paste in your video description.</p>
+    <p class="note">Facebook and Instagram photos are private and cannot be searched here. To look elsewhere: <a id="gimg" href="#" target="_blank" rel="noopener">open Google Images (large photos only)</a>, then right-click a photo → Copy image address and paste it above. Check you are allowed to use it.</p>
+    <div id="sinfo" class="note"></div>
+    <div id="sgrid" class="grid"></div>
+    <div class="row" id="sbar" style="margin-top:12px" hidden><button id="sall">Tick all</button><button id="sdl" class="main">Download ticked</button></div>
   </div>
 
   <div class="card" id="logCard" hidden><div id="log"></div></div>
@@ -126,6 +151,20 @@ function baseName(u, mime){
   const e = m && /^(jpe?g|png|webp|gif|avif|svg|bmp|tiff?|heic)$/i.test(m[2]) ? m[2].toLowerCase().replace('jpeg', 'jpg') : ext;
   return {stem, ext: e};
 }
+const slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0900-\u097f]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+async function renameFile(old, stem, ext){
+  if(`${stem}.${ext}` === old) return old;
+  const nn = await freeName(stem, ext);
+  const f = await (await dir.getFileHandle(old)).getFile();
+  const nh = await dir.getFileHandle(nn, {create:true}), w = await nh.createWritable(); await w.write(f); await w.close();
+  await dir.removeEntry(old);
+  try { const ch = await dir.getFileHandle('credits.txt'), tx = await (await ch.getFile()).text(); if(tx.includes(old + ' - ')){ const w2 = await ch.createWritable(); await w2.write(tx.replace(old + ' - ', nn + ' - ')); await w2.close(); } } catch(e){}
+  return nn;
+}
+async function appendCredit(line){
+  const fh = await dir.getFileHandle('credits.txt', {create:true}); let old = ''; try { old = await (await fh.getFile()).text(); } catch(e){}
+  const w = await fh.createWritable(); await w.write(old + (old && !old.endsWith('\n') ? '\n' : '') + line + '\n'); await w.close();
+}
 async function freeName(stem, ext){
   let n = `${stem}.${ext}`, i = 2;
   for(;;){ try { await dir.getFileHandle(n); n = `${stem} (${i++}).${ext}`; } catch(e){ return n; } }
@@ -139,7 +178,13 @@ function addRow(u){
   d.innerHTML = '<div class="ph"></div><div class="t"><div class="n"></div><div class="s wait">Working…</div></div>';
   d.querySelector('.n').textContent = u;
   $('log').prepend(d);
-  return {set(cls, txt){ const s = d.querySelector('.s'); s.className = 's ' + cls; s.textContent = txt; }, name(t){ d.querySelector('.n').textContent = t; }, thumb(blob){ const im = new Image(); im.src = URL.createObjectURL(blob); d.querySelector('.ph').replaceWith(im); }};
+  return {rename(stem, ext, saved){
+    const rn = document.createElement('div'); rn.className = 'rn';
+    rn.innerHTML = '<input class="txt" spellcheck="false"><button>Rename</button>'; const inp = rn.querySelector('input'), btn = rn.querySelector('button'); inp.value = stem;
+    let cur = saved;
+    btn.onclick = async () => { const s = slug(inp.value) || stem; try { cur = await renameFile(cur, s, ext); d.querySelector('.n').textContent = cur; inp.value = cur.replace(/\.[^.]+$/, ''); btn.textContent = 'Renamed ✓'; setTimeout(() => btn.textContent = 'Rename', 1500); } catch(e){ btn.textContent = 'Failed'; } };
+    d.querySelector('.t').appendChild(rn);
+  }, set(cls, txt){ const s = d.querySelector('.s'); s.className = 's ' + cls; s.textContent = txt; }, name(t){ d.querySelector('.n').textContent = t; }, thumb(blob){ const im = new Image(); im.src = URL.createObjectURL(blob); d.querySelector('.ph').replaceWith(im); }};
 }
 // links copied from Google results are wrapped: google.com/url?...&url=REAL_LINK
 function unwrap(u){
@@ -147,7 +192,7 @@ function unwrap(u){
   return u;
 }
 const IMG_EXT = /\.(jpe?g|png|webp|gif|avif|bmp|tiff?|svg|heic)(\?|#|$)/i;
-async function one(raw0){
+async function one(raw0, opt = {}){
   const raw = unwrap(raw0);
   const row = addRow(raw);
   try {
@@ -172,7 +217,7 @@ async function one(raw0){
     }
     const blob = await res.blob();
     if(!/^image\//.test(blob.type)) throw new Error('that link is a web page, not a photo. Right-click the photo and choose “Copy image address”, then paste that.');
-    const {stem, ext} = baseName(used, blob.type);
+    const bn = baseName(used, blob.type), ext = bn.ext, stem = slug(opt.name || $('saveAs').value) || bn.stem;
     let dim = '', small = ''; try { const bm = await createImageBitmap(blob); dim = `${bm.width}×${bm.height}, `; if(Math.max(bm.width, bm.height) < 1280) small = ' ⚠ small for a full-screen YouTube video (HD needs about 1920 px wide); find a bigger copy if you can.'; bm.close(); } catch(e){}
     let saved;
     if(HAS_FS){
@@ -182,6 +227,7 @@ async function one(raw0){
       saved = `${stem}.${ext}`; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = saved; document.body.appendChild(a); a.click(); a.remove();
     }
     row.name(saved); row.thumb(blob);
+    if(HAS_FS){ row.rename(saved.replace(/\.[^.]+$/, ''), ext, saved); if(opt.credit){ try { await appendCredit(saved + ' - ' + opt.credit); } catch(e){} } }
     row.set(small ? 'wait' : 'ok', `Saved ${dim}${fmtMB(blob.size)}${relayed ? ' (through the relay)' : b.note && used === b.url ? ' (' + b.note + ')' : ''}${HAS_FS ? ' in “' + dir.name + '”' : ' in Downloads'}${small}`);
     return true;
   } catch(e){
@@ -208,13 +254,59 @@ $('links').addEventListener('paste', e => {
   e.preventDefault(); run(t);
 });
 
+/* ---------- find free photos by name ---------- */
+const strip = s => String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+async function searchCommons(q){
+  const api = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=40&gsrsearch=' + encodeURIComponent(q + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=320&format=json&origin=*';
+  const j = await (await fetch(api)).json(), pages = Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index);
+  return pages.map(p => { const i = p.imageinfo && p.imageinfo[0]; if(!i || !/^image\/(jpeg|png|webp)/.test(i.mime)) return null; const m = i.extmetadata || {};
+    return {url: i.url, thumb: i.thumburl || i.url, w: i.width, h: i.height, title: strip(p.title).replace(/^File:/, ''), by: strip(m.Artist && m.Artist.value), lic: strip(m.LicenseShortName && m.LicenseShortName.value), page: i.descriptionurl, src: 'Wikimedia Commons'}; }).filter(Boolean);
+}
+async function searchOpenverse(q){
+  const r = await fetch('https://api.openverse.org/v1/images/?format=json&page_size=20&q=' + encodeURIComponent(q)); if(!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  return (j.results || []).map(x => ({url: x.url, thumb: x.thumbnail || x.url, w: x.width || 0, h: x.height || 0, title: strip(x.title), by: strip(x.creator), lic: 'CC ' + String(x.license || '').toUpperCase() + (x.license_version ? ' ' + x.license_version : ''), page: x.foreign_landing_url, src: 'Openverse' + (x.source ? ' (' + x.source + ')' : '')}));
+}
+let found = [];
+function updGoogle(){ const q = $('q').value.trim(); $('gimg').href = 'https://www.google.com/search?tbm=isch&tbs=isz:l&q=' + encodeURIComponent(q || 'photo'); }
+$('q').addEventListener('input', updGoogle); updGoogle();
+async function doSearch(){
+  const q = $('q').value.trim(); if(!q) return;
+  $('sgo').disabled = true; $('sinfo').textContent = 'Searching…'; $('sgrid').innerHTML = ''; $('sbar').hidden = true; found = [];
+  const minw = +$('minw').value, notes = [];
+  const [a, b] = await Promise.allSettled([searchCommons(q), searchOpenverse(q)]);
+  let all = [];
+  if(a.status === 'fulfilled') all = all.concat(a.value); else notes.push('Wikimedia Commons did not answer');
+  if(b.status === 'fulfilled') all = all.concat(b.value); else notes.push('Openverse did not answer');
+  const seen = new Set(); found = all.filter(r => r.url && !seen.has(r.url) && seen.add(r.url) && (!r.w || r.w >= minw || Math.max(r.w, r.h) >= minw));
+  $('sinfo').textContent = found.length ? `${found.length} photos found${notes.length ? ' (' + notes.join('; ') + ')' : ''}. Photos with no size listed are marked “size ?”.` : `Nothing found at this size${notes.length ? ' (' + notes.join('; ') + ')' : ''}. Try “Any size”, or another spelling.`;
+  const grid = $('sgrid'), base = slug(q) || 'photo';
+  found.forEach((r, n) => {
+    const d = document.createElement('div'); d.className = 'tile';
+    d.innerHTML = '<img loading="lazy" alt=""><div class="m"></div><label class="chk" style="margin:0"><input type="checkbox"> Tick to download</label><input class="txt" spellcheck="false">';
+    d.querySelector('img').src = r.thumb;
+    const m = d.querySelector('.m'); m.innerHTML = '<b></b><br><span class="a"></span><br><span class="l"></span>';
+    m.querySelector('b').textContent = r.w ? `${r.w}×${r.h}` : 'size ?'; m.querySelector('.a').textContent = (r.by || 'unknown author').slice(0, 60); m.querySelector('.l').textContent = `${r.lic || 'licence ?'} · ${r.src}`;
+    const cb = d.querySelector('input[type=checkbox]'); cb.onchange = () => d.classList.toggle('sel', cb.checked);
+    d.querySelector('input.txt').value = `${base}-${n + 1}`; r.el = d; grid.appendChild(d);
+  });
+  $('sbar').hidden = !found.length; $('sgo').disabled = false;
+}
+$('sgo').onclick = doSearch; $('q').addEventListener('keydown', e => { if(e.key === 'Enter') doSearch(); });
+$('sall').onclick = () => found.forEach(r => { const cb = r.el.querySelector('input[type=checkbox]'); cb.checked = true; r.el.classList.add('sel'); });
+$('sdl').onclick = () => {
+  const pick = found.filter(r => r.el.querySelector('input[type=checkbox]').checked); if(!pick.length){ $('sinfo').textContent = 'Tick at least one photo first.'; return; }
+  pick.forEach(r => { const credit = `${r.title || 'photo'} by ${r.by || 'unknown author'}, ${r.lic || 'licence unknown'}, ${r.src}: ${r.page || r.url}`; const nm = r.el.querySelector('input.txt').value; queue = queue.then(() => one(r.url, {name: nm, credit})); });
+  $('sinfo').textContent = `Downloading ${pick.length} photo${pick.length > 1 ? 's' : ''}… see the list below.`;
+};
+
 /* ---------- start ---------- */
 (async () => {
   if(!HAS_FS){ $('pick').disabled = true; $('support').textContent = 'This browser cannot save into a chosen folder, so photos go to your normal Downloads folder. Use Chrome or Edge on a computer to pick a folder.'; }
   else { try { const h = await kvGet('dir'); if(h){ dir = h; $('fnote').textContent = 'Folder remembered from last time. If the browser asks to allow it, press Allow.'; } } catch(e){} }
   showFolder();
 })();
-window.__photoDl = {bestUrl, baseName};
+window.__photoDl = {bestUrl, baseName, slug};
 })();
 </script>
 </body>
