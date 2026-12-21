@@ -89,6 +89,8 @@ function bestUrl(u){
   if(/(^|\.)wikimedia\.org$|(^|\.)wikipedia\.org$/.test(h) && /\/thumb\//.test(p)){
     const m = p.match(/^(.*?)\/thumb\/(.+?)\/[^/]+$/); if(m) return {url: url.origin + m[1] + '/' + m[2], note: 'original file'};
   }
+  // Cloudinary-style servers (ESPNcricinfo img*.hscicdn.com, res.cloudinary.com, ...): /upload/f_auto,t_x_w_480,q_50/path -> /upload/path = the original
+  { const m = p.match(/^(.*?\/upload\/)((?:[a-z]{1,3}_[^/,]+(?:,[a-z]{1,3}_[^/,]+)*\/)+)(.+)$/i); if(m && (/hscicdn\.com$|cloudinary\.com$/.test(h) || /\/image\/upload\//.test(p))){ url.pathname = m[1] + m[3]; url.search = ''; return {url: url.toString(), note: 'original file'}; } }
   // Google-hosted images: =w800-h600 -> =s0 (original size)
   if(/(^|\.)googleusercontent\.com$|(^|\.)ggpht\.com$/.test(h) && /=[wsh]\d/.test(u)) return {url: u.replace(/=[^=/]*$/, '=s0'), note: 'original size'};
   // Twitter / X media
@@ -171,7 +173,7 @@ async function one(raw0){
     const blob = await res.blob();
     if(!/^image\//.test(blob.type)) throw new Error('that link is a web page, not a photo. Right-click the photo and choose “Copy image address”, then paste that.');
     const {stem, ext} = baseName(used, blob.type);
-    let dim = ''; try { const bm = await createImageBitmap(blob); dim = `${bm.width}×${bm.height}, `; bm.close(); } catch(e){}
+    let dim = '', small = ''; try { const bm = await createImageBitmap(blob); dim = `${bm.width}×${bm.height}, `; if(Math.max(bm.width, bm.height) < 1280) small = ' ⚠ small for a full-screen YouTube video (HD needs about 1920 px wide); find a bigger copy if you can.'; bm.close(); } catch(e){}
     let saved;
     if(HAS_FS){
       saved = await freeName(stem, ext);
@@ -180,7 +182,7 @@ async function one(raw0){
       saved = `${stem}.${ext}`; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = saved; document.body.appendChild(a); a.click(); a.remove();
     }
     row.name(saved); row.thumb(blob);
-    row.set('ok', `Saved ${dim}${fmtMB(blob.size)}${relayed ? ' (through the relay)' : b.note && used === b.url ? ' (' + b.note + ')' : ''}${HAS_FS ? ' in “' + dir.name + '”' : ' in Downloads'}`);
+    row.set(small ? 'wait' : 'ok', `Saved ${dim}${fmtMB(blob.size)}${relayed ? ' (through the relay)' : b.note && used === b.url ? ' (' + b.note + ')' : ''}${HAS_FS ? ' in “' + dir.name + '”' : ' in Downloads'}${small}`);
     return true;
   } catch(e){
     const cors = e instanceof TypeError, pageLike = !IMG_EXT.test(raw) && !/(upload\.wikimedia\.org|googleusercontent|twimg\.com|images\.|\/image|\/media|cdn\.)/i.test(raw);
