@@ -259,6 +259,8 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
       <div><label for="unit">Word under it</label><input id="unit" type="text"></div>
       <div><label for="numfmt">Numbers</label><select id="numfmt"><option value="short">403M</option><option value="typed">As typed</option><option value="full">403,000,000</option><option value="np">4.4 Arba (Nepali: Lakh, Crore, Arba, Kharba)</option></select></div>
     </div>
+    <label class="chk"><input id="topicBar" type="checkbox"> Keep the video's topic on screen the whole time (so people who join in the middle know what it is)</label>
+    <label for="topicText">Topic words (empty = the intro title)</label><input id="topicText" type="text" maxlength="80" placeholder="e.g. TOP 15 RICHEST PEOPLE IN NEPAL">
     <label class="chk"><input id="count" type="checkbox"> Numbers count up as each pillar arrives</label>
     <label class="chk"><input id="drops" type="checkbox"> These are drops or losses: show numbers in red with a minus (e.g. −2.1M). Typing “-2.1M” in the list turns this on.</label>
     <label class="chk"><input id="rank" type="checkbox"> Show rank badge (#1, #2…)</label>
@@ -1219,12 +1221,12 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5, shortSec:30,
   raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'3', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
-  mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytsTitle:'', ytsDesc:'', shortCta:true, shortCtaText:'WATCH THE FULL VIDEO ON YOUTUBE', sthumbLayout:'quiz', sthumbText:'', thumbAt:'end', sthumbAt:'end', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
+  mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytsTitle:'', ytsDesc:'', topicBar:true, topicText:'', shortCta:true, shortCtaText:'WATCH THE FULL VIDEO ON YOUTUBE', sthumbLayout:'quiz', sthumbText:'', thumbAt:'end', sthumbAt:'end', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
 let bgMedia = null, logo = null, music = null, narr = null, introVoice = null, pillarTex = null;
-let inShort = false;       // true while exporting a Short that ends the story (no 'next part' tag)
+let inShort = null;       // true while exporting a Short that ends the story (no 'next part' tag)
 let limitTop = 0;          // used while exporting a Short
 let limitRange = null;     // [from rank, to rank] while exporting a Shorts part
 const rankOff = () => limitRange ? limitRange[0] - 1 : 0;
@@ -1735,11 +1737,11 @@ listBox.addEventListener('drop', async e => {
 });
 
 /* ---------- settings UI ---------- */
-const FIELDS = ['shortCtaText','mcqSec','mcqHold','mcqCheck','mcqFrom','mcqTo','shortSec','mapArea','choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
+const FIELDS = ['topicText','shortCtaText','mcqSec','mcqHold','mcqCheck','mcqFrom','mcqTo','shortSec','mapArea','choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
   'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText','ytsTitle','ytsDesc','sthumbLayout','sthumbText','thumbAt','sthumbAt','hookText','hookSub','ytComment'];
-const CHECKS = ['shortCta','guessShowVal','drops','rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
-const NO_REBUILD = ['shortCta','shortCtaText','thumbAt','sthumbAt','ytsTitle','ytsDesc','sthumbLayout','sthumbText','mcqFrom','mcqTo','shortSec','partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
+const CHECKS = ['topicBar','shortCta','guessShowVal','drops','rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
+const NO_REBUILD = ['topicBar','topicText','shortCta','shortCtaText','thumbAt','sthumbAt','ytsTitle','ytsDesc','sthumbLayout','sthumbText','mcqFrom','mcqTo','shortSec','partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
 const AUDIO_KEYS = ['guessSec','mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen','quiz','quizSec','hook'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
@@ -3248,13 +3250,13 @@ function drawBrand(g, W, H, a){
   if(S.brandName){ g.shadowColor = light ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,.7)'; g.shadowBlur = fs*0.4; g.fillStyle = light ? '#23211d' : '#fff'; g.textAlign = 'left'; g.fillText(S.brandName, x + lw + gap, y + lh/2); }
   g.restore();
 }
-const ctaOn = () => !!(S.shortCta && (S.shortCtaText || '').trim() && (inShort || S.aspect === '9:16'));
+const ctaOn = () => !!(S.shortCta && (S.shortCtaText || '').trim() && (inShort === null ? S.aspect === '9:16' : inShort));
 function drawShortCta(g, W, H, e){
   const u = Math.min(W, H), txt = S.shortCtaText.trim().toUpperCase(), pop = 0.9 + 0.1*sstep(e*1.4);
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   let fs = u*0.058*pop; g.font = `900 ${fs}px ${FAM}`;
   const lines = m2Wrap(g, txt, W*0.82, 2), lh = fs*1.15, bw = Math.min(W*0.94, Math.max(...lines.map(l => g.measureText(l).width)) + fs*1.6), bh = lines.length*lh + fs*1.9 + fs*0.9;
-  const cy = H*0.735, by = cy - bh/2, bx = W/2 - bw/2;
+  const cy = H*0.62, by = cy - bh/2, bx = W/2 - bw/2;
   g.fillStyle = 'rgba(0,0,0,.72)'; rrect(g, bx, by, bw, bh, fs*0.5); g.fill();
   g.lineWidth = fs*0.09; g.strokeStyle = '#ff0033'; rrect(g, bx, by, bw, bh, fs*0.5); g.stroke();
   g.fillStyle = '#fff'; lines.forEach((l, i) => g.fillText(l, W/2, by + fs*0.55 + lh*(i + 0.5)));
@@ -3282,6 +3284,19 @@ function drawEnding(g, W, H, e){
     const cx = bx + fs*1.3, cy = by + bh/2; g.beginPath(); g.moveTo(cx - fs*0.45, cy + fs*0.3); g.quadraticCurveTo(cx - fs*0.45, cy - fs*0.55, cx, cy - fs*0.55); g.quadraticCurveTo(cx + fs*0.45, cy - fs*0.55, cx + fs*0.45, cy + fs*0.3); g.closePath(); g.fill();
     g.beginPath(); g.arc(cx, cy + fs*0.42, fs*0.13, 0, 7); g.fill();
   }
+  g.restore();
+}
+function drawTopic(g, W, H, t){
+  const txt = String(S.topicText || S.title || '').trim().toUpperCase();
+  if(!S.topicBar || !txt || ['mcq', 'guess', 'swipe'].includes(L.mode)) return;
+  const a0 = IN() - 0.2, a1 = endStart() + S.outro;
+  const a = sstep((t - a0)/0.6) * (1 - sstep((t - (a1 - 0.5))/0.5)); if(a <= 0.01) return;
+  const u = Math.min(W, H), port = W/H < 1, fs = fitFont(g, txt, 900, u*(port ? 0.05 : 0.043), W*(port ? 0.8 : 0.56));
+  const tw = g.measureText(txt).width, ph = fs*1.75, pw = tw + fs*1.8, y = H*(port ? 0.085 : 0.062);
+  g.save(); g.globalAlpha = a*0.92; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.fillStyle = 'rgba(0,0,0,.55)'; rrect(g, W/2 - pw/2, y - ph/2, pw, ph, ph/2); g.fill();
+  g.lineWidth = Math.max(2, fs*0.07); g.strokeStyle = S.unitc; rrect(g, W/2 - pw/2, y - ph/2, pw, ph, ph/2); g.stroke();
+  g.fillStyle = '#fff'; g.fillText(txt, W/2, y + fs*0.04);
   g.restore();
 }
 function drawCaption(g, W, H, t){
@@ -3360,6 +3375,7 @@ function draw(t, o = {}){
     if(a > 0 && cleanRace) drawCleanIntro(g, W, H, a);
     else if(a > 0) drawTitleCard(g, W, H, t, a);
   }
+  drawTopic(g, W, H, t);
   drawCaption(g, W, H, t);
   drawBrand(g, W, H, showIn);
   const es = S.endScreen ? clamp((t - (endStart() + S.outro))/0.9, 0, 1) : 0;
@@ -4265,7 +4281,7 @@ async function runExport(jobs, keep){
     for(const job of jobs){
       if(cancelled) break;
       if(job.aspect && job.aspect !== S.aspect) S.aspect = job.aspect;
-      limitTop = job.top || 0; limitRange = job.range || null; inShort = (job.aspect || S.aspect) === '9:16' && !job.nextTag && !job.nextY && job.winQ === undefined;
+      limitTop = job.top || 0; limitRange = job.range || null; inShort = (job.aspect || S.aspect) === '9:16' && !job.nextTag && !job.nextY && !job.more && job.winQ === undefined;
       Object.assign(S, saved.txt, job.over || {});
       if(job.aspect || job.top || job.range) rebuild();
       if(job.fit && L && L.n){ const cl = clipsFor(job), over = total() + (cl.pre ? cl.pre.dur : 0) + (cl.post ? cl.post.dur : 0) - job.fit; if(over > 0){ S.per = Math.max(1.2, S.per - over/L.n); rebuild(); } }
@@ -4282,7 +4298,7 @@ async function runExport(jobs, keep){
   } catch(e) {
     setStatus('Export failed: ' + (e.message || e)); doneMsg = {head:'Export failed', text: String(e.message || e)};
   } finally {
-    limitTop = 0; limitRange = null; inShort = false; Object.assign(S, saved.txt); S.aspect = saved.aspect; lock(false); rebuild(); setPreviewSize(); updateScene(cur, true); draw(cur);
+    limitTop = 0; limitRange = null; inShort = null; Object.assign(S, saved.txt); S.aspect = saved.aspect; lock(false); rebuild(); setPreviewSize(); updateScene(cur, true); draw(cur);
     if(doneMsg) showExportDone(doneMsg);
   }
   return cancelled ? null : results;
@@ -5460,7 +5476,7 @@ $('cutShorts').onclick = () => {
   const b = j => N - Math.round(N*j/P), jobs = [];
   for(let j = 0; j < P; j++){
     const hi = b(j), lo = b(j + 1) + 1, nx = j + 1 < P ? [b(j + 1), b(j + 2) + 1] : null;
-    jobs.push({label: `Short part ${j + 1}`, aspect: '9:16', range: [lo, hi], fit, tag: `PART ${j + 1}/${P}`, suffix: `-short-part${j + 1}`, over: {title: `${S.title} (PART ${j + 1}/${P})`,
+    jobs.push({label: `Short part ${j + 1}`, aspect: '9:16', range: [lo, hi], fit, more: !!nx, tag: `PART ${j + 1}/${P}`, suffix: `-short-part${j + 1}`, over: {title: `${S.title} (PART ${j + 1}/${P})`,
       endText: nx ? `Part ${j + 2} is next: #${nx[0]} to #${nx[1]}!` : S.endText, hook: true, hookText: lo === 1 ? 'WAIT FOR THE #1…' : `WAIT FOR #${lo}…`}});
   }
   runExport(jobs);

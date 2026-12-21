@@ -139,7 +139,14 @@ function addRow(u){
   $('log').prepend(d);
   return {set(cls, txt){ const s = d.querySelector('.s'); s.className = 's ' + cls; s.textContent = txt; }, name(t){ d.querySelector('.n').textContent = t; }, thumb(blob){ const im = new Image(); im.src = URL.createObjectURL(blob); d.querySelector('.ph').replaceWith(im); }};
 }
-async function one(raw){
+// links copied from Google results are wrapped: google.com/url?...&url=REAL_LINK
+function unwrap(u){
+  try { const x = new URL(u); if(/(^|\.)google\.[a-z.]+$/.test(x.hostname) && x.pathname === '/url'){ const r = x.searchParams.get('url') || x.searchParams.get('q'); if(/^https?:\/\//i.test(r || '')) return r; } } catch(e){}
+  return u;
+}
+const IMG_EXT = /\.(jpe?g|png|webp|gif|avif|bmp|tiff?|svg|heic)(\?|#|$)/i;
+async function one(raw0){
+  const raw = unwrap(raw0);
   const row = addRow(raw);
   try {
     if(HAS_FS){
@@ -176,8 +183,10 @@ async function one(raw){
     row.set('ok', `Saved ${dim}${fmtMB(blob.size)}${relayed ? ' (through the relay)' : b.note && used === b.url ? ' (' + b.note + ')' : ''}${HAS_FS ? ' in “' + dir.name + '”' : ' in Downloads'}`);
     return true;
   } catch(e){
-    const cors = e instanceof TypeError;
-    row.set('bad', cors
+    const cors = e instanceof TypeError, pageLike = !IMG_EXT.test(raw) && !/(upload\.wikimedia\.org|googleusercontent|twimg\.com|images\.|\/image|\/media|cdn\.)/i.test(raw);
+    row.set('bad', pageLike
+      ? 'This looks like a web page, not a photo. Open the page, right-click the photo you want → “Copy image address”, then paste that link here.'
+      : cors
       ? 'This website does not let other pages download its photos' + ($('relay').checked ? ', and the relay could not get it either' : ' (tick the relay option to try another way)') + '. Open the photo, right-click → “Save image as…” instead.'
       : 'Could not download: ' + (e.message || e));
     return false;
