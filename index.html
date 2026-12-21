@@ -474,6 +474,9 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     <p class="note">The 9:16 Short gets its own title, description and cover. “Write title, description &amp; tags” fills these too; empty = use the video's.</p>
     <label for="ytsTitle">Short title</label><input id="ytsTitle" type="text" maxlength="100">
     <label for="ytsDesc">Short description</label><textarea id="ytsDesc" style="min-height:110px"></textarea>
+    <label class="chk"><input id="shortCta" type="checkbox"> At the end of every Short, show “watch the full video” (link below)</label>
+    <label for="shortCtaText">Words shown at the end of the Short</label><input id="shortCtaText" type="text" maxlength="90" placeholder="WATCH THE FULL VIDEO ON YOUTUBE">
+    <p class="note">When you upload from here, the full video's link is added at the top of the Short's description for you. If you upload by hand, paste the link at the top of the Short's description: viewers tap it from there.</p>
     <div class="btns"><button data-copy="ytsTitle">Copy Short title</button><button data-copy="ytsDesc">Copy Short description</button></div>
     <h3>Upload straight to YouTube</h3>
     <details class="help"><summary>One-time setup (about 5 minutes) — please read</summary>
@@ -1215,11 +1218,12 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5, shortSec:30,
   raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'3', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
-  mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytsTitle:'', ytsDesc:'', sthumbLayout:'quiz', sthumbText:'', thumbAt:'end', sthumbAt:'end', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
+  mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytsTitle:'', ytsDesc:'', shortCta:true, shortCtaText:'WATCH THE FULL VIDEO ON YOUTUBE', sthumbLayout:'quiz', sthumbText:'', thumbAt:'end', sthumbAt:'end', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
 let bgMedia = null, logo = null, music = null, narr = null, introVoice = null, pillarTex = null;
+let inShort = false;       // true while exporting a Short that ends the story (no 'next part' tag)
 let limitTop = 0;          // used while exporting a Short
 let limitRange = null;     // [from rank, to rank] while exporting a Shorts part
 const rankOff = () => limitRange ? limitRange[0] - 1 : 0;
@@ -1730,11 +1734,11 @@ listBox.addEventListener('drop', async e => {
 });
 
 /* ---------- settings UI ---------- */
-const FIELDS = ['mcqSec','mcqHold','mcqCheck','mcqFrom','mcqTo','shortSec','mapArea','choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
+const FIELDS = ['shortCtaText','mcqSec','mcqHold','mcqCheck','mcqFrom','mcqTo','shortSec','mapArea','choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
   'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText','ytsTitle','ytsDesc','sthumbLayout','sthumbText','thumbAt','sthumbAt','hookText','hookSub','ytComment'];
-const CHECKS = ['guessShowVal','drops','rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
-const NO_REBUILD = ['thumbAt','sthumbAt','ytsTitle','ytsDesc','sthumbLayout','sthumbText','mcqFrom','mcqTo','shortSec','partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
+const CHECKS = ['shortCta','guessShowVal','drops','rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
+const NO_REBUILD = ['shortCta','shortCtaText','thumbAt','sthumbAt','ytsTitle','ytsDesc','sthumbLayout','sthumbText','mcqFrom','mcqTo','shortSec','partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
 const AUDIO_KEYS = ['guessSec','mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen','quiz','quizSec','hook'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
@@ -3243,8 +3247,22 @@ function drawBrand(g, W, H, a){
   if(S.brandName){ g.shadowColor = light ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,.7)'; g.shadowBlur = fs*0.4; g.fillStyle = light ? '#23211d' : '#fff'; g.textAlign = 'left'; g.fillText(S.brandName, x + lw + gap, y + lh/2); }
   g.restore();
 }
+const ctaOn = () => !!(S.shortCta && (S.shortCtaText || '').trim() && (inShort || S.aspect === '9:16'));
+function drawShortCta(g, W, H, e){
+  const u = Math.min(W, H), txt = S.shortCtaText.trim().toUpperCase(), pop = 0.9 + 0.1*sstep(e*1.4);
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  let fs = u*0.058*pop; g.font = `900 ${fs}px ${FAM}`;
+  const lines = m2Wrap(g, txt, W*0.82, 2), lh = fs*1.15, bw = Math.min(W*0.94, Math.max(...lines.map(l => g.measureText(l).width)) + fs*1.6), bh = lines.length*lh + fs*1.9 + fs*0.9;
+  const cy = H*0.735, by = cy - bh/2, bx = W/2 - bw/2;
+  g.fillStyle = 'rgba(0,0,0,.72)'; rrect(g, bx, by, bw, bh, fs*0.5); g.fill();
+  g.lineWidth = fs*0.09; g.strokeStyle = '#ff0033'; rrect(g, bx, by, bw, bh, fs*0.5); g.stroke();
+  g.fillStyle = '#fff'; lines.forEach((l, i) => g.fillText(l, W/2, by + fs*0.55 + lh*(i + 0.5)));
+  const fs2 = fs*0.72, y2 = by + fs*0.55 + lines.length*lh + fs2*0.75, bounce = Math.sin(e*14)*fs2*0.12*(e < 1 ? 1 : 0);
+  g.font = `800 ${fs2}px ${FAM}`; g.fillStyle = '#ffd400'; g.fillText('LINK BELOW  ▼', W/2, y2 + bounce);
+  g.restore();
+}
 function drawEnding(g, W, H, e){
-  if(e <= 0 || (!S.endText && !S.subscribe)) return;
+  if(e <= 0 || (!S.endText && !S.subscribe && !ctaOn())) return;
   g.save(); g.globalAlpha = e;
   const cleanR = L && L.mode === 'race' && S.raceStyle === 'clean';
   if(!cleanR){ const band = g.createLinearGradient(0, H*0.62, 0, H); band.addColorStop(0,'rgba(0,0,0,0)'); band.addColorStop(1,'rgba(0,0,0,.75)');
@@ -3252,7 +3270,8 @@ function drawEnding(g, W, H, e){
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const u = Math.min(W,H);
   const y = cleanR ? (S.subscribe ? H*0.865 : H*0.9) : S.subscribe ? H*0.845 : H*0.9;
-  if(S.endText && cleanR){ fitFont(g, S.endText, 800, u*0.04, W*0.9); g.fillStyle = racePal().ink; g.fillText(S.endText, W/2, y); }
+  if(ctaOn()) drawShortCta(g, W, H, e);
+  else if(S.endText && cleanR){ fitFont(g, S.endText, 800, u*0.04, W*0.9); g.fillStyle = racePal().ink; g.fillText(S.endText, W/2, y); }
   else if(S.endText){ fitFont(g, S.endText, 800, u*0.05, W*0.9); g.lineWidth = u*0.008; g.strokeStyle = '#000'; g.lineJoin = 'round'; g.strokeText(S.endText, W/2, y); g.fillStyle = '#fff'; g.fillText(S.endText, W/2, y); }
   if(S.subscribe){
     const pop = 0.85 + 0.15*sstep(e*1.5), fs = u*0.034*pop, label = 'SUBSCRIBE';
@@ -4245,7 +4264,7 @@ async function runExport(jobs, keep){
     for(const job of jobs){
       if(cancelled) break;
       if(job.aspect && job.aspect !== S.aspect) S.aspect = job.aspect;
-      limitTop = job.top || 0; limitRange = job.range || null;
+      limitTop = job.top || 0; limitRange = job.range || null; inShort = (job.aspect || S.aspect) === '9:16' && !job.nextTag && !job.nextY && job.winQ === undefined;
       Object.assign(S, saved.txt, job.over || {});
       if(job.aspect || job.top || job.range) rebuild();
       if(job.fit && L && L.n){ const cl = clipsFor(job), over = total() + (cl.pre ? cl.pre.dur : 0) + (cl.post ? cl.post.dur : 0) - job.fit; if(over > 0){ S.per = Math.max(1.2, S.per - over/L.n); rebuild(); } }
@@ -4262,7 +4281,7 @@ async function runExport(jobs, keep){
   } catch(e) {
     setStatus('Export failed: ' + (e.message || e)); doneMsg = {head:'Export failed', text: String(e.message || e)};
   } finally {
-    limitTop = 0; limitRange = null; Object.assign(S, saved.txt); S.aspect = saved.aspect; lock(false); rebuild(); setPreviewSize(); updateScene(cur, true); draw(cur);
+    limitTop = 0; limitRange = null; inShort = false; Object.assign(S, saved.txt); S.aspect = saved.aspect; lock(false); rebuild(); setPreviewSize(); updateScene(cur, true); draw(cur);
     if(doneMsg) showExportDone(doneMsg);
   }
   return cancelled ? null : results;
@@ -4858,13 +4877,14 @@ $('ytUp').onclick = async () => {
     const res = await runExport(jobs, true);
     if(!res || !res.length) throw new Error('rendering was cancelled or failed');
     const thumb = await makeThumb('image/jpeg', 0.9), sthumb = res.some(r => r.job.short) ? await makeShortThumb('image/jpeg', 0.9) : null;
-    const links = [];
+    const links = []; let fullId = '';
     for(const r of res){
       if(!signedForThis()) await ytSignIn(channels.length > 1);
-      const snippet = {title: r.job.short ? (S.ytsTitle || `${S.ytTitle.slice(0, 90)} #shorts`) : S.ytTitle, description: r.job.short ? (S.ytsDesc || S.ytDesc) : S.ytDesc,
+      const snippet = {title: r.job.short ? (S.ytsTitle || `${S.ytTitle.slice(0, 90)} #shorts`) : S.ytTitle, description: r.job.short ? ((fullId && S.shortCta ? `▶ Watch the full video: https://youtu.be/${fullId}\n\n` : '') + (S.ytsDesc || S.ytDesc)).slice(0, 4900) : S.ytDesc,
         tags: S.ytTags.split(',').map(s => s.trim()).filter(Boolean), categoryId: S.ytCat};
       const v = await ytUpload(r.blob, {snippet, status:{privacyStatus:S.ytPrivacy, selfDeclaredMadeForKids:!!S.ytKids}},
         p => { $('ytBar').style.width = (p*100).toFixed(1) + '%'; msg(`Uploading the ${r.job.label.toLowerCase()}: ${Math.round(p*100)}%`); });
+      if(!r.job.short && !fullId) fullId = v.id;
       let note = '';
       const tb = r.job.short ? sthumb : thumb;
       if(tb){ try { await ytThumb(v.id, tb); note = r.job.short ? ', cover set' : ', thumbnail set'; } catch(e) { note = ` (${r.job.short ? 'cover' : 'thumbnail'} not set: ${esc(e.message)})`; } }
