@@ -46,6 +46,7 @@
     <textarea id="links" placeholder="Paste photo links here, one per line…" spellcheck="false"></textarea>
     <div class="row" style="margin-top:10px"><button id="go" class="main">Download</button><button id="clr">Clear</button></div>
     <label class="chk"><input id="auto" type="checkbox" checked> Download as soon as I paste a link</label>
+    <label class="chk"><input id="relay" type="checkbox" checked> If a website blocks the download, use a free relay (wsrv.nl). The relay sees the photo link.</label>
     <p class="note">Works with direct photo links (ending in .jpg, .png, .webp…) and Wikipedia / Wikimedia Commons photo pages. Small “thumbnail” links are turned into the full-size original when the site allows it.</p>
   </div>
 
@@ -148,11 +149,17 @@ async function one(raw){
     let src = raw;
     const viaPage = await resolvePage(raw).catch(() => null); if(viaPage) src = viaPage;
     const b = bestUrl(src);
-    let res, used = b.url;
-    try { res = await fetch(b.url, {mode:'cors', credentials:'omit'}); if(!res.ok) throw new Error('HTTP ' + res.status); }
+    let res, used = b.url, relayed = false;
+    const get = async u => { const r = await fetch(u, {mode:'cors', credentials:'omit'}); if(!r.ok) throw new Error('HTTP ' + r.status); return r; };
+    const viaRelay = async u => { relayed = true; return get('https://wsrv.nl/?n=-1&url=' + encodeURIComponent(u)); };
+    try { res = await get(b.url); }
     catch(e){
-      if(b.url !== src){ used = src; res = await fetch(src, {mode:'cors', credentials:'omit'}); if(!res.ok) throw new Error('HTTP ' + res.status); }
-      else throw e;
+      try {
+        if(b.url !== src){ used = src; res = await get(src); } else throw e;
+      } catch(e2){
+        if(!(e2 instanceof TypeError) || !$('relay').checked) throw e2;   // not a "blocked" error, or relay switched off
+        used = b.url; try { res = await viaRelay(b.url); } catch(e3){ if(b.url === src) throw e3; used = src; res = await viaRelay(src); }
+      }
     }
     const blob = await res.blob();
     if(!/^image\//.test(blob.type)) throw new Error('that link is a web page, not a photo. Right-click the photo and choose “Copy image address”, then paste that.');
@@ -166,12 +173,12 @@ async function one(raw){
       saved = `${stem}.${ext}`; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = saved; document.body.appendChild(a); a.click(); a.remove();
     }
     row.name(saved); row.thumb(blob);
-    row.set('ok', `Saved ${dim}${fmtMB(blob.size)}${b.note && used === b.url ? ' (' + b.note + ')' : ''}${HAS_FS ? ' in “' + dir.name + '”' : ' in Downloads'}`);
+    row.set('ok', `Saved ${dim}${fmtMB(blob.size)}${relayed ? ' (through the relay)' : b.note && used === b.url ? ' (' + b.note + ')' : ''}${HAS_FS ? ' in “' + dir.name + '”' : ' in Downloads'}`);
     return true;
   } catch(e){
     const cors = e instanceof TypeError;
     row.set('bad', cors
-      ? 'This website does not let other pages download its photos. Open the photo, right-click → “Save image as…” instead, or try a link from Wikipedia, Wikimedia Commons, Unsplash or Pexels.'
+      ? 'This website does not let other pages download its photos' + ($('relay').checked ? ', and the relay could not get it either' : ' (tick the relay option to try another way)') + '. Open the photo, right-click → “Save image as…” instead.'
       : 'Could not download: ' + (e.message || e));
     return false;
   }
