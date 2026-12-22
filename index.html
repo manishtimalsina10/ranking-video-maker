@@ -579,7 +579,7 @@ M2.prep.tier = L => {
   const letters = L.arr.map(i => { const r = m2Raw(i).toUpperCase(); return TIER_ROWS.includes(r) ? r : null; });
   if(letters.every(Boolean)) L.tier = letters;
   else {
-    const byV = [...L.arr].sort((a, b) => b.value - a.value), n = byV.length, rank = new Map(byV.map((it, k) => [it, k/n]));
+    const byV = rankSort(L.arr), n = byV.length, rank = new Map(byV.map((it, k) => [it, k/n]));
     L.tier = L.arr.map((it, k) => letters[k] || (() => { const q = rank.get(it); return q < 0.1 ? 'S' : q < 0.3 ? 'A' : q < 0.6 ? 'B' : q < 0.85 ? 'C' : 'D'; })());
   }
   L.rows = TIER_ROWS.filter(r => r !== 'F' || L.tier.includes('F'));
@@ -691,7 +691,7 @@ M2.cues.thennow = (it) => `${it.name}: ${fmtV(it.series[0])} → ${fmtV(it.serie
 M2.items.bracket = () => items.filter(i => i.name && i.value > 0);
 function seedOrder(P){ let a = [1]; while(a.length < P){ const m = a.length*2 + 1; a = a.flatMap(s => [s, m - s]); } return a; }
 M2.prep.bracket = L => {
-  const byV = [...L.arr].sort((a, b) => b.value - a.value); let P = 1; while(P*2 <= Math.min(16, byV.length)) P *= 2;
+  const byV = rankSort(L.arr); let P = 1; while(P*2 <= Math.min(16, byV.length)) P *= 2;
   if(P < 2){ L.br = null; return; }
   const seeds = byV.slice(0, P), order = seedOrder(P).map(s => seeds[s - 1]);
   const rounds = [order]; while(rounds[rounds.length - 1].length > 1){ const prev = rounds[rounds.length - 1], nx = [];
@@ -1407,10 +1407,15 @@ async function ytTitle(url){
 }
 
 /* ---------- list UI ---------- */
+// best first. Ties: in a countdown (smallest first) the one shown later gets the better number, so it always runs #7, #6, #5
+function rankSort(arr){
+  const at = new Map(arr.map((it, k) => [it, k])), dir = S.order === 'asc' ? -1 : 1;
+  return [...arr].sort((x, y) => y.value - x.value || dir*(at.get(x) - at.get(y)));
+}
 function sortedItems(){
   let a = items.filter(i => i.value > 0 && i.name);
-  if(limitTop){ const keep = new Set([...a].sort((x,y) => y.value - x.value).slice(0, limitTop)); a = a.filter(i => keep.has(i)); }
-  if(limitRange){ const keep = new Set([...a].sort((x,y) => y.value - x.value).slice(limitRange[0] - 1, limitRange[1])); a = a.filter(i => keep.has(i)); }
+  if(limitTop){ const keep = new Set(rankSort(a).slice(0, limitTop)); a = a.filter(i => keep.has(i)); }
+  if(limitRange){ const keep = new Set(rankSort(a).slice(limitRange[0] - 1, limitRange[1])); a = a.filter(i => keep.has(i)); }
   if(S.order === 'asc') return [...a].sort((x,y) => x.value - y.value);
   if(S.order === 'desc') return [...a].sort((x,y) => y.value - x.value);
   return a;
@@ -1422,7 +1427,7 @@ function modeItems(){
   if(S.mode === 'swipe'){ const a = items.filter(i => i.value > 0 && i.name); if(S.order === 'list') return a; const R = rng(a.length*7 + 3), b = [...a];
     for(let i = b.length - 1; i > 0; i--){ const j = Math.floor(R()*(i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
   const a = sortedItems();
-  if(S.mode === 'versus'){ if(a.length <= 5) return a; const keep = new Set([...a].sort((x,y) => y.value - x.value).slice(0,5)); return a.filter(i => keep.has(i)); }
+  if(S.mode === 'versus'){ if(a.length <= 5) return a; const keep = new Set(rankSort(a).slice(0,5)); return a.filter(i => keep.has(i)); }
   return a;
 }
 function renderList(){
@@ -2221,7 +2226,7 @@ function rebuild(){
   }
   if(SEQ_MODES.includes(S.mode)){ L = {mode:S.mode, arr, n:arr.length}; if(M2.prep[S.mode]) M2.prep[S.mode](L); mixKey = ''; updateTimeline(); draw(cur); return; }
   group = new THREE.Group(); scene.add(group);
-  const ranks = new Map([...arr].sort((a,b)=>b.value-a.value).map((it,k)=>[it,k+1+rankOff()]));
+  const ranks = new Map(rankSort(arr).map((it,k)=>[it,k+1+rankOff()]));
   const n = arr.length, R = rng(11);
   const colorOf = k => new THREE.Color(itemColor(arr[k], k, n)).convertSRGBToLinear();
   const pillars = [];
@@ -3119,10 +3124,10 @@ function drawNdThumb(g, W, H, kind, top, txt){
   }
 }
 function drawThumbLayout(g, W, H, kind){
-  if(kind.startsWith('nd')){ const top = [...L.arr].sort((a, b) => b.value - a.value); drawNdThumb(g, W, H, kind, top, S.thumbText || S.title); return; }
+  if(kind.startsWith('nd')){ const top = rankSort(L.arr); drawNdThumb(g, W, H, kind, top, S.thumbText || S.title); return; }
   const p = makePlate(W, H); g.drawImage(p, 0, 0);
   const sh = g.createLinearGradient(0, 0, W, 0); sh.addColorStop(0, 'rgba(0,0,0,.72)'); sh.addColorStop(0.6, 'rgba(0,0,0,.35)'); sh.addColorStop(1, 'rgba(0,0,0,.2)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
-  const top = [...L.arr].sort((a, b) => b.value - a.value), txt = S.thumbText || (kind === 'quiz' ? 'GUESS THE #1' : S.title), u = H;
+  const top = rankSort(L.arr), txt = S.thumbText || (kind === 'quiz' ? 'GUESS THE #1' : S.title), u = H;
   if(kind === 'top3'){
     thumbText(g, txt, W*0.04, H*0.1, W*0.42, H*0.8);
     if(top[1]) thumbPic(g, top[1], W*0.53, H*0.58, H*0.34, 2);
@@ -3146,7 +3151,7 @@ function drawThumbLayout(g, W, H, kind){
 function drawShortThumb(g, W, H, kind){
   const p = makePlate(W, H); g.drawImage(p, 0, 0);
   const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(0,0,0,.78)'); sh.addColorStop(0.45, 'rgba(0,0,0,.35)'); sh.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
-  const top = [...L.arr].sort((a, b) => b.value - a.value), txt = S.sthumbText || (kind === 'quiz' ? 'GUESS THE #1' : S.thumbText || S.title);
+  const top = rankSort(L.arr), txt = S.sthumbText || (kind === 'quiz' ? 'GUESS THE #1' : S.thumbText || S.title);
   const hh = thumbText(g, txt, W/2, H*0.06, W*0.92, H*0.22, 'center');
   const s = kind === 'big1' ? W*0.84 : W*0.66, x = (W - s)/2, y = H*0.06 + hh + H*0.035;
   g.save(); g.shadowColor = S.unitc; g.shadowBlur = W*0.08; g.fillStyle = S.unitc; rrect(g, x - W*0.03, y - W*0.03, s + W*0.06, s + W*0.06, W*0.07); g.fill(); g.restore();
@@ -3320,7 +3325,7 @@ function drawCaption(g, W, H, t){
   if(!S.captions || (L.mode !== 'pillars' && L.mode !== 'map') || t < mainStart() - 0.2 || t > endStart() + 0.2) return;
   const s = sAt(t), k = Math.round(s), d = Math.abs(s - k), a = 1 - sstep((d - 0.22)/0.16);
   if(a <= 0) return;
-  const it = L.arr[k], rank = [...L.arr].sort((x,y) => y.value - x.value).indexOf(it) + 1;
+  const it = L.arr[k], rank = rankSort(L.arr).indexOf(it) + 1;
   const text = fill(S.capText, it, rank); if(!text) return;
   const u = Math.min(W,H), fs = fitFont(g, text, 800, u*0.058, W*0.86);
   const tw = g.measureText(text).width, ph = fs*1.7, pw = tw + fs*1.4;
@@ -3401,9 +3406,9 @@ function draw(t, o = {}){
   const fo = clamp((t - (T - 1))/1, 0, 1);
   if(fo > 0){ g.fillStyle = `rgba(0,0,0,${sstep(fo)})`; g.fillRect(0,0,W,H); }
 }
-const rankMap = arr => new Map([...arr].sort((a,b) => b.value - a.value).map((it,k) => [it, k+1+rankOff()]));
+const rankMap = arr => new Map(rankSort(arr).map((it,k) => [it, k+1+rankOff()]));
 function drawHook(g, W, H, t){
-  const d = hookDur(), u = Math.min(W, H), port = W/H < 1, it = [...L.arr].sort((a, b) => b.value - a.value)[0]; if(!it) return;
+  const d = hookDur(), u = Math.min(W, H), port = W/H < 1, it = rankSort(L.arr)[0]; if(!it) return;
   const pic = it.media ? it.media.el : null;
   const a = sstep(t/0.2) * (1 - sstep((t - (d - 0.35))/0.35)), z = 1 + 0.1*t/d;
   g.save(); g.globalAlpha = a; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
@@ -3798,7 +3803,7 @@ $('aiGen').onclick = async () => {
   if(!L){ return; }
   const b = $('aiGen'); b.disabled = true;
   try {
-    const ranks = new Map([...L.arr].sort((a,c) => c.value - a.value).map((it,k) => [it, k+1]));
+    const ranks = new Map(rankSort(L.arr).map((it,k) => [it, k+1]));
     const say = it => fill(S.voiceText, {...it, raw: it.raw}, ranks.get(it)).replace(shown(it), spoken(it.value));
     const list = L.mode === 'race' ? [] : L.arr;
     if(S.voiceIntro){ $('aiMsg').textContent = 'Generating the title…'; introVoice = await tts(`${S.title.toLowerCase()} ${S.sub}`.trim()); }
@@ -4364,7 +4369,7 @@ async function exportRealtime(){
 // the moment of the video a "scene" thumbnail shows: the end with every pillar, the #1 reveal, the middle or the start
 function sceneT(at){
   const end = endStart() + 0.01; if(!L || !L.n || L.mode !== 'pillars' && L.mode !== 'map') return end;
-  const n = L.n, kw = L.arr.indexOf([...L.arr].sort((a, b) => b.value - a.value)[0]);
+  const n = L.n, kw = L.arr.indexOf(rankSort(L.arr)[0]);
   if(at === 'top1'){ const k0 = timeAtItem(kw); return Math.min(k0 + 0.3*(end - k0), end - 0.02); }
   if(at === 'mid') return timeAtItem(Math.floor(n/2));
   if(at === 'start') return timeAtItem(Math.min(1, n - 1));
@@ -4386,7 +4391,7 @@ async function makeThumb(type = 'image/png', q, o = {}){
   pause(); await preloadFlags();
   const W = 1280, H = 720, lay = o.lay || S.thumbLayout || 'scene', at = o.at || S.thumbAt || 'end';
   if(lay !== 'scene'){
-    const fl = [...new Set([...L.arr.slice(0, 2), ...[...L.arr].sort((a, b) => b.value - a.value).slice(0, 3)])].filter(i => !i.media).map(i => flagEntry(i.name)).filter(Boolean).map(f => f.done);
+    const fl = [...new Set([...L.arr.slice(0, 2), ...rankSort(L.arr).slice(0, 3)])].filter(i => !i.media).map(i => flagEntry(i.name)).filter(Boolean).map(f => f.done);
     await Promise.race([Promise.all(fl), new Promise(r => setTimeout(r, 5000))]);
   }
   setSize(W, H); plateKey = '';
@@ -4467,7 +4472,7 @@ async function makeShortThumb(type = 'image/png', q, o = {}){
       blob = await new Promise(r => out.toBlob(r, type, q));
     } finally { limitTop = 0; S.aspect = saved; rebuild(); }
   } else {
-    const fl = [...L.arr].sort((a, b) => b.value - a.value).slice(0, 3).filter(i => !i.media).map(i => flagEntry(i.name)).filter(Boolean).map(f => f.done);
+    const fl = rankSort(L.arr).slice(0, 3).filter(i => !i.media).map(i => flagEntry(i.name)).filter(Boolean).map(f => f.done);
     await Promise.race([Promise.all(fl), new Promise(r => setTimeout(r, 5000))]);
     setSize(W, H); plateKey = '';
     drawShortThumb(octx, W, H, lay); drawBrand(octx, W, H, 1);
@@ -4745,7 +4750,7 @@ function chapterList(){
   } else if(L.mode === 'counter'){
     const stp = Math.max(1, Math.ceil(L.n/12)); L.arr.forEach((it, k) => { if(k % stp === 0 || it.fact) ch.push([itemTime(k) - 0.3, `${it.name}${it.fact ? ': ' + it.fact : ''} – ${fmtV(it.value)} ${S.unit}`.trim()]); });
   } else {
-    const w = [...L.arr].sort((a,b) => b.value - a.value)[0];
+    const w = rankSort(L.arr)[0];
     ch.push([mainStart(), L.arr.map(i => i.name).join(' vs ')], [endStart(), `Winner: ${w.name} – ${shown(w)} ${S.unit}`]);
   }
   const outc = []; ch.forEach(c => { if(!outc.length || c[0] - outc[outc.length-1][0] >= 1) outc.push(c); });
@@ -4767,7 +4772,7 @@ function ytGenerate(){
   if(!L){ setStatus('Add items first.'); return; }
   const n = L.arr.length + (L.hm ? L.hm.length : 0), base = `${S.title} ${S.sub}`.trim();
   const tc = s => String(s).split(/(\s+)/).map(w => /^[A-Z]{2,3}$/.test(w) ? w : w.toLowerCase()).join('').replace(/(^|[\s(\-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
-  const names = L.arr.map(i => i.name), winner = [...L.arr].sort((a,b) => b.value - a.value)[0];
+  const names = L.arr.map(i => i.name), winner = rankSort(L.arr)[0];
   let title;
   if(L.mode === 'race'){ const span = raceLabels.length > 1 ? `${raceLabels[0]}–${raceLabels[raceLabels.length-1]}` : '';
     const head = S.sub && S.sub.length <= 24 ? base : `${S.title} ${span}`.trim();
@@ -4787,7 +4792,7 @@ function ytGenerate(){
     : L.mode === 'versus' ? `${names.join(' vs ')}: who has more ${S.unit.toLowerCase()}? Winner: ${winner.name} with ${shown(winner)} ${S.unit}.`
     : `${title}${S.order === 'asc' ? `, counted down from #${n} to #1` : ''}. ${quizOn() ? 'Can you guess the #1 before it is revealed? Write your guess in the comments!' : `Number one: ${winner.name} with ${shown(winner)} ${S.unit}.`}`;
   const raw = [base, S.title, S.sub && `${S.title} ${S.sub}`, `top ${n} ${S.title}`, L.mode === 'race' ? 'bar chart race' : L.mode === 'versus' ? 'comparison' : 'ranking', 'top ' + n, S.unit && `most ${S.unit}`,
-    ...[...L.arr].sort((a,b) => b.value - a.value).slice(0, 15).map(i => i.name), S.brandName];
+    ...rankSort(L.arr).slice(0, 15).map(i => i.name), S.brandName];
   const seen = new Set(), tags = []; let len = 0;
   for(const t0 of raw){ const t = String(t0 || '').toLowerCase().replace(/[<>,"]/g, '').replace(/\s+/g, ' ').trim(); if(!t || seen.has(t) || t.length > 60) continue; if(len + t.length + 2 > 480) break; seen.add(t); tags.push(t); len += t.length + 2; }
   const hash = [tc(S.title).replace(/[^\p{L}\p{N}]+/gu, ''), tc(S.sub).replace(/[^\p{L}\p{N}]+/gu, ''), L.mode === 'race' ? 'BarChartRace' : L.mode === 'mcq' ? 'MCQ' : 'Ranking'].filter(Boolean).map(h => '#' + h);
@@ -4829,7 +4834,7 @@ function srtText(){
     L.arr.forEach((it, k) => { const a = itemTime(k), v = it.value > 0 ? ` – ${shown(it)} ${S.unit}` : '';
       cues.push([a, a + (L.mode === 'guess' ? 2.4 : Math.max(0.8, S.per*0.4)), M2.cues[L.mode] ? M2.cues[L.mode](it) : L.mode === 'guess' ? `Round ${k + 1}: ${it.name}${S.guessShowVal ? v : ''}` : `${it.name}${it.fact ? ': ' + it.fact : ''}${v}`]); });
   } else {
-    const w = [...L.arr].sort((a,b) => b.value - a.value)[0];
+    const w = rankSort(L.arr)[0];
     cues.push([mainStart(), endStart() - 0.2, L.arr.map(i => i.name).join(' vs ')], [endStart(), endStart() + S.outro, `Winner: ${w.name} – ${shown(w)} ${S.unit}`]);
   }
   if(S.endText) cues.push([endStart() + 0.5, Math.min(T, endStart() + S.outro), S.endText]);
