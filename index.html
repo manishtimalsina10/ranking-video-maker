@@ -1430,9 +1430,14 @@ function modeItems(){
   if(S.mode === 'versus'){ if(a.length <= 5) return a; const keep = new Set(rankSort(a).slice(0,5)); return a.filter(i => keep.has(i)); }
   return a;
 }
+const listRanks = () => new Map(rankSort(items.filter(i => i.value > 0)).map((it, k) => [it, k + 1]));
+function relabel(){ // the #numbers beside the list, after a number or the order changes
+  const m = listRanks();
+  document.querySelectorAll('#list .it').forEach(r => { const n = r.querySelector('.n'); if(n && n.lastChild) n.lastChild.textContent = '#' + (m.get(items[+r.dataset.k]) || '–'); });
+}
 function renderList(){
   const race = isTab();
-  const rankOf = new Map(); [...items].filter(i=>i.value>0).sort((x,y)=>y.value-x.value).forEach((it,k)=>rankOf.set(it,k+1));
+  const rankOf = listRanks();
   $('list').innerHTML = items.map((it, k) => `<div class="it" data-k="${k}">
     <span class="n" draggable="true" title="Drag to reorder"><b>⋮⋮</b>#${rankOf.get(it)||'–'}</span>
     <button class="th" aria-expanded="${!!it._pick}" aria-label="Picture for ${esc(it.name)}" title="Choose a picture for ${esc(it.name)}" style="${it.media && it.media.kind==='img' ? `background-image:url('${it.media.url}')` : ''}">${it.media ? (it.media.kind==='video' ? '🎬' : '') : '+<small>picture</small>'}</button>
@@ -1524,7 +1529,7 @@ $('list').addEventListener('input', e => {
   const it = rowItem(e); if(!it) return;
   const cl = e.target.classList;
   if(cl.contains('nm')) it.name = e.target.value;
-  else if(cl.contains('vl')){ it.raw = e.target.value.trim(); it.value = parseNum(it.raw) || 0; }
+  else if(cl.contains('vl')){ it.raw = e.target.value.trim(); it.value = parseNum(it.raw) || 0; relabel(); }
   else if(cl.contains('ytl')) it.yt = e.target.value.trim();
   else if(cl.contains('fct')) it.fact = e.target.value;
   else if(cl.contains('ast')){ it.aStart = Math.max(0, parseFloat(e.target.value) || 0); mixKey = ''; drawWaves(); }
@@ -1680,7 +1685,7 @@ function checkTitle(){
     const want = +m[1];
     w.style.display = 'block';
     w.innerHTML = `Your title says Top ${want}, but the list has ${n} items.` + (n > want ? ` <br><button id="trim">Keep only the top ${want}</button>` : '');
-    const t = $('trim'); if(t) t.onclick = () => { const keep = new Set([...items].filter(i=>i.value>0).sort((a,b)=>b.value-a.value).slice(0, want)); items = items.filter(i => keep.has(i)); changed(true); };
+    const t = $('trim'); if(t) t.onclick = () => { const keep = new Set(rankSort(items.filter(i=>i.value>0)).slice(0, want)); items = items.filter(i => keep.has(i)); changed(true); };
   } else w.style.display = 'none';
 }
 function applyText(text){
