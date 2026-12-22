@@ -5471,7 +5471,8 @@ function drawRaceDuel(g, P, W, H, t, tp, vals, pos, N, cL, cR, top, bot, u, A, p
 /* ---------- dialogs, check before export, make everything, auto-find photos ---------- */
 (function(){
   const st = document.createElement('style');
-  st.textContent = `#dlgOv{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px}
+  st.textContent = `#dlgOv[hidden]{display:none !important}
+  #dlgOv{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px}
   #dlgOv .dlg{background:#1f1c29;color:#eee;border:1px solid #403b5a;border-radius:14px;max-width:720px;width:100%;max-height:88vh;overflow:auto;padding:18px}
   #dlgOv h3{margin:0 0 10px}#dlgOv ul{margin:0 0 12px;padding-left:20px}#dlgOv li{margin:6px 0}
   #dlgOv .bad{color:#ff8a8a}#dlgOv .warn{color:#ffd166}#dlgOv .ok{color:#7ee2a0}
