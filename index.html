@@ -261,7 +261,8 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
       <div><label for="numfmt">Numbers</label><select id="numfmt"><option value="short">403M</option><option value="typed">As typed</option><option value="full">403,000,000</option><option value="np">4.4 Arba (Nepali: Lakh, Crore, Arba, Kharba)</option></select></div>
     </div>
     <label class="chk"><input id="topicBar" type="checkbox"> Keep the video's topic on screen the whole time (so people who join in the middle know what it is)</label>
-    <label for="topicText">Topic words (empty = the intro title)</label><input id="topicText" type="text" maxlength="80" placeholder="e.g. TOP 15 RICHEST PEOPLE IN NEPAL">
+    <label for="topicText">Topic words (empty = the intro title)</label><textarea id="topicText" maxlength="160" rows="2" style="min-height:0;height:68px" placeholder="e.g. TOP 15 RICHEST PEOPLE&#10;IN NEPAL"></textarea>
+    <p class="note">Press Enter where you want the second line to start. If you don't, long text is put on two lines for you (at a “ - ” if there is one).</p>
     <label class="chk"><input id="count" type="checkbox"> Numbers count up as each pillar arrives</label>
     <label class="chk"><input id="drops" type="checkbox"> These are drops or losses: show numbers in red with a minus (e.g. −2.1M). Typing “-2.1M” in the list turns this on.</label>
     <label class="chk"><input id="rank" type="checkbox"> Show rank badge (#1, #2…)</label>
@@ -3289,17 +3290,30 @@ function drawEnding(g, W, H, e){
   }
   g.restore();
 }
+// 1 or 2 lines: the user's own line break, else a break at " - " or near the middle when the text is too long for one line
+function topicLines(g, txt, size, maxW){
+  const own = txt.split('\n').map(s => s.trim()).filter(Boolean);
+  if(own.length > 1) return [own[0], own.slice(1).join(' ')];
+  const one = own[0]; g.font = `900 ${size}px ${FAM}`; if(g.measureText(one).width <= maxW) return [one];
+  const m = one.match(/^(.+?)\s+[-–—|]\s+(.+)$/); if(m) return [m[1], m[2]];
+  const w = one.split(/\s+/); let best = null;
+  for(let k = 1; k < w.length; k++){ const p = [w.slice(0, k).join(' '), w.slice(k).join(' ')], n = Math.max(...p.map(s => g.measureText(s).width)); if(!best || n < best.n) best = {n, p}; }
+  return best ? best.p : [one];
+}
 function drawTopic(g, W, H, t){
-  const txt = String(S.topicText || S.title || '').trim().toUpperCase();
+  const txt = (String(S.topicText || '').trim() || String(S.title || '').trim()).toUpperCase();
   if(!S.topicBar || !txt || ['mcq', 'guess', 'swipe'].includes(L.mode)) return;
   const a0 = IN() - 0.2, a1 = endStart() + S.outro;
   const a = sstep((t - a0)/0.6) * (1 - sstep((t - (a1 - 0.5))/0.5)); if(a <= 0.01) return;
-  const u = Math.min(W, H), port = W/H < 1, fs = fitFont(g, txt, 900, u*(port ? 0.05 : 0.043), W*(port ? 0.8 : 0.56));
-  const tw = g.measureText(txt).width, ph = fs*1.75, pw = tw + fs*1.8, y = H*(port ? 0.085 : 0.062);
-  g.save(); g.globalAlpha = a*0.92; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  g.fillStyle = 'rgba(0,0,0,.55)'; rrect(g, W/2 - pw/2, y - ph/2, pw, ph, ph/2); g.fill();
-  g.lineWidth = Math.max(2, fs*0.07); g.strokeStyle = S.unitc; rrect(g, W/2 - pw/2, y - ph/2, pw, ph, ph/2); g.stroke();
-  g.fillStyle = '#fff'; g.fillText(txt, W/2, y + fs*0.04);
+  const u = Math.min(W, H), port = W/H < 1, big = u*(port ? 0.05 : 0.043), maxW = W*(port ? 0.8 : 0.56);
+  g.save(); const lines = topicLines(g, txt, big, maxW);
+  const fs = Math.min(...lines.map(l => fitFont(g, l, 900, big, maxW))); g.font = `900 ${fs}px ${FAM}`;
+  // the top edge stays where the one-line bar has it; a second line makes the bar grow downwards
+  const tw = Math.max(...lines.map(l => g.measureText(l).width)), lh = fs*1.32, ph = fs*1.75 + lh*(lines.length - 1), pw = tw + fs*1.8, top = H*(port ? 0.1 : 0.062) - fs*0.875, r = fs*0.875;
+  g.globalAlpha = a*0.92; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.fillStyle = 'rgba(0,0,0,.55)'; rrect(g, W/2 - pw/2, top, pw, ph, r); g.fill();
+  g.lineWidth = Math.max(2, fs*0.07); g.strokeStyle = S.unitc; rrect(g, W/2 - pw/2, top, pw, ph, r); g.stroke();
+  g.fillStyle = '#fff'; lines.forEach((l, i) => g.fillText(l, W/2, top + fs*(/[\u0900-\u097f]/.test(l) ? 1.02 : 0.915) + i*lh));
   g.restore();
 }
 function drawCaption(g, W, H, t){
