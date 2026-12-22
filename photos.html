@@ -58,6 +58,7 @@
     <textarea id="links" placeholder="Paste photo links here, one per line…" spellcheck="false"></textarea>
     <div class="row" style="margin-top:10px"><button id="go" class="main">Download</button><button id="clr">Clear</button></div>
     <div class="row" style="margin-top:10px"><label for="saveAs" style="flex:none">Save as (optional):</label><input id="saveAs" class="txt" style="flex:1" placeholder="e.g. ben-stokes  (files become ben-stokes, ben-stokes (2)…)"></div>
+    <p class="note" id="pnote" style="color:#7ee2a0"></p>
     <label class="chk"><input id="auto" type="checkbox" checked> Download as soon as I paste a link</label>
     <label class="chk"><input id="relay" type="checkbox" checked> If a website blocks the download, use a free relay (wsrv.nl). The relay sees the photo link.</label>
     <p class="note">Works with direct photo links (ending in .jpg, .png, .webp…) and Wikipedia / Wikimedia Commons photo pages. Small “thumbnail” links are turned into the full-size original when the site allows it.</p>
@@ -246,12 +247,15 @@ function run(text){
   if(!urls.length) return;
   urls.forEach(u => { queue = queue.then(() => one(u)); });
 }
-$('go').onclick = () => { run($('links').value); $('links').value = ''; };
-$('clr').onclick = () => { $('log').innerHTML = ''; $('logCard').hidden = true; };
+$('go').onclick = () => { run($('links').value); $('links').value = ''; $('pnote').textContent = ''; };
+$('clr').onclick = () => { $('log').innerHTML = ''; $('logCard').hidden = true; $('links').value = ''; $('pnote').textContent = ''; };
+// the pasted link stays visible in the box; the download starts at once
 $('links').addEventListener('paste', e => {
   if(!$('auto').checked) return;
   const t = (e.clipboardData || window.clipboardData).getData('text'); if(!/https?:\/\//i.test(t)) return;
-  e.preventDefault(); run(t);
+  const n = new Set(String(t).split(/\s+/).filter(s => /^https?:\/\//i.test(s))).size;
+  $('pnote').textContent = `✓ ${n} link${n > 1 ? 's' : ''} pasted and sent to download. See the list below.`;
+  run(t);
 });
 
 /* ---------- find free photos by name ---------- */
