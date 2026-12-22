@@ -174,6 +174,7 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     <textarea id="bulk" spellcheck="false"></textarea>
     <div class="btns">
       <button id="applyBulk">Use this list</button>
+      <button id="findPics" title="Looks up a free-licence photo on Wikimedia Commons for each name that has no picture">Auto-find photos…</button>
       <button id="importBtn">Import CSV / Excel…</button>
       <input id="importFile" type="file" accept=".csv,.tsv,.txt,.xlsx" hidden>
     </div>
@@ -451,6 +452,8 @@ canvas.wave{display:block;width:100%;height:76px;border-radius:8px;margin:8px 0 
     <div class="btns" style="margin-top:6px"><button id="sthumbPv">Preview Short cover</button><button id="sthumb">Short cover (9:16)</button></div>
     <img id="sthumbPrev" alt="Short cover preview" hidden style="width:45%;margin-top:8px;border-radius:6px">
     <div class="row2" style="grid-template-columns:minmax(0,1fr) 90px;align-items:end">
+      <div class="btns" style="margin-top:10px"><button id="makeAll" class="main">Make everything (video + Short + thumbnails + texts)</button><button id="chkBtn">Check my video</button></div>
+      <p class="note">“Make everything” checks your video, then saves the full video, the 9:16 Short, the thumbnail, the Short cover and a text file with the titles and descriptions. “Check my video” only looks for problems.</p>
       <button id="batch" style="margin-top:10px">Export video + 9:16 Short of the top</button>
       <div><label for="shortTop">Top</label><input id="shortTop" type="number" min="2" max="20" step="1"></div>
     </div>
@@ -1221,7 +1224,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
   aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5, shortSec:30,
   raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'3', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
-  mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytsTitle:'', ytsDesc:'', topicBar:true, topicText:'', shortCta:true, shortCtaText:'WATCH THE FULL VIDEO ON YOUTUBE', sthumbLayout:'quiz', sthumbText:'', thumbAt:'end', sthumbAt:'end', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
+  mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytsTitle:'', ytsDesc:'', topicBar:true, topicText:'', photoCredits:'', shortCta:true, shortCtaText:'WATCH THE FULL VIDEO ON YOUTUBE', sthumbLayout:'quiz', sthumbText:'', thumbAt:'end', sthumbAt:'end', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
@@ -4303,9 +4306,9 @@ async function runExport(jobs, keep){
   }
   return cancelled ? null : results;
 }
-$('export').onclick = () => runExport([{label:'Video'}]);
+$('export').onclick = async () => { if(await guard({})) runExport([{label:'Video'}]); };
 $('draft').onclick = () => runExport([{label:'Draft', draft:true, suffix:'-draft'}]);
-$('batch').onclick = () => runExport([{label:'Full video'}, {label:`Short (top ${S.shortTop})`, aspect:'9:16', top: Math.max(2, S.shortTop|0), suffix:`-short-top${S.shortTop|0}`}]);
+$('batch').onclick = async () => { if(await guard({short:true})) runExport([{label:'Full video'}, {label:`Short (top ${S.shortTop})`, aspect:'9:16', top: Math.max(2, S.shortTop|0), suffix:`-short-top${S.shortTop|0}`}]); };
 async function exportRealtime(){
   if(!out.captureStream || typeof MediaRecorder === 'undefined'){ setStatus('This browser cannot record video. Please use Chrome or Edge.'); return; }
   const [W, H] = exportDims(), fps = +S.fps, T = total();
@@ -4776,6 +4779,7 @@ function ytGenerate(){
   const hash = [tc(S.title).replace(/[^\p{L}\p{N}]+/gu, ''), tc(S.sub).replace(/[^\p{L}\p{N}]+/gu, ''), L.mode === 'race' ? 'BarChartRace' : L.mode === 'mcq' ? 'MCQ' : 'Ranking'].filter(Boolean).map(h => '#' + h);
   const desc = [lead, '', S.credit ? S.credit.replace(/^Data:/, 'Source:') : '', S.credit ? '' : null, 'Timestamps', ...chapterList().map(([t, l], i) => `${fmtT(i ? t + clipOffset() : 0)} ${l}`), '', S.endText,
     S.musicCredit ? '' : null, S.musicCredit ? 'Music: ' + S.musicCredit : null,
+    S.photoCredits ? '' : null, S.photoCredits ? 'Photos:\n' + S.photoCredits : null,
     (L.np || (L.mode === 'guess' && S.guessClue === 'shape' && L.arr.some(i => nepalShapeFor(i.name)))) ? 'Map: Survey Department of Nepal, via UN OCHA / HDX (CC BY-IGO)' : null,
     `Subscribe${S.brandName ? ' to ' + S.brandName : ''} for more ${L.mode === 'mcq' ? 'quizzes' : 'rankings'}.`, '', hash.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n').trim();
   const sn = Math.min(Math.max(2, S.shortTop|0), n), pillarish = !['race','versus','mcq','guess','swipe','counter'].includes(L.mode);
@@ -4783,6 +4787,7 @@ function ytGenerate(){
   const sdesc = [pillarish ? (quizOn() ? `Guess the #1 before it shows up! The top ${sn} of “${title}”.` : `Who is #1? The top ${sn} of “${title}”. Watch till the end!`) : lead,
     '', `Full ${pillarish ? 'top ' + n : 'video'} on ${S.brandName || 'my channel'}. Subscribe for more ${L.mode === 'mcq' ? 'quizzes' : 'rankings'}!`,
     S.credit ? '' : null, S.credit ? S.credit.replace(/^Data:/, 'Source:') : null, S.musicCredit ? 'Music: ' + S.musicCredit : null,
+    S.photoCredits ? 'Photos: ' + S.photoCredits.replace(/\n/g, '; ') : null,
     '', [...hash, '#shorts'].join(' ')].filter(x => x !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   S.ytsTitle = stitle; S.ytsDesc = sdesc.slice(0, 4900);
   S.ytTitle = title; S.ytDesc = desc.slice(0, 4900); S.ytTags = tags.join(', '); S.ytComment = pinComment(winner);
@@ -5462,6 +5467,113 @@ function drawRaceDuel(g, P, W, H, t, tp, vals, pos, N, cL, cR, top, bot, u, A, p
   });
   g.globalAlpha = A; g.textAlign = 'left'; g.fillStyle = P.theme ? P.accent : P.sub; g.font = `800 ${u*0.026}px ${FAM}`; g.fillText(`LEAD CHANGES: ${changes}`, cL, top - u*0.04);
 }
+
+/* ---------- dialogs, check before export, make everything, auto-find photos ---------- */
+(function(){
+  const st = document.createElement('style');
+  st.textContent = `#dlgOv{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px}
+  #dlgOv .dlg{background:#1f1c29;color:#eee;border:1px solid #403b5a;border-radius:14px;max-width:720px;width:100%;max-height:88vh;overflow:auto;padding:18px}
+  #dlgOv h3{margin:0 0 10px}#dlgOv ul{margin:0 0 12px;padding-left:20px}#dlgOv li{margin:6px 0}
+  #dlgOv .bad{color:#ff8a8a}#dlgOv .warn{color:#ffd166}#dlgOv .ok{color:#7ee2a0}
+  #dlgOv .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  #dlgOv .prow{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #34304a}
+  #dlgOv .prow img{width:96px;height:96px;object-fit:cover;border-radius:10px;background:#000;flex:none}
+  #dlgOv .prow .info{flex:1;min-width:0;font-size:13px;color:#b8b4c4}#dlgOv .prow .info b{display:block;color:#fff;font-size:15px}
+  #dlgOv .prow .nav{display:flex;gap:6px;align-items:center;margin-top:6px}`;
+  document.head.appendChild(st);
+  const ov = document.createElement('div'); ov.id = 'dlgOv'; ov.hidden = true; document.body.appendChild(ov);
+  window.openDlg = (title, bodyEl, buttons) => new Promise(res => {
+    ov.innerHTML = ''; const d = document.createElement('div'); d.className = 'dlg'; const h = document.createElement('h3'); h.textContent = title; d.appendChild(h); d.appendChild(bodyEl);
+    const bar = document.createElement('div'); bar.className = 'btns';
+    buttons.forEach(([label, val, main]) => { const b = document.createElement('button'); b.textContent = label; if(main) b.className = 'main'; b.onclick = () => { ov.hidden = true; res(val); }; bar.appendChild(b); });
+    d.appendChild(bar); ov.appendChild(d); ov.hidden = false;
+  });
+})();
+
+function preflight(o = {}){
+  const out = [], list = (a, n = 5) => a.slice(0, n).join(', ') + (a.length > n ? ` and ${a.length - n} more` : '');
+  if(!L || !L.n){ return [{t:'bad', m:'There are no items yet. Add your list in 1. Ranking list.'}]; }
+  const its = modeItems();
+  if(!String(S.title || '').trim()) out.push({t:'bad', m:'The intro title is empty (2. Text).'});
+  const nonum = its.filter(i => !isFinite(i.value) || (i.value === 0 && !String(i.raw || '').trim() && !(i.series && i.series.length)));
+  if(nonum.length) out.push({t:'bad', m:`No number for: ${list(nonum.map(i => i.name))}.`});
+  if(['pillars', 'map', 'counter'].includes(S.mode)){
+    const g = new Map(); its.forEach(i => { if(isFinite(i.value)){ const k = String(i.value); (g.get(k) || g.set(k, []).get(k)).push(i); } });
+    const ties = [...g.values()].filter(a => a.length > 1);
+    if(ties.length) out.push({t:'warn', m:`Same number (a tie): ${list(ties.map(a => a.map(i => i.name).join(' and ') + ' (' + a[0].raw + ')'), 4)}. Check they are really equal.`});
+  }
+  if(['pillars', 'versus'].includes(S.mode)){
+    const nop = its.filter(i => !i.media);
+    if(nop.length) out.push({t:'warn', m:`No photo for: ${list(nop.map(i => i.name))}. They will show their initials. Try “Auto-find photos…” in 1. Ranking list.`});
+    const small = its.filter(i => i.media && i.media.kind === 'img' && i.media.el && Math.max(i.media.el.naturalWidth || 0, i.media.el.naturalHeight || 0) < 600);
+    if(small.length) out.push({t:'warn', m:`Small (blurry) photo for: ${list(small.map(i => i.name))}. Use one at least 800 px wide.`});
+  }
+  if(o.short || S.ytAlsoShort){
+    if(!S.shortCta || !String(S.shortCtaText || '').trim()) out.push({t:'warn', m:'The Short has no “watch the full video” end card (8. Export → End of the Short).'});
+  }
+  if(!music && !narr) out.push({t:'warn', m:'No music or voice-over is chosen (5. Timing & sound).'});
+  return out;
+}
+async function showCheck(iss, go){
+  const body = document.createElement('div');
+  if(!iss.length){ body.innerHTML = '<p class="ok">✓ Nothing wrong found. Your video is ready to export.</p>'; }
+  else { const ul = document.createElement('ul'); iss.forEach(x => { const li = document.createElement('li'); li.className = x.t; li.textContent = (x.t === 'bad' ? '✖ ' : '⚠ ') + x.m; ul.appendChild(li); }); body.appendChild(ul); }
+  return openDlg('Check before export', body, go ? [['Go back and fix', false, true], ['Export anyway', true]] : [['Close', false, true]]);
+}
+async function guard(o){
+  const iss = preflight(o); if(!iss.length) return true;
+  return showCheck(iss, true);
+}
+$('chkBtn').onclick = () => showCheck(preflight({short:true}), false);
+
+$('makeAll').onclick = async () => {
+  if(busy) return;
+  if(!L || !L.n){ setStatus('Add items first.'); return; }
+  if(!(await guard({short:true}))) return;
+  try { ytGenerate(); } catch(e) {}
+  const sn = Math.max(2, S.shortTop|0), res = await runExport([{label:'Full video'}, {label:`Short (top ${sn})`, aspect:'9:16', top: sn, suffix:`-short-top${sn}`, short:true}], true);
+  if(!res || !res.length){ return; }
+  const saved = [];
+  for(const r of res){ if(await saveBlob(r.blob, r.fname)) saved.push(r.fname); }
+  setStatus('Making the thumbnails…');
+  try { const tb = await makeThumb('image/png'); if(tb && await saveBlob(tb, baseName() + '-thumbnail.png')) saved.push(baseName() + '-thumbnail.png'); } catch(e) {}
+  try { const sb = await makeShortThumb('image/jpeg', 0.92); if(sb && await saveBlob(sb, baseName() + '-short-cover.jpg')) saved.push(baseName() + '-short-cover.jpg'); } catch(e) {}
+  const txt = ['VIDEO TITLE', S.ytTitle, '', 'VIDEO DESCRIPTION', S.ytDesc, '', 'TAGS', S.ytTags, '', '----------------------------------------', '', 'SHORT TITLE', S.ytsTitle, '', 'SHORT DESCRIPTION', S.ytsDesc, ''].join('\n');
+  if(await saveBlob(new Blob([txt], {type:'text/plain'}), baseName() + '-titles-and-descriptions.txt')) saved.push(baseName() + '-titles-and-descriptions.txt');
+  setStatus('Saved: ' + saved.join('; '));
+  showExportDone({ok:true, text:'Saved ' + saved.length + ' files: ' + saved.join('; ')});
+};
+
+// ----- auto-find photos (Wikimedia Commons, free licences) -----
+async function commonsPhotos(name){
+  const api = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=15&gsrsearch=' + encodeURIComponent(name + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1200&format=json&origin=*';
+  const j = await (await fetch(api)).json(), strip = s => String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  return Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index).map(p => { const i = p.imageinfo && p.imageinfo[0]; if(!i || !/^image\/(jpeg|png|webp)/.test(i.mime) || i.width < 600) return null; const m = i.extmetadata || {};
+    return {url: i.thumburl || i.url, w: i.width, h: i.height, by: strip(m.Artist && m.Artist.value) || 'unknown author', lic: strip(m.LicenseShortName && m.LicenseShortName.value) || 'free licence', page: i.descriptionurl}; }).filter(Boolean).slice(0, 8);
+}
+$('findPics').onclick = async () => {
+  const todo = items.filter(i => i.name && !i.media && !i.pic);
+  if(!todo.length){ listMsg('Every item already has a picture.'); return; }
+  const body = document.createElement('div'), note = document.createElement('p'); note.className = 'warn'; note.textContent = `Looking up photos for ${todo.length} item${todo.length > 1 ? 's' : ''} on Wikimedia Commons…`; body.appendChild(note);
+  const rows = [], dlg = openDlg('Auto-find photos', body, [['Use ticked photos', true, true], ['Cancel', false]]);
+  todo.forEach(it => {
+    const r = document.createElement('div'); r.className = 'prow'; r.innerHTML = '<img alt=""><div class="info"><b></b><span class="c">Searching…</span><div class="nav"><button class="pv">‹</button><span class="n"></span><button class="nx">›</button><label style="margin-left:10px"><input type="checkbox" class="use"> Use</label></div></div>';
+    r.querySelector('b').textContent = it.name; body.appendChild(r);
+    const o = {it, el:r, c:[], k:0}; rows.push(o);
+    const show = () => { const c = o.c[o.k]; if(!c) return; r.querySelector('img').src = c.url; r.querySelector('.c').textContent = `${c.w}×${c.h} · ${c.by.slice(0, 50)} · ${c.lic}`; r.querySelector('.n').textContent = `${o.k + 1}/${o.c.length}`; };
+    r.querySelector('.pv').onclick = () => { if(o.c.length){ o.k = (o.k + o.c.length - 1) % o.c.length; show(); } };
+    r.querySelector('.nx').onclick = () => { if(o.c.length){ o.k = (o.k + 1) % o.c.length; show(); } };
+    o.show = show;
+  });
+  (async () => { let n = 0; await mapLimit(rows, 3, async o => { try { o.c = await commonsPhotos(o.it.name); } catch(e) { o.c = []; }
+    if(o.c.length){ o.show(); o.el.querySelector('.use').checked = true; } else o.el.querySelector('.c').textContent = 'No free photo found. Add one yourself (paste a link in the list).'; n++; note.textContent = `Found photos for ${rows.filter(x => x.c.length).length} of ${rows.length} (${n}/${rows.length} searched). Press ‹ › to try another photo. Untick any you do not want.`; }); })();
+  if(!(await dlg)) return;
+  let used = 0; const lines = S.photoCredits ? S.photoCredits.split('\n') : [];
+  rows.forEach(o => { const c = o.c[o.k]; if(!c || !o.el.querySelector('.use').checked) return; o.it.pic = c.url; used++;
+    const ln = `${o.it.name}: photo by ${c.by}, ${c.lic}, Wikimedia Commons`; const k = lines.findIndex(x => x.startsWith(o.it.name + ': ')); if(k >= 0) lines[k] = ln; else lines.push(ln); });
+  S.photoCredits = lines.join('\n');
+  if(used){ listMsg(`Added ${used} photos from Wikimedia Commons. The photo credits are added to your YouTube description.`); loadPicLinks(); changed(true); }
+};
 
 /* ---------- Shorts cutter ---------- */
 $('cutShorts').onclick = () => {
