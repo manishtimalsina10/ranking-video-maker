@@ -118,6 +118,8 @@ details[open]>.in{padding:6px 0 12px}
 .it .th{width:46px;height:46px;border-radius:9px;border:1px dashed var(--line2);background:var(--field) center/cover no-repeat;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:18px;padding:0 0 9px;min-height:0;font-weight:400}
 .it .th small{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:9.5px;line-height:1.1}
 .it .th[style*=url]{border-style:solid}
+.it .th .vb{position:absolute;right:3px;bottom:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font:9px/18px sans-serif;text-align:center;padding-left:1px}
+.vclip{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:center}.vclip video{width:132px;height:100px;object-fit:contain;background:#000;border-radius:8px}.vclip label{margin-top:0}.vclip input[type=range]{width:100%}
 .it .th[aria-expanded=true],.it.over .th{outline:2px solid var(--acc);outline-offset:1px}
 .it input[type=text]{padding:6px 9px;min-height:38px}
 .it input[readonly]{opacity:.7}
@@ -229,19 +231,19 @@ html body #dlgOv .prow{border-color:var(--line)}html body #dlgOv .prow .info{col
   <button class="next" data-go="list">Next: List →</button>
 </section>
 
-<section class="pane" data-pane="list"><h2>Your list</h2><p class="lead">Names, numbers and pictures.</p>
+<section class="pane" data-pane="list"><h2>Your list</h2><p class="lead">Names, numbers, photos and videos.</p>
   <div class="seg tabs" role="tablist" id="listTabs"><button role="tab" data-tab="rows">Edit</button><button role="tab" data-tab="paste">Paste or import</button><button role="tab" data-tab="web">Get from web</button></div>
   <p class="note" id="listMsg"></p>
   <div data-tabp="rows">
     <div id="warn"></div>
-    <div class="ith" id="listHead"><span></span><span>Picture</span><span>Name</span><span>Number</span><span></span></div><div id="list"></div>
-    <div class="btns" style="margin-top:10px"><button id="addRow">+ Add a row</button><button id="findPics" title="Looks up a free-licence photo on Wikimedia Commons for each name that has no picture">Auto-find photos</button></div>
+    <div class="ith" id="listHead"><span></span><span>Media</span><span>Name</span><span>Number</span><span></span></div><div id="list"></div>
+    <div class="btns" style="margin-top:10px"><button id="addRow">+ Add a row</button><button id="addMany" title="Choose many files at once. Files named like an item go to that item.">Add photos or videos…</button><input id="addManyF" type="file" accept="image/*,video/*,.mov,.m4v" multiple hidden><button id="findPics" title="Looks up a free-licence photo on Wikimedia Commons for each name that has no picture">Auto-find photos</button></div>
     <div class="card"><div class="f"><label for="order">Order</label><div class="seg" data-for="order" data-names="Smallest first,Biggest first,My order" role="group" aria-label="Order"></div><span class="vh"><select tabindex="-1" id="order">
       <option value="asc">Smallest first, biggest last (winner at the end)</option>
       <option value="desc">Biggest first, smallest last</option>
       <option value="list">Keep my list order</option>
     </select></span></div><div class="mode-only" data-modes="pillars" style="margin-top:12px"><details class="more"><summary>More options</summary><div class="in"><div class="f"><label for="hm">Quick picture strip of the smallest items before the countdown (how many, 0 = off)</label><input id="hm" type="number" min="0" max="20" step="1"></div></div></details></div></div>
-    <details class="acc"><summary>Tips for pictures</summary><div class="in"><p class="note">Click a picture square to choose a file or paste a link. You can also drag a picture onto a row, even from another tab. Dropping several at once matches them by file name (<i>Bairan.jpg</i> → Bairan). Press ⋯ on a row for its fact line, YouTube link and sound. Drag ⋮⋮ to reorder.</p><p class="note">Pictures a site won't hand over directly are fetched through free services (images.weserv.nl, r.jina.ai, microlink.io).</p></div></details>
+    <details class="acc"><summary>Tips for photos and videos</summary><div class="in"><p class="note"><b>Videos:</b> click a square and press Choose video. Then pick where the clip starts and if its own sound plays. Clips of 5 to 20 seconds work best. MP4 is safest.</p><p class="note">Click a square to choose a file or paste a link. You can also drag a photo or video onto a row. Dropping several at once matches them by file name (<i>Bairan.jpg</i> → Bairan). Press ⋯ on a row for its fact line, YouTube link and sound. Drag ⋮⋮ to reorder.</p><p class="note">Pictures a site won't hand over directly are fetched through free services (images.weserv.nl, r.jina.ai, microlink.io).</p></div></details>
   </div>
   <div data-tabp="paste"><div class="card"><label for="bulk" id="bulkHelp"></label><textarea id="bulk" spellcheck="false"></textarea><div class="btns" style="margin-top:10px"><button class="main" id="applyBulk">Use this list</button><button id="importBtn">Import CSV / Excel…</button><input id="importFile" type="file" accept=".csv,.tsv,.txt,.xlsx" hidden></div></div>
     <details class="acc"><summary>Bar race from Excel</summary><div class="in"><p class="note"><a href="bar-race-template.xlsx" download>Download the empty template</a> or <a href="example-international-goals.xlsx" download>a filled-in example (real data)</a>. Fill in the <b>Data</b> sheet (a row per item, a column per year), change the <b>Settings</b> and <b>Key moments</b> sheets, save, then press <b>Import CSV / Excel…</b>.</p></div></details></div>
@@ -1202,13 +1204,17 @@ function fill(tpl, it, rank){
 }
 
 /* ---------- media ---------- */
-function loadMedia(file, name){
+const isVid = f => /^video\//.test(f.type || '') || (!f.type && /\.(mp4|m4v|mov|webm|mkv)$/i.test(f.name || ''));
+const VID_BAD = 'This browser cannot play that video. Save it as MP4 (H.264) and try again.';
+function loadMedia(file, name, o = {}){
   return new Promise(res => {
     const url = URL.createObjectURL(file); name = name || file.name || 'file';
-    if((file.type||'').startsWith('video')){
+    if(isVid(file) || isVid({type:file.type, name})){
       const v = document.createElement('video');
       v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
-      v.onloadeddata = () => res({kind:'video', el:v, url, name, file, id:++uid});
+      // when a paused preview jumps, the right frame arrives a moment later: show it then
+      v.onseeked = () => { if(!playing && !busy && ready && L){ updateScene(cur); draw(cur); } };
+      v.onloadeddata = () => { v.onloadeddata = null; const md = {kind:'video', el:v, url, name, file, id:++uid, start:+o.start || 0, snd:!!o.snd}; readyVid(md); res(md); };
       v.onerror = () => res(null);
     } else {
       const im = new Image();
@@ -1217,6 +1223,60 @@ function loadMedia(file, name){
       im.src = url;
     }
   });
+}
+/* ---------- item videos: each clip starts when its item comes on screen, from the moment you choose, and repeats if it is short ---------- */
+const VID_ALL = ['race', 'lines', 'bracket', 'versus'];
+const isV = it => !!(it && it.media && it.media.kind === 'video');
+const vidLen = m => { const d = m.el.duration; return isFinite(d) && d > 0 ? d : 1; };
+const vidFrom = m => clamp(m.start || 0, 0, Math.max(0, vidLen(m) - 0.2));
+const vidSnd = it => isV(it) && it.media.snd && !VID_ALL.includes(S.mode);
+const picUrl = m => !m ? '' : m.kind === 'img' ? m.url : m.poster || '';
+function vidWin(k){
+  const n = L.n, md = L.mode; if(VID_ALL.includes(md)) return [mainStart(), total()];
+  const st = j => j <= 0 ? Math.max(0, mainStart() - 0.3) : md === 'pillars' ? timeAtItem(Math.max(j === n - 1 ? j - 0.5 : j - 0.6, 0.05)) : md === 'map' ? timeAtItem(Math.max(j - 0.15, 0.05))
+    : md === 'guess' ? mainStart() + j*guessRound() : md === 'choice' ? mainStart() + j*chRound() : md === 'mcq' && mcqSch().q[j] ? mcqSch().q[j].t : Math.max(0, itemTime(j) - 0.6);
+  return [st(k), k < n - 1 ? st(k + 1) : total()];
+}
+// where item k's clip should be at time t, and whether it is running
+function vidAt(it, k, t){
+  const [a, b] = vidWin(k), from = vidFrom(it.media), len = vidLen(it.media) - from, hold = SEQ_MODES.includes(L.mode) && !VID_ALL.includes(L.mode);
+  const u = clamp(t - a, 0, hold ? b - a : Infinity);
+  return {time: from + u % len, run: t >= a && !(hold && t > b)};
+}
+function syncVids(t, run){
+  if(!L || busy && !run) return;
+  const on = new Set();
+  for(const {it, k} of activeVideos(t)){
+    const v = it.media.el, w = vidAt(it, k, t), go = run && w.run; on.add(v);
+    if(!v.seeking && Math.abs(v.currentTime - w.time) > (go ? 0.25 : 0.03)) v.currentTime = w.time;
+    if(go){ if(v.paused) v.play().catch(() => {}); } else if(!v.paused) v.pause();
+  }
+  items.forEach(i => { if(isV(i) && !on.has(i.media.el) && !i.media.el.paused) i.media.el.pause(); });
+}
+// a small still for the list and the strip, and the clip's own sound when it is wanted
+function readyVid(m){
+  const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = m.url;
+  const at = Math.max(0.05, vidFrom(m));
+  v.onloadeddata = () => { v.onloadeddata = null; v.currentTime = at; };
+  v.onseeked = () => {
+    try { const c = mkCanvas(200, 200); cover(c.getContext('2d'), v, 0, 0, 200, 200); m.poster = c.toDataURL('image/jpeg', 0.8); } catch(e) {}
+    v.onseeked = null; v.removeAttribute('src'); v.load();
+    const k = items.findIndex(i => i.media === m), b = k >= 0 && document.querySelector(`#list .it[data-k="${k}"] .th`);
+    if(b && m.poster) b.style.backgroundImage = `url('${m.poster}')`;
+    if(L && ready) buildStrip();
+  };
+  if(m.snd) m.sndP = (async () => {
+    try {
+      const buf = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await m.file.arrayBuffer()), sr = buf.sampleRate, from = vidFrom(m);
+      const n = Math.max(1, Math.round(Math.min(90, vidLen(m) - from)*sr)), a = Math.round(from*sr), out = new AudioBuffer({length:n, numberOfChannels:2, sampleRate:sr});
+      for(let ch = 0; ch < 2; ch++) out.getChannelData(ch).set(buf.getChannelData(Math.min(ch, buf.numberOfChannels - 1)).subarray(a, a + n));
+      m.sbuf = out;
+    } catch(e) { m.snd = false; const k = items.findIndex(i => i.media === m), c = k >= 0 && document.querySelector(`#list .it[data-k="${k}"] .vsnd`); if(c) c.checked = false; listMsg(`“${m.name}” has no sound that can be used.`); }
+    mixKey = '';
+  })();
+}
+function setVid(it, o){ // a new object each time, so undo and redo work
+  const m = {...it.media, ...o, id:++uid, sbuf:null, sndP:null}; it.media = m; readyVid(m); mixKey = ''; changed();
 }
 let actx = null;
 const audioCtx = () => actx || (actx = new (window.AudioContext || window.webkitAudioContext)());
@@ -1235,10 +1295,10 @@ async function addFiles(files){
     if(hit){ hit.media = md; hit._taken = true; report.push(`${md.name} → ${hit.name}`); } else left.push(md);
   }
   const free = sortedItems().filter(i => !i.media);
-  left.forEach((md, j) => { if(free[j]){ free[j].media = md; report.push(`${md.name} → ${free[j].name} (no name match, given in order)`); } else report.push(`${md.name}: no item left without a picture`); });
+  left.forEach((md, j) => { if(free[j]){ free[j].media = md; report.push(`${md.name} → ${free[j].name} (no name match, given in order)`); } else report.push(`${md.name}: no item left without a photo or video`); });
   items.forEach(i => delete i._taken);
   changed(true);
-  listMsg(report.length ? report.join(' · ') + '. To change one, click that item\'s square.' : 'Those files could not be read.');
+  listMsg(report.length ? report.join(' · ') + '. To change one, click that item\'s square.' : [...files].some(isVid) ? VID_BAD : 'Those files could not be read.');
 }
 async function fetchThumb(id){
   for(const q of ['maxresdefault','sddefault','hqdefault']){
@@ -1298,14 +1358,20 @@ function renderList(){
   const rankOf = listRanks();
   $('list').innerHTML = items.map((it, k) => `<div class="it" data-k="${k}">
     <span class="n" draggable="true" title="Drag to reorder"><b>⋮⋮</b>#${rankOf.get(it)||'–'}</span>
-    <button class="th" aria-expanded="${!!it._pick}" aria-label="Picture for ${esc(it.name)}" title="Choose a picture for ${esc(it.name)}" style="${it.media && it.media.kind==='img' ? `background-image:url('${it.media.url}')` : ''}">${it.media ? (it.media.kind==='video' ? '🎬' : '') : '+<small>picture</small>'}</button>
+    <button class="th" aria-expanded="${!!it._pick}" aria-label="Photo or video for ${esc(it.name)}" title="Choose a photo or video for ${esc(it.name)}" style="${picUrl(it.media) ? `background-image:url('${picUrl(it.media)}')` : ''}">${it.media ? (isV(it) ? '<i class="vb">▶</i>' : '') : '+<small>add</small>'}</button>
     <input type="text" class="nm" value="${esc(it.name)}" aria-label="Name">
     <input type="text" class="vl" value="${esc(race ? short(it.value) : it.raw)}" aria-label="Number" ${race ? 'readonly title="Edit the years in the table above"' : ''}>
     <button class="more" aria-expanded="${!!it._open}" aria-label="More for ${esc(it.name)}" title="YouTube link, fact and sound">⋯</button>
     <button class="del" aria-label="Remove ${esc(it.name)}">✕</button>
     ${it._pick ? `<div class="det pick">
-      <div class="btns" style="margin-top:8px"><button class="pfile">Choose from computer…</button><input type="file" class="pfi" accept="image/*,video/*" hidden>${it.media ? '<button class="mdx">Remove picture</button>' : ''}</div>
-      <label>Or paste a link: YouTube video, Google Images, Google Photos, Drive, Dropbox, Instagram, any picture or web page. You can also paste a copied picture here.</label>
+      ${isV(it) ? `<div class="vclip"><video class="vprev" src="${it.media.url}#t=${vidFrom(it.media)}" muted playsinline preload="auto"></video><div>
+        <label>Start the clip at <b class="vat">${vidFrom(it.media).toFixed(1)}</b> s <span class="c">of ${vidLen(it.media).toFixed(1)} s</span></label>
+        <input type="range" class="vst" min="0" max="${Math.max(0.1, vidLen(it.media) - 0.2).toFixed(1)}" step="0.1" value="${vidFrom(it.media)}" aria-label="Where the clip starts">
+        <div class="btns" style="margin-top:6px"><button class="vplay">▶ Play this part</button></div></div></div>
+      ${VID_ALL.includes(S.mode) ? '' : `<label class="chk"><input type="checkbox" class="vsnd" ${it.media.snd ? 'checked' : ''}><span>Play this clip's own sound</span></label>`}
+      <p class="note">It starts when ${esc(it.name) || 'this item'} comes on screen. A short clip repeats.</p>` : ''}
+      <div class="btns" style="margin-top:8px"><button class="pfile" data-a="image/*">Choose photo…</button><button class="pfile" data-a="video/*,.mp4,.mov,.m4v,.webm">Choose video…</button><input type="file" class="pfi" accept="image/*,video/*" hidden>${it.media ? `<button class="mdx">Remove ${isV(it) ? 'video' : 'photo'}</button>` : ''}</div>
+      <label>Or paste a link: YouTube video, Google Images, Google Photos, Drive, Dropbox, Instagram, any picture or web page. You can also paste a copied picture here. A YouTube link gives its thumbnail, not the video.</label>
       <div class="yt"><input type="text" class="pyt" value="" placeholder="Paste a link or a copied picture" aria-label="Picture link for ${esc(it.name)}"><button class="pget">Get picture</button></div>
       <div class="ytmsg pmsg"></div>
     </div>` : ''}
@@ -1320,7 +1386,7 @@ function renderList(){
       <div class="row3"><div><label>Length to use (sec, 0 = whole pillar time)</label><input type="number" class="alen" min="0" step="0.5" value="${it.aLen||0}"></div>
       <div><label>&nbsp;</label><button class="aplay">▶ Play the cut</button></div><div></div></div>` : ''}
       <div class="row2"><div><label>Start the sound at (sec)</label><input type="number" class="ast" min="0" step="0.1" value="${it.aStart||0}"></div>
-      <div><label>&nbsp;</label>${it.media ? '<button class="mdx">Remove picture</button>' : ''}</div></div>
+      <div><label>&nbsp;</label>${it.media ? `<button class="mdx">Remove ${isV(it) ? 'video' : 'photo'}</button>` : ''}</div></div>
     </div>` : ''}
   </div>`).join('');
   $('bulk').value = listText();
@@ -1386,6 +1452,8 @@ const rowItem = e => { const row = e.target.closest('.it'); return row ? items[+
 $('list').addEventListener('input', e => {
   const it = rowItem(e); if(!it) return;
   const cl = e.target.classList;
+  if(cl.contains('vsnd')) return;
+  if(cl.contains('vst')){ const p = e.target.closest('.pick'), v = p.querySelector('.vprev'); stopVprev(p); p.querySelector('.vat').textContent = (+e.target.value).toFixed(1); v.currentTime = +e.target.value; return; }
   if(cl.contains('nm')) it.name = e.target.value;
   else if(cl.contains('vl')){ it.raw = e.target.value.trim(); it.value = parseNum(it.raw) || 0; relabel(); }
   else if(cl.contains('ytl')) it.yt = e.target.value.trim();
@@ -1395,11 +1463,23 @@ $('list').addEventListener('input', e => {
   $('bulk').value = listText(); checkTitle(); changed();
 });
 $('list').addEventListener('change', async e => {
-  const it = rowItem(e); if(!it || e.target.type !== 'file' || !e.target.files[0]) return;
+  const it = rowItem(e); if(!it) return;
+  if(isV(it) && e.target.classList.contains('vst')){ setVid(it, {start: +e.target.value}); return; }
+  if(isV(it) && e.target.classList.contains('vsnd')){ setVid(it, {snd: e.target.checked}); return; }
+  if(e.target.type !== 'file' || !e.target.files[0]) return;
   if(e.target.classList.contains('sndf')){ const s = await loadSound(e.target.files[0]); if(s){ it.audio = s; mixKey = ''; changed(true); } return; }
-  const md = await loadMedia(e.target.files[0]);
-  if(md){ it.media = md; it._pick = false; changed(true); }
+  const f = e.target.files[0], md = await loadMedia(f);
+  if(md){ it.media = md; it._pick = isV(it); changed(true); listMsg(isV(it) ? `Video added to ${it.name || 'this item'}. Choose where it starts below.` + (f.size > 2e8 ? ' It is a big file, so cut it to a few seconds first if the tool feels slow.' : '') : ''); }
+  else listMsg(isVid(f) ? VID_BAD : 'That file could not be read.');
 });
+function stopVprev(p){ const v = p.querySelector('.vprev'); if(v){ v.pause(); v.ontimeupdate = null; } const b = p.querySelector('.vplay'); if(b) b.textContent = '▶ Play this part'; }
+function playVprev(it, p){
+  const v = p.querySelector('.vprev'), b = p.querySelector('.vplay'); if(b.textContent[0] === '■'){ stopVprev(p); return; }
+  if(playing) pause();
+  const k = L ? L.arr.indexOf(it) : -1, w = k >= 0 ? vidWin(k) : [0, 4], from = vidFrom(it.media), end = from + Math.max(1, w[1] - w[0]);
+  v.muted = !it.media.snd; v.currentTime = from; b.textContent = '■ Stop'; v.onended = () => stopVprev(p);
+  v.ontimeupdate = () => { if(v.currentTime >= end) stopVprev(p); }; v.play().catch(() => stopVprev(p));
+}
 /* ---------- pictures from any link ---------- */
 function unwrapLink(u){
   for(let i = 0; i < 3; i++){
@@ -1471,14 +1551,14 @@ async function mediaFromLink(raw){
   }
   if(!b || b === 'page') return null;
   const md = await loadMedia(b, (new URL(d).pathname.split('/').pop() || 'picture').slice(0, 60));
-  return md ? {md, title, how:'picture from the link'} : null;
+  return md ? {md, title, how:(md.kind === 'video' ? 'video' : 'picture') + ' from the link'} : null;
 }
 async function pickLink(it, box, files){
   const msg = box ? box.querySelector('.pmsg') : null, say = t => { if(msg) msg.textContent = t; else listMsg(t); };
   if(files && files.length){
     const md = await loadMedia(files[0]);
-    if(!md){ say('That pasted item is not a picture.'); return; }
-    it.media = md; it._pick = false; changed(true); listMsg(`Pasted picture → ${it.name}`); return;
+    if(!md){ say('That pasted item is not a photo or a video that can be used.'); return; }
+    it.media = md; it._pick = isV(it); changed(true); listMsg(`Pasted ${isV(it) ? 'video' : 'picture'} → ${it.name}`); return;
   }
   const link = box.querySelector('.pyt').value.trim();
   if(!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+\S*$/i.test(link)){ say('Paste a link that starts with https://, or a copied picture.'); return; }
@@ -1488,12 +1568,12 @@ async function pickLink(it, box, files){
   it.media = r.md;
   if(r.yt) it.yt = r.yt;
   if(!it.name && r.title) it.name = S.ytShort ? cleanTitle(r.title) : r.title;
-  it._pick = false; changed(true); listMsg(`${r.how[0].toUpperCase() + r.how.slice(1)} → ${it.name || 'item'}`);
+  it._pick = isV(it); changed(true); listMsg(`${r.how[0].toUpperCase() + r.how.slice(1)} → ${it.name || 'item'}`);
 }
 $('list').addEventListener('paste', e => {
   if(!e.target.classList.contains('pyt')) return;
   const it = rowItem(e), box = e.target.closest('.pick');
-  const files = [...(e.clipboardData && e.clipboardData.files || [])].filter(f => /^image\//.test(f.type));
+  const files = [...(e.clipboardData && e.clipboardData.files || [])].filter(f => /^image\//.test(f.type) || isVid(f));
   if(files.length){ e.preventDefault(); pickLink(it, box, files); return; }
   setTimeout(() => { if(it && /^(https?:\/\/)?[\w-]+(\.[\w-]+)+\/\S*/i.test(e.target.value.trim())) pickLink(it, box); }, 0);
 });
@@ -1507,7 +1587,8 @@ $('list').addEventListener('click', async e => {
   if(cl.contains('del')){ items.splice(items.indexOf(it), 1); changed(true); }
   else if(cl.contains('more')){ it._open = !it._open; renderList(); }
   else if(cl.contains('th')){ const open = !it._pick; items.forEach(i => i._pick = false); it._pick = open; renderList(); if(open){ const p = document.querySelector(`.it[data-k="${items.indexOf(it)}"] .pyt`); if(p && !p.value) p.focus(); } }
-  else if(cl.contains('pfile')) b.parentElement.querySelector('.pfi').click();
+  else if(cl.contains('pfile')){ const fi = b.parentElement.querySelector('.pfi'); fi.accept = b.dataset.a; fi.click(); }
+  else if(cl.contains('vplay')) playVprev(it, b.closest('.pick'));
   else if(cl.contains('pget')) pickLink(it, b.closest('.pick'));
   else if(cl.contains('snd')) b.parentElement.querySelector('.sndf').click();
   else if(cl.contains('sndx')){ stopCut(); it.audio = null; mixKey = ''; changed(true); }
@@ -1583,6 +1664,8 @@ $('applyBulk').onclick = () => {
   S.raceTotalVals = null; applyText($('bulk').value); changed(true); loadPicLinks();
   listMsg(items.length ? `${items.length} items loaded.` : isTab() ? 'No rows could be read. First row: Name, 2020, 2021… then one row per item.' : 'No lines could be read. Use the form “Name - 403M”.');
 };
+$('addMany').onclick = () => $('addManyF').click();
+$('addManyF').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if(f.length){ listMsg('Adding the files…'); await addFiles(f); } };
 const listBox = $('list').parentElement;
 listBox.addEventListener('dragover', e => {
   if(dragK !== null) return; e.preventDefault(); listBox.classList.add('drop');
@@ -1602,7 +1685,8 @@ listBox.addEventListener('drop', async e => {
   }
   if(row && files.length === 1){
     const it = items[+row.dataset.k], md = await loadMedia(files[0]);
-    if(md && it){ it.media = md; changed(true); listMsg(`${files[0].name} → ${it.name}`); }
+    if(md && it){ it.media = md; if(isV(it)){ items.forEach(i => i._pick = false); it._pick = true; } changed(true); listMsg(`${files[0].name} → ${it.name}`); }
+    else if(!md) listMsg(isVid(files[0]) ? VID_BAD : 'That file could not be read.');
     return;
   }
   addFiles(files);
@@ -3338,7 +3422,7 @@ function drawEndScreen(g, W, H, k){
     fitFont(g, 'THANKS FOR WATCHING', 800, u*0.04, W*0.8); g.fillText('THANKS FOR WATCHING', W/2, by + bh + u*0.06); g.restore(); }
 }
 function activeVideos(t){
-  if(!L || FLAT_MODES.includes(L.mode)) return L ? L.arr.filter(i => i.media && i.media.kind === 'video').map(i => ({it:i})) : [];
+  if(!L || FLAT_MODES.includes(L.mode)) return L ? L.arr.map((it, k) => ({it, k})).filter(c => isV(c.it)) : [];
   if(L.mode === 'versus') return L.cards.filter(c => c.it.media && c.it.media.kind === 'video');
   const s = sAt(t);
   return L.cards.filter(c => c.it.media && c.it.media.kind === 'video' && Math.abs(c.k - s) < 3.2);
@@ -3369,7 +3453,7 @@ function speechWindows(buf, offset){
     if(rms > 0.02){ const a = offset + i/buf.sampleRate, b = a + 0.1; const l = wins[wins.length-1]; if(l && a - l[1] < 0.6) l[1] = b; else wins.push([a, b]); } }
   return wins;
 }
-function hasSound(){ return !!(L && (music || narr || S.whooshEach || S.whooshFinal || introVoice || items.some(i => i.audio || i.voice))); }
+function hasSound(){ return !!(L && (music || narr || S.whooshEach || S.whooshFinal || introVoice || items.some(i => i.audio || i.voice || vidSnd(i)))); }
 const LONG_SEC = 480;
 function audioShift(w0){
   // While active, automation and start/stop times are recorded; done() replays them moved back by w0, so a mix can be rendered for one stretch of a long video.
@@ -3427,6 +3511,7 @@ function clipEdges(buf){
   return buf._edges = he - hs > 0.5 ? [hs, he] : [0, buf.duration];
 }
 async function buildMix(rate, win){
+  await Promise.all(items.map(i => vidSnd(i) && i.media.sndP));
   const T = total(), len = Math.max(1, Math.ceil((win ? win[1] - win[0] : T)*rate));
   const off = new OfflineAudioContext(2, len, rate);
   const shift = win && win[0] > 0 ? audioShift(win[0]) : null, inW = (a, d) => !win || (a < win[1] + 0.1 && a + d > win[0]);
@@ -3438,11 +3523,12 @@ async function buildMix(rate, win){
   const times = pillarsMode ? L.arr.map((_, k) => timeAtItem(k)) : [];
   if(pillarsMode){
     // with no background music, the pillar sounds join up end to end (looping if one is too short) so the video never goes silent
-    const noBed = !music, firstA = L.arr.findIndex(i => i.audio);
+    const noBed = !music, firstA = L.arr.findIndex(i => i.audio || vidSnd(i));
     // each song starts when its pole's number starts counting up (the 3D count runs from k-1.3 to k-0.3), so the song you hear always belongs to the pole being revealed
-    const half = k => timeAtItem(Math.max(L.mode === 'map' ? k - 0.15 : k === n - 1 ? k - 0.5 : k - 1.2, 0.05));
+    // next to a clip that plays its own sound, the switch waits for the clip: it plays while its pole is in the middle
+    const half = k => L.mode === 'pillars' && (vidSnd(L.arr[k]) || k && vidSnd(L.arr[k-1])) ? vidWin(k)[0] : timeAtItem(Math.max(L.mode === 'map' ? k - 0.15 : k === n - 1 ? k - 0.5 : k - 1.2, 0.05));
     const wins = L.arr.map((_, k) => [k && !(noBed && k === firstA) ? half(k) : noBed ? 0 : Math.max(0, mainStart() - 0.3), k < n-1 ? half(k+1) : T]);
-    if(noBed) L.arr.forEach((it, k) => { if(!it.audio) return; let j = k + 1; while(j < n && !L.arr[j].audio) j++; wins[k][1] = j < n ? wins[j][0] : T; });
+    if(noBed) L.arr.forEach((it, k) => { if(!it.audio) return; let j = k + 1; while(j < n && !L.arr[j].audio && !vidSnd(L.arr[j])) j++; wins[k][1] = j < n ? wins[j][0] : T; });
     // songs hand over with a short crossfade centred on the switch, so there is no gap and no overlap you can mistake for the wrong pole
     const XF = 0.5;
     L.arr.forEach((it, k) => {
@@ -3474,6 +3560,14 @@ async function buildMix(rate, win){
       } else { src.connect(gn); src.start(s0, off0, endAt - s0); }
     });
   }
+  // a clip's own sound runs exactly with its picture, and repeats with it
+  L.arr.forEach((it, k) => {
+    if(!vidSnd(it) || !it.media.sbuf) return;
+    const [a, b] = vidWin(k), v = S.ivol/100, e2 = Math.min(T, b + 0.2); if(b - a < 0.1 || !inW(a, e2 - a)) return;
+    const src = off.createBufferSource(), gn = off.createGain(); src.buffer = it.media.sbuf; src.loop = true;
+    gn.gain.setValueAtTime(0, a); gn.gain.linearRampToValueAtTime(v, a + 0.08); gn.gain.setValueAtTime(v, Math.max(a + 0.08, b - 0.15)); gn.gain.linearRampToValueAtTime(0, e2);
+    src.connect(gn).connect(master); src.start(a, 0); src.stop(e2); ducks.push([a, b]);
+  });
   const vv = S.vvol/100;
   for(const sl of voiceSlots()){ const src = off.createBufferSource(), gn = off.createGain(); src.buffer = sl.buf; gn.gain.value = vv*1.1; src.connect(gn).connect(master); src.start(Math.max(0, sl.at)); ducks.push([sl.at, sl.at + sl.buf.duration]); }
   if(narr){ const src = off.createBufferSource(), gn = off.createGain(); src.buffer = narr.buf; gn.gain.value = vv; src.connect(gn).connect(master); src.start(Math.max(0, S.narrStart)); ducks.push(...speechWindows(narr.buf, S.narrStart)); }
@@ -3539,7 +3633,7 @@ async function buildMix(rate, win){
   return off.startRendering();
 }
 async function getMix(rate){
-  const key = [total(), rate, music ? music.id : 0, narr ? narr.id : 0, introVoice ? introVoice.id : 0, L.mode, L.arr.map(i => (i.audio ? i.audio.id : 0) + ':' + (i.voice ? i.voice.id : 0) + ':' + (i.aStart||0) + ':' + (i.aLen||0)).join(','), ...AUDIO_KEYS.map(k => S[k])].join('|');
+  const key = [total(), rate, music ? music.id : 0, narr ? narr.id : 0, introVoice ? introVoice.id : 0, L.mode, L.arr.map(i => (i.audio ? i.audio.id : 0) + ':' + (i.voice ? i.voice.id : 0) + ':' + (i.aStart||0) + ':' + (i.aLen||0) + ':' + (vidSnd(i) ? i.media.id : 0)).join(','), ...AUDIO_KEYS.map(k => S[k])].join('|');
   if(key !== mixKey || !mixBuf || mixRate !== rate){ mixBuf = await buildMix(rate); mixKey = key; mixRate = rate; }
   return mixBuf;
 }
@@ -3605,7 +3699,6 @@ function playMain(){
   playing = true; t0 = performance.now()/1000 - cur;
   $('play').textContent = '❚❚ Pause';
   startSound();
-  items.forEach(i => { if(i.media && i.media.kind==='video') i.media.el.play().catch(()=>{}); });
   loop();
 }
 function pause(){
@@ -3619,7 +3712,7 @@ function loop(){
   cur = performance.now()/1000 - t0;
   const T = total();
   if(cur >= T){ cur = T; updateScene(cur); draw(cur); updateTimeline(); pause(); startClip('outro'); return; }
-  updateScene(cur); draw(cur); $('scrub').value = cur; $('time').textContent = `${fmtT(cur)} / ${fmtT(T)}`;
+  syncVids(cur, true); updateScene(cur); draw(cur); $('scrub').value = cur; $('time').textContent = `${fmtT(cur)} / ${fmtT(T)}`;
   if(sndW && !sndW.busy && sndW.next < T && cur > sndW.next - 15) queueSnd(audioCtx());
   raf = requestAnimationFrame(loop);
 }
@@ -3628,7 +3721,7 @@ $('scrub').addEventListener('input', () => {
   if(clipPhase){ hideClip(); playing = false; $('play').textContent = '▶ Play'; }
   cur = parseFloat($('scrub').value); t0 = performance.now()/1000 - cur;
   if(playing) startSound();
-  else { updateScene(cur); draw(cur); $('time').textContent = `${fmtT(cur)} / ${fmtT(total())}`; }
+  else { syncVids(cur, false); updateScene(cur); draw(cur); $('time').textContent = `${fmtT(cur)} / ${fmtT(total())}`; }
 });
 $('recBtn').onclick = async () => {
   if(recorder && recorder.state === 'recording'){ pause(); return; }
@@ -3695,7 +3788,7 @@ let curId = null;
 try { curId = localStorage.getItem('rpvm-cur'); } catch(e) {}
 function snapshot(){
   const blobs = [], add = m => m ? (blobs.push(m.file), blobs.length - 1) : -1;
-  const ref = m => m ? {i:add(m), name:m.name} : null;
+  const ref = m => m ? {i:add(m), name:m.name, ...(m.kind === 'video' ? {start:m.start || 0, snd:!!m.snd} : {})} : null;
   const meta = {v:2, S, raceLabels, music:ref(music), bg:ref(bgMedia), logo:ref(logo), narr:ref(narr), introVoice:ref(introVoice), tex:ref(pillarTex),
     items: items.map(it => ({opts:it.opts||null, topic:it.topic||'', name:it.name, raw:it.raw, value:it.value, yt:it.yt||'', fact:it.fact||'', series:it.series||null, aStart:it.aStart||0, aLen:it.aLen||0, country:it.country||'', color:it.color||'', pic:it.pic||'', mediaFrom:it.mediaFrom||'',
       media:ref(it.media), audio:ref(it.audio), voice:ref(it.voice)}))};
@@ -3706,7 +3799,7 @@ async function restore({meta, blobs}){
   S = {...DEF, ...(meta.S || {})};
   raceLabels = meta.raceLabels || [];
   const blob = r => r && blobs[r.i] ? blobs[r.i] : null;
-  const media = r => blob(r) ? loadMedia(blob(r), r.name) : null, sound = r => blob(r) ? loadSound(blob(r), r.name) : null;
+  const media = r => blob(r) ? loadMedia(blob(r), r.name, r) : null, sound = r => blob(r) ? loadSound(blob(r), r.name) : null;
   [music, bgMedia, logo, narr, introVoice, pillarTex] = await Promise.all([sound(meta.music), media(meta.bg), media(meta.logo), sound(meta.narr), sound(meta.introVoice), media(meta.tex)]);
   items = await Promise.all((meta.items || []).map(async r => newItem({opts:r.opts||null, topic:r.topic||'', name:r.name, raw:r.raw, value:r.value, yt:r.yt||'', fact:r.fact||'', series:r.series||null, aStart:r.aStart||0, aLen:r.aLen||0, country:r.country||'', color:r.color||'', pic:r.pic||'', mediaFrom:r.mediaFrom||'',
     media: await media(r.media), audio: await sound(r.audio), voice: await sound(r.voice)})));
@@ -4102,7 +4195,7 @@ async function exportVideo({W, H, fps, draft = false, name, clips = {}, win = nu
     else if(tt >= pre + T && clips.post) await drawClip(clips.post, tt - pre - T, W, H);
     else {
       const t = t0 + Math.min(tt - pre, T - 1e-3);
-      for(const c of activeVideos(t)){ const v = c.it.media.el; await seekTo(v, t % Math.max(0.1, v.duration||1)); }
+      for(const c of activeVideos(t)){ const v = c.it.media.el; await seekTo(v, vidAt(c.it, c.k, t).time, 0.01); }
       updateScene(t); draw(t);
       if(tag || nextTag) drawPartTag(octx, W, H, tag, nextTag, tt - pre, T, nextY);
     }
@@ -4209,12 +4302,11 @@ async function exportRealtime(){
   setStatus('Recording in real time — keep this tab visible.');
   const start = performance.now();
   rec.start(500);
-  items.forEach(i => { if(i.media && i.media.kind==='video'){ i.media.el.currentTime = 0; i.media.el.play().catch(()=>{}); } });
   await new Promise(res => {
     const step = () => {
       const t = (performance.now()-start)/1000;
       if(t >= T || cancelled) return res();
-      updateScene(t); draw(t);
+      syncVids(t, true); updateScene(t); draw(t);
       setProg(t/T*100);
       requestAnimationFrame(step);
     };
@@ -5387,7 +5479,7 @@ function preflight(o = {}){
   }
   if(['pillars', 'versus'].includes(S.mode)){
     const nop = its.filter(i => !i.media);
-    if(nop.length) out.push({t:'warn', m:`No photo for: ${list(nop.map(i => i.name))}. They will show their initials. Try “Auto-find photos…” in List.`});
+    if(nop.length) out.push({t:'warn', m:`No photo or video for: ${list(nop.map(i => i.name))}. They will show their initials. Try “Auto-find photos…” in List.`});
     const small = its.filter(i => i.media && i.media.kind === 'img' && i.media.el && Math.max(i.media.el.naturalWidth || 0, i.media.el.naturalHeight || 0) < 600);
     if(small.length) out.push({t:'warn', m:`Small (blurry) photo for: ${list(small.map(i => i.name))}. Use one at least 800 px wide.`});
   }
@@ -5672,7 +5764,7 @@ const SPOTS = [
 const SPOT = {}; SPOTS.forEach(([ids, f]) => ids.forEach(i => SPOT[i] = f));
 function showAt(t){
   if(t == null || !L || !ready || playing || busy || clipPhase || !$('follow').checked) return;
-  cur = clamp(t, 0, total()); updateTimeline(); updateScene(cur, true); draw(cur); markStrip();
+  cur = clamp(t, 0, total()); updateTimeline(); syncVids(cur, false); updateScene(cur, true); draw(cur); markStrip();
 }
 function spotFor(el){
   const row = el.closest && el.closest('#list .it');
@@ -5682,7 +5774,7 @@ function spotFor(el){
 $('side').addEventListener('focusin', e => { const f = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && spotFor(e.target); if(f){ seekFn = f; showAt(f()); } });
 $('list').addEventListener('click', e => { if(e.target.closest('.th,.more,.n')){ const f = spotFor(e.target); if(f) showAt(f()); } }, true);
 $('side').addEventListener('input', e => { const f = spotFor(e.target); if(f) seekFn = f; if(NO_REBUILD.includes(e.target.id) && !playing && L){ showAt(f ? f() : null); draw(cur); } });
-{ const r0 = rebuild; rebuild = function(){ r0(); buildStrip(); if(seekFn){ const f = seekFn; seekFn = null; showAt(f()); } }; }
+{ const r0 = rebuild; rebuild = function(){ r0(); if(!playing && !busy) syncVids(cur, false); buildStrip(); if(seekFn){ const f = seekFn; seekFn = null; showAt(f()); } }; }
 /* the strip under the video: click a moment to jump there */
 let stripT = [], stripKey = '';
 function buildStrip(){
@@ -5693,7 +5785,7 @@ function buildStrip(){
   if(L.mode === 'race' || L.mode === 'lines'){ const n = raceLabels.length, st = Math.max(1, Math.ceil(n/14)); for(let j = 0; j < n; j += st) a.push([mainStart() + j*(+S.racePer || 2), String(raceLabels[j])]); }
   else if(L.mode === 'versus') a.push([mainStart() + mainDur()*0.5, 'Growing']);
   else if(L.mode === 'bracket') a.push([mainStart() + mainDur()*0.4, 'Matches']);
-  else { const rk = rankMap(L.arr); L.arr.slice(0, 100).forEach((it, k) => a.push([itemTime(k), ['pillars','map'].includes(L.mode) ? '#' + rk.get(it) : String(k + 1), it.media && it.media.kind === 'img' ? it.media.url : '', it.name])); }
+  else { const rk = rankMap(L.arr); L.arr.slice(0, 100).forEach((it, k) => a.push([itemTime(k), ['pillars','map'].includes(L.mode) ? '#' + rk.get(it) : String(k + 1), picUrl(it.media), it.name])); }
   a.push([endStart() + Math.min(S.outro*0.6, 3), 'Ending']); if(S.endScreen) a.push([total() - 2, 'End screen']);
   stripT = a.map(x => x[0]);
   const key = JSON.stringify(a.map(x => x.slice(1))); if(key !== stripKey){ stripKey = key;
