@@ -243,7 +243,7 @@ html body #dlgOv .prow{border-color:var(--line)}html body #dlgOv .prow .info{col
       <option value="desc">Biggest first, smallest last</option>
       <option value="list">Keep my list order</option>
     </select></span></div><div class="mode-only" data-modes="pillars" style="margin-top:12px"><details class="more"><summary>More options</summary><div class="in"><div class="f"><label for="hm">Quick picture strip of the smallest items before the countdown (how many, 0 = off)</label><input id="hm" type="number" min="0" max="20" step="1"></div></div></details></div></div>
-    <details class="acc"><summary>Tips for photos and videos</summary><div class="in"><p class="note"><b>Videos:</b> click a square and press Choose video. Then pick where the clip starts and if its own sound plays. Clips of 5 to 20 seconds work best. MP4 is safest.</p><p class="note">Click a square to choose a file or paste a link. You can also drag a photo or video onto a row. Dropping several at once matches them by file name (<i>Bairan.jpg</i> → Bairan). Press ⋯ on a row for its fact line, YouTube link and sound. Drag ⋮⋮ to reorder.</p><p class="note">Pictures a site won't hand over directly are fetched through free services (images.weserv.nl, r.jina.ai, microlink.io).</p></div></details>
+    <details class="acc"><summary>Tips for photos and videos</summary><div class="in"><p class="note"><b>Videos:</b> click a square and press Choose video. Then pick where the clip starts, how long it is and if its own sound plays. Clips of 5 to 20 seconds work best. MP4 is safest.</p><p class="note">Click a square to choose a file or paste a link. You can also drag a photo or video onto a row. Dropping several at once matches them by file name (<i>Bairan.jpg</i> → Bairan). Press ⋯ on a row for its fact line, YouTube link and sound. Drag ⋮⋮ to reorder.</p><p class="note">Pictures a site won't hand over directly are fetched through free services (images.weserv.nl, r.jina.ai, microlink.io).</p></div></details>
   </div>
   <div data-tabp="paste"><div class="card"><label for="bulk" id="bulkHelp"></label><textarea id="bulk" spellcheck="false"></textarea><div class="btns" style="margin-top:10px"><button class="main" id="applyBulk">Use this list</button><button id="importBtn">Import CSV / Excel…</button><input id="importFile" type="file" accept=".csv,.tsv,.txt,.xlsx" hidden></div></div>
     <details class="acc"><summary>Bar race from Excel</summary><div class="in"><p class="note"><a href="bar-race-template.xlsx" download>Download the empty template</a> or <a href="example-international-goals.xlsx" download>a filled-in example (real data)</a>. Fill in the <b>Data</b> sheet (a row per item, a column per year), change the <b>Settings</b> and <b>Key moments</b> sheets, save, then press <b>Import CSV / Excel…</b>.</p></div></details></div>
@@ -1214,7 +1214,7 @@ function loadMedia(file, name, o = {}){
       v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
       // when a paused preview jumps, the right frame arrives a moment later: show it then
       v.onseeked = () => { if(!playing && !busy && ready && L){ updateScene(cur); draw(cur); } };
-      v.onloadeddata = () => { v.onloadeddata = null; const md = {kind:'video', el:v, url, name, file, id:++uid, start:+o.start || 0, snd:!!o.snd}; readyVid(md); res(md); };
+      v.onloadeddata = () => { v.onloadeddata = null; const md = {kind:'video', el:v, url, name, file, id:++uid, start:+o.start || 0, len:+o.len || 0, snd:!!o.snd}; readyVid(md); res(md); };
       v.onerror = () => res(null);
     } else {
       const im = new Image();
@@ -1229,6 +1229,13 @@ const VID_ALL = ['race', 'lines', 'bracket', 'versus'];
 const isV = it => !!(it && it.media && it.media.kind === 'video');
 const vidLen = m => { const d = m.el.duration; return isFinite(d) && d > 0 ? d : 1; };
 const vidFrom = m => clamp(m.start || 0, 0, Math.max(0, vidLen(m) - 0.2));
+// the length of the cut: 0 means up to the end of the file
+const vidCut = m => { const rest = vidLen(m) - vidFrom(m); return m.len > 0 ? clamp(m.len, Math.min(0.3, rest), rest) : rest; };
+function vidNote(it, from, len){
+  const k = L ? L.arr.indexOf(it) : -1; if(k < 0 || VID_ALL.includes(L.mode)) return 'It plays while the video runs and repeats if it is short.';
+  const [a, b] = vidWin(k), w = b - a, nm = it.name || 'This item';
+  return `${nm} is in the spotlight for about ${w.toFixed(1)} s. ` + (len < w - 0.15 ? `This ${len.toFixed(1)} s cut repeats to fill it.` : len > w + 0.15 ? `So about the first ${w.toFixed(1)} s of this cut is used.` : 'This cut fits it.') + (L.mode === 'pillars' || L.mode === 'map' ? ' To give every item more time, raise “Sec per item” in Music.' : '');
+}
 const vidSnd = it => isV(it) && it.media.snd && !VID_ALL.includes(S.mode);
 const picUrl = m => !m ? '' : m.kind === 'img' ? m.url : m.poster || '';
 function vidWin(k){
@@ -1239,7 +1246,7 @@ function vidWin(k){
 }
 // where item k's clip should be at time t, and whether it is running
 function vidAt(it, k, t){
-  const [a, b] = vidWin(k), from = vidFrom(it.media), len = vidLen(it.media) - from, hold = SEQ_MODES.includes(L.mode) && !VID_ALL.includes(L.mode);
+  const [a, b] = vidWin(k), from = vidFrom(it.media), len = vidCut(it.media), hold = SEQ_MODES.includes(L.mode) && !VID_ALL.includes(L.mode);
   const u = clamp(t - a, 0, hold ? b - a : Infinity);
   return {time: from + u % len, run: t >= a && !(hold && t > b)};
 }
@@ -1268,7 +1275,7 @@ function readyVid(m){
   if(m.snd) m.sndP = (async () => {
     try {
       const buf = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await m.file.arrayBuffer()), sr = buf.sampleRate, from = vidFrom(m);
-      const n = Math.max(1, Math.round(Math.min(90, vidLen(m) - from)*sr)), a = Math.round(from*sr), out = new AudioBuffer({length:n, numberOfChannels:2, sampleRate:sr});
+      const n = Math.max(1, Math.round(Math.min(90, vidCut(m))*sr)), a = Math.round(from*sr), out = new AudioBuffer({length:n, numberOfChannels:2, sampleRate:sr});
       for(let ch = 0; ch < 2; ch++) out.getChannelData(ch).set(buf.getChannelData(Math.min(ch, buf.numberOfChannels - 1)).subarray(a, a + n));
       m.sbuf = out;
     } catch(e) { m.snd = false; const k = items.findIndex(i => i.media === m), c = k >= 0 && document.querySelector(`#list .it[data-k="${k}"] .vsnd`); if(c) c.checked = false; listMsg(`“${m.name}” has no sound that can be used.`); }
@@ -1367,9 +1374,11 @@ function renderList(){
       ${isV(it) ? `<div class="vclip"><video class="vprev" src="${it.media.url}#t=${vidFrom(it.media)}" muted playsinline preload="auto"></video><div>
         <label>Start the clip at <b class="vat">${vidFrom(it.media).toFixed(1)}</b> s <span class="c">of ${vidLen(it.media).toFixed(1)} s</span></label>
         <input type="range" class="vst" min="0" max="${Math.max(0.1, vidLen(it.media) - 0.2).toFixed(1)}" step="0.1" value="${vidFrom(it.media)}" aria-label="Where the clip starts">
+        <label style="margin-top:8px">Clip length <b class="vlt">${vidCut(it.media).toFixed(1)}</b>&nbsp;s</label>
+        <input type="range" class="vln" min="0.5" max="${Math.max(0.5, vidLen(it.media) - vidFrom(it.media)).toFixed(1)}" step="0.1" value="${vidCut(it.media).toFixed(1)}" aria-label="How long the clip is">
         <div class="btns" style="margin-top:6px"><button class="vplay">▶ Play this part</button></div></div></div>
       ${VID_ALL.includes(S.mode) ? '' : `<label class="chk"><input type="checkbox" class="vsnd" ${it.media.snd ? 'checked' : ''}><span>Play this clip's own sound</span></label>`}
-      <p class="note">It starts when ${esc(it.name) || 'this item'} comes on screen. A short clip repeats.</p>` : ''}
+      <p class="note vnt">${esc(vidNote(it, vidFrom(it.media), vidCut(it.media)))}</p>` : ''}
       <div class="btns" style="margin-top:8px"><button class="pfile" data-a="image/*">Choose photo…</button><button class="pfile" data-a="video/*,.mp4,.mov,.m4v,.webm">Choose video…</button><input type="file" class="pfi" accept="image/*,video/*" hidden>${it.media ? `<button class="mdx">Remove ${isV(it) ? 'video' : 'photo'}</button>` : ''}</div>
       <label>Or paste a link: YouTube video, Google Images, Google Photos, Drive, Dropbox, Instagram, any picture or web page. You can also paste a copied picture here. A YouTube link gives its thumbnail, not the video.</label>
       <div class="yt"><input type="text" class="pyt" value="" placeholder="Paste a link or a copied picture" aria-label="Picture link for ${esc(it.name)}"><button class="pget">Get picture</button></div>
@@ -1453,7 +1462,10 @@ $('list').addEventListener('input', e => {
   const it = rowItem(e); if(!it) return;
   const cl = e.target.classList;
   if(cl.contains('vsnd')) return;
-  if(cl.contains('vst')){ const p = e.target.closest('.pick'), v = p.querySelector('.vprev'); stopVprev(p); p.querySelector('.vat').textContent = (+e.target.value).toFixed(1); v.currentTime = +e.target.value; return; }
+  if(cl.contains('vst')){ const p = e.target.closest('.pick'), v = p.querySelector('.vprev'); stopVprev(p); p.querySelector('.vat').textContent = (+e.target.value).toFixed(1); v.currentTime = +e.target.value;
+    const ln = p.querySelector('.vln'), rest = Math.max(0.5, vidLen(it.media) - e.target.value), want = it.media.len > 0 ? Math.min(it.media.len, rest) : rest; ln.max = rest.toFixed(1); ln.value = want; p.querySelector('.vlt').textContent = want.toFixed(1); p.querySelector('.vnt').textContent = vidNote(it, +e.target.value, want); return; }
+  // while the length moves, the small picture shows where the cut ends
+  if(cl.contains('vln')){ const p = e.target.closest('.pick'), v = p.querySelector('.vprev'), n = +e.target.value; stopVprev(p); p.querySelector('.vlt').textContent = n.toFixed(1); p.querySelector('.vnt').textContent = vidNote(it, vidFrom(it.media), n); v.currentTime = Math.min(vidLen(it.media) - 0.05, vidFrom(it.media) + n); return; }
   if(cl.contains('nm')) it.name = e.target.value;
   else if(cl.contains('vl')){ it.raw = e.target.value.trim(); it.value = parseNum(it.raw) || 0; relabel(); }
   else if(cl.contains('ytl')) it.yt = e.target.value.trim();
@@ -1465,6 +1477,7 @@ $('list').addEventListener('input', e => {
 $('list').addEventListener('change', async e => {
   const it = rowItem(e); if(!it) return;
   if(isV(it) && e.target.classList.contains('vst')){ setVid(it, {start: +e.target.value}); return; }
+  if(isV(it) && e.target.classList.contains('vln')){ setVid(it, {len: +e.target.value >= +e.target.max - 0.05 ? 0 : +e.target.value}); return; }
   if(isV(it) && e.target.classList.contains('vsnd')){ setVid(it, {snd: e.target.checked}); return; }
   if(e.target.type !== 'file' || !e.target.files[0]) return;
   if(e.target.classList.contains('sndf')){ const s = await loadSound(e.target.files[0]); if(s){ it.audio = s; mixKey = ''; changed(true); } return; }
@@ -1476,7 +1489,7 @@ function stopVprev(p){ const v = p.querySelector('.vprev'); if(v){ v.pause(); v.
 function playVprev(it, p){
   const v = p.querySelector('.vprev'), b = p.querySelector('.vplay'); if(b.textContent[0] === '■'){ stopVprev(p); return; }
   if(playing) pause();
-  const k = L ? L.arr.indexOf(it) : -1, w = k >= 0 ? vidWin(k) : [0, 4], from = vidFrom(it.media), end = from + Math.max(1, w[1] - w[0]);
+  const k = L ? L.arr.indexOf(it) : -1, w = k >= 0 ? vidWin(k) : [0, 4], from = vidFrom(it.media), end = from + Math.min(vidCut(it.media), Math.max(1, w[1] - w[0]));
   v.muted = !it.media.snd; v.currentTime = from; b.textContent = '■ Stop'; v.onended = () => stopVprev(p);
   v.ontimeupdate = () => { if(v.currentTime >= end) stopVprev(p); }; v.play().catch(() => stopVprev(p));
 }
@@ -3788,7 +3801,7 @@ let curId = null;
 try { curId = localStorage.getItem('rpvm-cur'); } catch(e) {}
 function snapshot(){
   const blobs = [], add = m => m ? (blobs.push(m.file), blobs.length - 1) : -1;
-  const ref = m => m ? {i:add(m), name:m.name, ...(m.kind === 'video' ? {start:m.start || 0, snd:!!m.snd} : {})} : null;
+  const ref = m => m ? {i:add(m), name:m.name, ...(m.kind === 'video' ? {start:m.start || 0, len:m.len || 0, snd:!!m.snd} : {})} : null;
   const meta = {v:2, S, raceLabels, music:ref(music), bg:ref(bgMedia), logo:ref(logo), narr:ref(narr), introVoice:ref(introVoice), tex:ref(pillarTex),
     items: items.map(it => ({opts:it.opts||null, topic:it.topic||'', name:it.name, raw:it.raw, value:it.value, yt:it.yt||'', fact:it.fact||'', series:it.series||null, aStart:it.aStart||0, aLen:it.aLen||0, country:it.country||'', color:it.color||'', pic:it.pic||'', mediaFrom:it.mediaFrom||'',
       media:ref(it.media), audio:ref(it.audio), voice:ref(it.voice)}))};
@@ -5774,7 +5787,8 @@ function spotFor(el){
 $('side').addEventListener('focusin', e => { const f = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && spotFor(e.target); if(f){ seekFn = f; showAt(f()); } });
 $('list').addEventListener('click', e => { if(e.target.closest('.th,.more,.n')){ const f = spotFor(e.target); if(f) showAt(f()); } }, true);
 $('side').addEventListener('input', e => { const f = spotFor(e.target); if(f) seekFn = f; if(NO_REBUILD.includes(e.target.id) && !playing && L){ showAt(f ? f() : null); draw(cur); } });
-{ const r0 = rebuild; rebuild = function(){ r0(); if(!playing && !busy) syncVids(cur, false); buildStrip(); if(seekFn){ const f = seekFn; seekFn = null; showAt(f()); } }; }
+{ const r0 = rebuild; rebuild = function(){ r0(); if(!playing && !busy) syncVids(cur, false); buildStrip();
+  document.querySelectorAll('#list .vnt').forEach(n => { const it = items[+n.closest('.it').dataset.k]; if(isV(it)) n.textContent = vidNote(it, vidFrom(it.media), vidCut(it.media)); }); if(seekFn){ const f = seekFn; seekFn = null; showAt(f()); } }; }
 /* the strip under the video: click a moment to jump there */
 let stripT = [], stripKey = '';
 function buildStrip(){
