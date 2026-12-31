@@ -4103,21 +4103,35 @@ $('brandSave').onclick = async () => {
   $('brandMsg').textContent = `Saved ${nm}-brand-kit.rvb (${(file.size/1048576).toFixed(1)} MB). Keep it somewhere safe, for example Google Drive.`;
 };
 $('brandLoad').onclick = () => $('brandFile').click();
+async function loadBrand(buf, ask){
+  if(new TextDecoder().decode(buf.slice(0,4)) !== 'RVB1') throw new Error('not a brand kit file');
+  const hl = new Uint32Array(buf.slice(4,8))[0], meta = JSON.parse(new TextDecoder().decode(buf.slice(8, 8+hl)));
+  let o = 8 + hl; const blobs = meta.sizes.map((s, i) => { const b = new Blob([buf.slice(o, o+s)], {type: meta.types[i]}); o += s; return b; });
+  const c = curChan(); if(!c) throw new Error('no channel');
+  if(ask && c.brandName && c.brandName !== meta.brandName && !confirm(`Replace the logo, name, intro and outro of “${c.brandName}” with those of “${meta.brandName}”?`)) return '';
+  const file = r => r && blobs[r.i] ? {blob: blobs[r.i], name: r.name} : null;
+  c.brandName = meta.brandName || c.brandName; c.brandPos = meta.brandPos || c.brandPos; c.bop = meta.bop ?? c.bop;
+  for(const k of ['logo', 'intro', 'outro']){ const x = file(meta[k]); if(x) c[k] = x; }
+  c._loaded = false; await saveChannels(); await applyChannel(c); keepStorage(); changed();
+  return `Loaded the brand kit: ${[c.brandName, c.logo && 'logo', c.intro && 'intro clip', c.outro && 'outro clip'].filter(Boolean).join(', ')}.`;
+}
 $('brandFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if(!f) return;
-  try {
-    const buf = await f.arrayBuffer();
-    if(new TextDecoder().decode(buf.slice(0,4)) !== 'RVB1') throw new Error('not a brand kit file');
-    const hl = new Uint32Array(buf.slice(4,8))[0], meta = JSON.parse(new TextDecoder().decode(buf.slice(8, 8+hl)));
-    let o = 8 + hl; const blobs = meta.sizes.map((s, i) => { const b = new Blob([buf.slice(o, o+s)], {type: meta.types[i]}); o += s; return b; });
-    const c = curChan(); if(!c) throw new Error('no channel');
-    const file = r => r && blobs[r.i] ? {blob: blobs[r.i], name: r.name} : null;
-    c.brandName = meta.brandName || c.brandName; c.brandPos = meta.brandPos || c.brandPos; c.bop = meta.bop ?? c.bop;
-    for(const k of ['logo', 'intro', 'outro']){ const x = file(meta[k]); if(x) c[k] = x; }
-    c._loaded = false; await saveChannels(); await applyChannel(c); keepStorage(); changed();
-    $('brandMsg').textContent = `Loaded the brand kit: ${[c.brandName, c.logo && 'logo', c.intro && 'intro clip', c.outro && 'outro clip'].filter(Boolean).join(', ')}.`;
-  } catch(err) { $('brandMsg').textContent = 'Could not open that file: ' + err.message; }
+  try { $('brandMsg').textContent = await loadBrand(await f.arrayBuffer()); }
+  catch(err) { $('brandMsg').textContent = 'Could not open that file: ' + err.message; }
 };
+// setup link for a new device: …/#kit=nepal-data-desk loads brand/nepal-data-desk.rvb from this site, once
+async function openKit(){
+  const m = location.hash.match(/^#kit=([a-z0-9-]+)$/); if(!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const r = await fetch(`brand/${m[1]}.rvb`); if(!r.ok) throw new Error('no such brand kit');
+    const msg = await loadBrand(await r.arrayBuffer(), true); if(!msg) return;
+    $('brandMsg').textContent = msg; setStatus('This device is ready. ' + msg);
+    if(typeof goPane === 'function') goPane('brand');
+  } catch(e){ setStatus('The setup link did not work: ' + e.message + '. Check the internet and open it again.'); }
+}
+addEventListener('hashchange', openKit);
 $('chanDel').onclick = async () => {
   const c = curChan(); if(!c || channels.length < 2) return;
   if(!confirm(`Delete the channel “${c.name}” with its logo and clips? Its projects are kept and move to “${channels.find(x => x !== c).name}”. This cannot be undone.`)) return;
@@ -5704,6 +5718,7 @@ async function boot(){
   restoreBulkDraft();
   $('loadnote').textContent = restored ? 'Your last project was restored. Find others under Projects.' : 'Sample list from a most-viewed-songs ranking: replace it with your own, or start from a template.';
   cur = openPos = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur);
+  await openKit();
   if(await openShared()){ cur = openPos = Math.min(IN() + 0.8, total()); updateTimeline(); updateScene(cur, true); draw(cur); }
 }
 /* ==== NEW LAYOUT: menu, settings and live video side by side ==== */
