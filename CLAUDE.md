@@ -30,6 +30,7 @@ GitHub Pages publishes the `main` branch as it is. There is no build step. **A p
 - File size defaults to Maximum in every export.
 - Photo crop: `media.crop` = {x, y, z}, saved in the project. `cover()` uses it through `el._crop`, which `syncCrops()` sets. Without a choice, tall pictures keep the top so heads are not cut off.
 - Video export needs Chrome or Edge (WebCodecs).
+- Export method (Export → More options, saved per computer): Automatic uses the graphics chip on Macs only and the software encoder elsewhere, because a Windows laptop's chip scrambled a video whose preview was perfect. Do not change that default back.
 
 ## Change, test, publish
 1. `git pull` first: changes may have come from another device.

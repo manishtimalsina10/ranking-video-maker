@@ -332,7 +332,7 @@ html body #dlgOv .prow{border-color:var(--line)}html body #dlgOv .prow .info{col
 <section class="pane" data-pane="export"><h2>Export</h2><p class="lead">Save your video. Use Chrome or Edge.</p>
   <div class="card"><div class="f"><label for="res">Quality</label><div class="seg" data-for="res" data-names="720p,1080p,1440p,4K" role="group" aria-label="Quality"></div><span class="vh"><select tabindex="-1" id="res"><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K</option></select></span></div><div style="height:14px"></div><button class="main big" id="export">Export video (MP4)</button><div class="btns" style="margin-top:8px"><button id="chkBtn">Check for problems</button><button id="draft">Quick draft</button></div><p class="note">Quick draft is a small, fast 360p video to check the timing.</p>
     <div class="phoneOnly" id="aspPhone"></div>
-    <details class="more"><summary>More options</summary><div class="in"><div class="f"><label for="fps">Frame rate</label><select id="fps"><option value="15">15 fps (smallest file, fastest: good for quizzes and long videos)</option><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></div><div class="f"><label for="quality">File size</label><select id="quality"><option value="max">Maximum (best quality)</option><option value="high">High</option><option value="standard">Standard (smaller file)</option></select></div></div></details></div>
+    <details class="more"><summary>More options</summary><div class="in"><div class="f"><label for="fps">Frame rate</label><select id="fps"><option value="15">15 fps (smallest file, fastest: good for quizzes and long videos)</option><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></div><div class="f"><label for="quality">File size</label><select id="quality"><option value="max">Maximum (best quality)</option><option value="high">High</option><option value="standard">Standard (smaller file)</option></select></div><div class="f"><label for="encHow">Export method (saved on this computer)</label><select id="encHow"><option value="auto">Automatic</option><option value="soft">Safe: no graphics chip (slower)</option><option value="fast">Fast: graphics chip</option></select></div><p class="note">If the saved video looks broken or full of blocks, choose Safe and export again.</p></div></details></div>
   <div class="card"><h3>Everything in one click</h3><p class="note">Saves the full video, the Short, the thumbnail, the Short cover and a text file with titles and descriptions.</p><button class="big" id="makeAll">Make everything</button></div>
   <div class="card"><h3>Shorts and Reels</h3>
     <div class="go" style="grid-template-columns:minmax(0,1fr) 86px;align-items:end"><button id="batch">Export video + a Short of the top</button><div><label for="shortTop">Top</label><input id="shortTop" type="number" min="2" max="20" step="1"></div></div>
@@ -4010,10 +4010,15 @@ $('projFile').onchange = async e => {
 /* ---------- export ---------- */
 let cancelled = false, busy = false;
 $('cancel').onclick = () => { cancelled = true; };
+// Some graphics chips and drivers (seen on a Windows laptop) scramble the video while the preview is perfect, so only Macs use the chip by default.
+const isMac = /Mac/.test(navigator.userAgent) && !/Windows/.test(navigator.userAgent);
+try { const v = localStorage.getItem('rpvm-enc'); if(v === 'soft' || v === 'fast') $('encHow').value = v; } catch(e) {}
+$('encHow').addEventListener('change', () => { try { localStorage.setItem('rpvm-enc', $('encHow').value); } catch(e) {} });
+const softEnc = () => $('encHow').value === 'soft' || ($('encHow').value === 'auto' && !isMac);
 async function pickCodec(W, H, fps, draft){
   const bpp = draft ? 0.03 : ({standard:0.045, high:0.09, max:0.16}[S.quality] || 0.045);
   const bitrate = Math.round(W*H*fps*bpp*(fps > 30 ? 0.7 : 1));
-  for(const hw of ['prefer-hardware', 'no-preference']) for(const codec of ['avc1.640034','avc1.640033','avc1.64002A','avc1.4d0034','avc1.42003e']){
+  for(const hw of softEnc() ? ['prefer-software', 'no-preference'] : ['prefer-hardware', 'no-preference']) for(const codec of ['avc1.640034','avc1.640033','avc1.64002A','avc1.4d0034','avc1.42003e']){
     const cfg = {codec, width:W, height:H, bitrate, framerate:fps, avc:{format:'avc'}, hardwareAcceleration:hw};
     try { const r = await VideoEncoder.isConfigSupported(cfg); if(r.supported) return cfg; } catch(e) {}
   }
