@@ -120,6 +120,7 @@ details[open]>.in{padding:6px 0 12px}
 .it .th[style*=url]{border-style:solid}
 .it .th .vb{position:absolute;right:3px;bottom:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font:9px/18px sans-serif;text-align:center;padding-left:1px}
 .vclip{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:center}.vclip video{width:132px;height:100px;object-fit:contain;background:#000;border-radius:8px}.vclip label{margin-top:0}.vclip input[type=range]{width:100%}
+.cropb{display:grid;grid-template-columns:168px minmax(0,1fr);gap:14px;align-items:center;margin-top:10px}.cropb canvas{width:168px;height:168px;border-radius:10px;background:#111;cursor:grab;touch-action:none;display:block}.cropb canvas:active{cursor:grabbing}.cropb label{margin-top:0}.cropb input[type=range]{width:100%}@media(max-width:380px){.cropb{grid-template-columns:minmax(0,1fr)}}
 .it .th[aria-expanded=true],.it.over .th{outline:2px solid var(--acc);outline-offset:1px}
 .it input[type=text]{padding:6px 9px;min-height:38px}
 .it input[readonly]{opacity:.7}
@@ -1206,6 +1207,7 @@ function fill(tpl, it, rank){
 /* ---------- media ---------- */
 const isVid = f => /^video\//.test(f.type || '') || (!f.type && /\.(mp4|m4v|mov|webm|mkv)$/i.test(f.name || ''));
 const VID_BAD = 'This browser cannot play that video. Save it as MP4 (H.264) and try again.';
+const goodCrop = c => c && [c.x, c.y, c.z].every(Number.isFinite) ? {x: clamp(c.x, 0, 1), y: clamp(c.y, 0, 1), z: clamp(c.z, 1, 4)} : null;
 function loadMedia(file, name, o = {}){
   return new Promise(res => {
     const url = URL.createObjectURL(file); name = name || file.name || 'file';
@@ -1214,11 +1216,11 @@ function loadMedia(file, name, o = {}){
       v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
       // when a paused preview jumps, the right frame arrives a moment later: show it then
       v.onseeked = () => { if(!playing && !busy && ready && L){ updateScene(cur); draw(cur); } };
-      v.onloadeddata = () => { v.onloadeddata = null; const md = {kind:'video', el:v, url, name, file, id:++uid, start:+o.start || 0, len:+o.len || 0, snd:!!o.snd}; readyVid(md); res(md); };
+      v.onloadeddata = () => { v.onloadeddata = null; const md = {kind:'video', el:v, url, name, file, id:++uid, start:+o.start || 0, len:+o.len || 0, snd:!!o.snd, crop:goodCrop(o.crop)}; readyVid(md); res(md); };
       v.onerror = () => res(null);
     } else {
       const im = new Image();
-      im.onload = () => res({kind:'img', el:im, url, name, file, id:++uid});
+      im.onload = () => res({kind:'img', el:im, url, name, file, id:++uid, crop:goodCrop(o.crop)});
       im.onerror = () => res(null);
       im.src = url;
     }
@@ -1238,6 +1240,8 @@ function vidNote(it, from, len){
 }
 const vidSnd = it => isV(it) && it.media.snd && !VID_ALL.includes(S.mode);
 const picUrl = m => !m ? '' : m.kind === 'img' ? m.url : m.poster || '';
+// the same crop for the small squares in the list and under the video
+const picCss = m => { const u = picUrl(m); if(!u) return ''; const c = cropOf(m), e = m.el, wide = (e.videoWidth || e.naturalWidth) >= (e.videoHeight || e.naturalHeight), z = Math.round(c.z*100); return `background-image:url('${u}');background-size:${wide ? `auto ${z}%` : `${z}% auto`};background-position:${(c.x*100).toFixed(1)}% ${(c.y*100).toFixed(1)}%`; };
 function vidWin(k){
   const n = L.n, md = L.mode; if(VID_ALL.includes(md)) return [mainStart(), total()];
   const st = j => j <= 0 ? Math.max(0, mainStart() - 0.3) : md === 'pillars' ? timeAtItem(Math.max(j === n - 1 ? j - 0.5 : j - 0.6, 0.05)) : md === 'map' ? timeAtItem(Math.max(j - 0.15, 0.05))
@@ -1266,10 +1270,10 @@ function readyVid(m){
   const at = Math.max(0.05, vidFrom(m));
   v.onloadeddata = () => { v.onloadeddata = null; v.currentTime = at; };
   v.onseeked = () => {
-    try { const c = mkCanvas(200, 200); cover(c.getContext('2d'), v, 0, 0, 200, 200); m.poster = c.toDataURL('image/jpeg', 0.8); } catch(e) {}
+    try { const k = 260/Math.min(v.videoWidth, v.videoHeight), c = mkCanvas(Math.round(v.videoWidth*k), Math.round(v.videoHeight*k)); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); m.poster = c.toDataURL('image/jpeg', 0.8); } catch(e) {}
     v.onseeked = null; v.removeAttribute('src'); v.load();
     const k = items.findIndex(i => i.media === m), b = k >= 0 && document.querySelector(`#list .it[data-k="${k}"] .th`);
-    if(b && m.poster) b.style.backgroundImage = `url('${m.poster}')`;
+    if(b && m.poster) b.style.cssText = picCss(m);
     if(L && ready) buildStrip();
   };
   if(m.snd) m.sndP = (async () => {
@@ -1365,7 +1369,7 @@ function renderList(){
   const rankOf = listRanks();
   $('list').innerHTML = items.map((it, k) => `<div class="it" data-k="${k}">
     <span class="n" draggable="true" title="Drag to reorder"><b>⋮⋮</b>#${rankOf.get(it)||'–'}</span>
-    <button class="th" aria-expanded="${!!it._pick}" aria-label="Photo or video for ${esc(it.name)}" title="Choose a photo or video for ${esc(it.name)}" style="${picUrl(it.media) ? `background-image:url('${picUrl(it.media)}')` : ''}">${it.media ? (isV(it) ? '<i class="vb">▶</i>' : '') : '+<small>add</small>'}</button>
+    <button class="th" aria-expanded="${!!it._pick}" aria-label="Photo or video for ${esc(it.name)}" title="Choose a photo or video for ${esc(it.name)}" style="${picCss(it.media)}">${it.media ? (isV(it) ? '<i class="vb">▶</i>' : '') : '+<small>add</small>'}</button>
     <input type="text" class="nm" value="${esc(it.name)}" aria-label="Name">
     <input type="text" class="vl" value="${esc(race ? short(it.value) : it.raw)}" aria-label="Number" ${race ? 'readonly title="Edit the years in the table above"' : ''}>
     <button class="more" aria-expanded="${!!it._open}" aria-label="More for ${esc(it.name)}" title="YouTube link, fact and sound">⋯</button>
@@ -1379,6 +1383,10 @@ function renderList(){
         <div class="btns" style="margin-top:6px"><button class="vplay">▶ Play this part</button></div></div></div>
       ${VID_ALL.includes(S.mode) ? '' : `<label class="chk"><input type="checkbox" class="vsnd" ${it.media.snd ? 'checked' : ''}><span>Play this clip's own sound</span></label>`}
       <p class="note vnt">${esc(vidNote(it, vidFrom(it.media), vidCut(it.media)))}</p>` : ''}
+      ${it.media ? `<div class="cropb"><canvas class="cbox" width="336" height="336" tabindex="0" role="img" aria-label="Crop for ${esc(it.name)}: drag, or use the arrow keys, to move the picture"></canvas><div>
+        <label>Crop</label><p class="note" style="margin:2px 0 8px">Drag the picture to choose what is seen.</p>
+        <label>Zoom <b class="czt">${cropOf(it.media).z.toFixed(1)}</b>×</label><input type="range" class="czm" min="1" max="4" step="0.05" value="${cropOf(it.media).z}" aria-label="Zoom of the picture">
+        <div class="btns" style="margin-top:6px"><button class="crst">Reset</button></div></div></div>` : ''}
       <div class="btns" style="margin-top:8px"><button class="pfile" data-a="image/*">Choose photo…</button><button class="pfile" data-a="video/*,.mp4,.mov,.m4v,.webm">Choose video…</button><input type="file" class="pfi" accept="image/*,video/*" hidden>${it.media ? `<button class="mdx">Remove ${isV(it) ? 'video' : 'photo'}</button>` : ''}</div>
       <label>Or paste a link: YouTube video, Google Images, Google Photos, Drive, Dropbox, Instagram, any picture or web page. You can also paste a copied picture here. A YouTube link gives its thumbnail, not the video.</label>
       <div class="yt"><input type="text" class="pyt" value="" placeholder="Paste a link or a copied picture" aria-label="Picture link for ${esc(it.name)}"><button class="pget">Get picture</button></div>
@@ -1400,7 +1408,7 @@ function renderList(){
   </div>`).join('');
   $('bulk').value = listText();
   checkTitle();
-  drawWaves();
+  drawWaves(); drawCrops();
 }
 /* ---------- per-item sound cutter ---------- */
 const cutLen = it => it.aLen > 0 ? it.aLen : Math.max(0.8, +S.per || 3.5);
@@ -1457,11 +1465,41 @@ $('list').addEventListener('pointerdown', e => {
 });
 $('list').addEventListener('pointermove', e => { if(waveDrag && e.target === waveDrag.cv) waveSet(e); });
 $('list').addEventListener('pointerup', e => { if(!waveDrag) return; const it = waveDrag.it; waveDrag = null; $('bulk').value = listText(); changed(); playCut(it, e.target.closest('.it').querySelector('.aplay')); });
+/* ---------- crop box ---------- */
+function drawCrop(cv, it){ const g = cv.getContext('2d'), el = it.media.el, was = el._crop; g.fillStyle = '#111'; g.fillRect(0, 0, cv.width, cv.height); el._crop = cv._c || cropOf(it.media); cover(g, el, 0, 0, cv.width, cv.height); el._crop = was; }
+function drawCrops(){ document.querySelectorAll('#list .cbox').forEach(cv => { const it = items[+cv.closest('.it').dataset.k]; if(it && it.media){ cv._c = null; drawCrop(cv, it); } }); }
+function setCrop(it, c, row){ // a new object each time, so undo and redo work
+  const m = {...it.media, crop: goodCrop(c), id: ++uid}; it.media = m;
+  if(m.kind === 'video' && m.snd && !m.sbuf) readyVid(m);
+  row.querySelector('.th').style.cssText = picCss(m); const n = cropOf(m), cv = row.querySelector('.cbox'), z = row.querySelector('.czm');
+  z.value = n.z; row.querySelector('.czt').textContent = n.z.toFixed(1); cv._c = null; drawCrop(cv, it); changed();
+}
+// moves the picture by this many pixels of the crop box
+function cropBy(cv, it, c, dx, dy){
+  const e = it.media.el, w = cv.clientWidth || 168, sw = e.videoWidth || e.naturalWidth, sh = e.videoHeight || e.naturalHeight, r = Math.max(w/sw, w/sh)*c.z, ox = sw*r - w, oy = sh*r - w;
+  return {x: ox > 0.5 ? clamp(c.x - dx/ox, 0, 1) : c.x, y: oy > 0.5 ? clamp(c.y - dy/oy, 0, 1) : c.y, z: c.z};
+}
+let cropDrag = null;
+$('list').addEventListener('pointerdown', e => {
+  if(!e.target.classList.contains('cbox')) return; const it = rowItem(e); if(!it || !it.media) return;
+  cropDrag = {cv: e.target, it, c: {...cropOf(it.media)}, x: e.clientX, y: e.clientY, moved: false}; e.target.setPointerCapture(e.pointerId);
+});
+$('list').addEventListener('pointermove', e => {
+  const d = cropDrag; if(!d || e.target !== d.cv) return;
+  d.moved = true; d.cv._c = cropBy(d.cv, d.it, d.c, e.clientX - d.x, e.clientY - d.y); drawCrop(d.cv, d.it);
+});
+for(const ev of ['pointerup', 'pointercancel']) $('list').addEventListener(ev, () => { const d = cropDrag; cropDrag = null; if(d && d.moved && d.cv._c && d.cv.isConnected) setCrop(d.it, d.cv._c, d.cv.closest('.it')); });
+$('list').addEventListener('keydown', e => {
+  if(!e.target.classList.contains('cbox')) return; const k = {ArrowLeft:[-6,0], ArrowRight:[6,0], ArrowUp:[0,-6], ArrowDown:[0,6]}[e.key], it = rowItem(e); if(!k || !it || !it.media) return;
+  e.preventDefault(); setCrop(it, cropBy(e.target, it, cropOf(it.media), k[0], k[1]), e.target.closest('.it'));
+});
+$('list').addEventListener('click', e => { if(!e.target.classList.contains('crst')) return; const it = rowItem(e); if(it && it.media) setCrop(it, null, e.target.closest('.it')); });
 const rowItem = e => { const row = e.target.closest('.it'); return row ? items[+row.dataset.k] : null; };
 $('list').addEventListener('input', e => {
   const it = rowItem(e); if(!it) return;
   const cl = e.target.classList;
   if(cl.contains('vsnd')) return;
+  if(cl.contains('czm')){ const row = e.target.closest('.it'), cv = row.querySelector('.cbox'); cv._c = {...cropOf(it.media), z: +e.target.value}; row.querySelector('.czt').textContent = (+e.target.value).toFixed(1); drawCrop(cv, it); return; }
   if(cl.contains('vst')){ const p = e.target.closest('.pick'), v = p.querySelector('.vprev'); stopVprev(p); p.querySelector('.vat').textContent = (+e.target.value).toFixed(1); v.currentTime = +e.target.value;
     const ln = p.querySelector('.vln'), rest = Math.max(0.5, vidLen(it.media) - e.target.value), want = it.media.len > 0 ? Math.min(it.media.len, rest) : rest; ln.max = rest.toFixed(1); ln.value = want; p.querySelector('.vlt').textContent = want.toFixed(1); p.querySelector('.vnt').textContent = vidNote(it, +e.target.value, want); return; }
   // while the length moves, the small picture shows where the cut ends
@@ -1476,6 +1514,7 @@ $('list').addEventListener('input', e => {
 });
 $('list').addEventListener('change', async e => {
   const it = rowItem(e); if(!it) return;
+  if(e.target.classList.contains('czm')){ setCrop(it, {...cropOf(it.media), z: +e.target.value}, e.target.closest('.it')); return; }
   if(isV(it) && e.target.classList.contains('vst')){ setVid(it, {start: +e.target.value}); return; }
   if(isV(it) && e.target.classList.contains('vln')){ setVid(it, {len: +e.target.value >= +e.target.max - 0.05 ? 0 : +e.target.value}); return; }
   if(isV(it) && e.target.classList.contains('vsnd')){ setVid(it, {snd: e.target.checked}); return; }
@@ -1798,17 +1837,16 @@ $('apiKey').addEventListener('input', () => { try { localStorage.setItem('rpvm-k
 function mkCanvas(w,h){ const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hashStr(s){ let h = 2166136261; for(const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+// how an item's photo or clip fills its frame: x and y say which part is kept (0 = left/top, 1 = right/bottom), z zooms in.
+// Without a choice, tall ones keep the top, because that is where the head is. Pictures that are not an item's (background, flags) stay centred.
+const autoCrop = src => { const sw = src.videoWidth || src.naturalWidth || src.width, sh = src.videoHeight || src.naturalHeight || src.height; return {x: 0.5, y: sh > sw*1.02 ? (src.videoWidth ? 0.2 : 0) : 0.5, z: 1}; };
+const cropOf = m => m.crop || autoCrop(m.el);
+function syncCrops(){ for(const i of items) if(i.media && i.media.el) i.media.el._crop = cropOf(i.media); }
 function cover(ctx, src, x, y, w, h){
   const sw = src.videoWidth || src.naturalWidth || src.width, sh = src.videoHeight || src.naturalHeight || src.height;
   if(!sw || !sh) return;
-  const r = Math.max(w/sw, h/sh), cw = w/r, ch = h/r;
-  ctx.drawImage(src, (sw-cw)/2, (sh-ch)/2, cw, ch, x, y, w, h);
-}
-function coverTop(ctx, src, x, y, w, h){
-  const sw = src.videoWidth || src.naturalWidth || src.width, sh = src.videoHeight || src.naturalHeight || src.height;
-  if(!sw || !sh) return;
-  const r = Math.max(w/sw, h/sh), cw = w/r, ch = h/r, sy = sh > sw ? Math.min(sh - ch, (sh - ch)*0.12) : (sh - ch)/2;
-  ctx.drawImage(src, (sw-cw)/2, sy, cw, ch, x, y, w, h);
+  const c = src._crop || {x: 0.5, y: 0.5, z: 1}, r = Math.max(w/sw, h/sh)*c.z, cw = w/r, ch = h/r;
+  ctx.drawImage(src, (sw-cw)*c.x, (sh-ch)*c.y, cw, ch, x, y, w, h);
 }
 function fitFont(ctx, text, weight, maxSize, maxW, fam = FAM){
   let s = maxSize; ctx.font = `${weight} ${s}px ${fam}`;
@@ -2165,6 +2203,7 @@ function addCity(x0, x1, bottom, maxTop, far){
 }
 function rebuild(){
   if(!ready) return;
+  syncCrops();
   modeCheck();
   disposeGroup();
   if(isTab() && S.mode !== 'race') items.forEach(i => { if(i.name && (!i.series || i.series.length !== raceLabels.length)) i.series = raceLabels.map(() => i.value); });
@@ -2516,7 +2555,7 @@ function drawRaceClean(g, W, H, t, A){
       g.textAlign = 'right'; g.fillStyle = P.ink; fitFont(g, it.name, 700, bh*0.52, nameR - cL - bh*1.3); g.fillText(it.name, nameR, y + bh/2);
     }
     let x = x0 + len + bh*0.25; const pic = racePic(it), fl2 = it.media && it.country ? flagFor(it.country) : null;
-    if(pic && it.media){ g.save(); g.beginPath(); g.arc(x + ph/2, y + bh/2, ph/2, 0, 7); g.clip(); coverTop(g, pic, x, y + bh/2 - ph/2, ph, ph); g.restore(); g.lineWidth = Math.max(1, ph*0.05); g.strokeStyle = P.flagLine; g.beginPath(); g.arc(x + ph/2, y + bh/2, ph/2, 0, 7); g.stroke(); x += ph + bh*0.18; }
+    if(pic && it.media){ g.save(); g.beginPath(); g.arc(x + ph/2, y + bh/2, ph/2, 0, 7); g.clip(); cover(g, pic, x, y + bh/2 - ph/2, ph, ph); g.restore(); g.lineWidth = Math.max(1, ph*0.05); g.strokeStyle = P.flagLine; g.beginPath(); g.arc(x + ph/2, y + bh/2, ph/2, 0, 7); g.stroke(); x += ph + bh*0.18; }
     else if(pic){ drawPic(g, pic, x, y + bh/2 - ph/2, pw, ph, P.flagLine); x += pw + bh*0.22; }
     if(fl2){ const fh = ph*0.62; drawPic(g, fl2, x, y + bh/2 - fh/2, fh*1.45, fh, P.flagLine); x += fh*1.45 + bh*0.2; }
     if(P.theme) themeValue(g, fmtV(vals[i]), x, y + bh/2 + 1, bh*0.56, 'left');
@@ -3807,7 +3846,7 @@ let curId = null;
 try { curId = localStorage.getItem('rpvm-cur'); } catch(e) {}
 function snapshot(){
   const blobs = [], add = m => m ? (blobs.push(m.file), blobs.length - 1) : -1;
-  const ref = m => m ? {i:add(m), name:m.name, ...(m.kind === 'video' ? {start:m.start || 0, len:m.len || 0, snd:!!m.snd} : {})} : null;
+  const ref = m => m ? {i:add(m), name:m.name, ...(m.crop ? {crop:m.crop} : {}), ...(m.kind === 'video' ? {start:m.start || 0, len:m.len || 0, snd:!!m.snd} : {})} : null;
   const meta = {v:2, S, raceLabels, music:ref(music), bg:ref(bgMedia), logo:ref(logo), narr:ref(narr), introVoice:ref(introVoice), tex:ref(pillarTex),
     items: items.map(it => ({opts:it.opts||null, topic:it.topic||'', name:it.name, raw:it.raw, value:it.value, yt:it.yt||'', fact:it.fact||'', series:it.series||null, aStart:it.aStart||0, aLen:it.aLen||0, country:it.country||'', color:it.color||'', pic:it.pic||'', mediaFrom:it.mediaFrom||'',
       media:ref(it.media), audio:ref(it.audio), voice:ref(it.voice)}))};
@@ -5822,11 +5861,11 @@ function buildStrip(){
   if(L.mode === 'race' || L.mode === 'lines'){ const n = raceLabels.length, st = Math.max(1, Math.ceil(n/14)); for(let j = 0; j < n; j += st) a.push([mainStart() + j*(+S.racePer || 2), String(raceLabels[j])]); }
   else if(L.mode === 'versus') a.push([mainStart() + mainDur()*0.5, 'Growing']);
   else if(L.mode === 'bracket') a.push([mainStart() + mainDur()*0.4, 'Matches']);
-  else { const rk = rankMap(L.arr); L.arr.slice(0, 100).forEach((it, k) => a.push([itemTime(k), ['pillars','map'].includes(L.mode) ? '#' + rk.get(it) : String(k + 1), picUrl(it.media), it.name])); }
+  else { const rk = rankMap(L.arr); L.arr.slice(0, 100).forEach((it, k) => a.push([itemTime(k), ['pillars','map'].includes(L.mode) ? '#' + rk.get(it) : String(k + 1), picCss(it.media), it.name])); }
   a.push([endStart() + Math.min(S.outro*0.6, 3), 'Ending']); if(S.endScreen) a.push([total() - 2, 'End screen']);
   stripT = a.map(x => x[0]);
   const key = JSON.stringify(a.map(x => x.slice(1))); if(key !== stripKey){ stripKey = key;
-    el.innerHTML = a.map(([, n, u, full], i) => `<button type="button" data-i="${i}" class="${u ? 'im' : ''}" title="${esc(full || n)}" aria-label="Go to ${esc(full || n)}"${u ? ` style="background-image:url('${u}')"` : ''}><span>${esc(n)}</span></button>`).join(''); }
+    el.innerHTML = a.map(([, n, u, full], i) => `<button type="button" data-i="${i}" class="${u ? 'im' : ''}" title="${esc(full || n)}" aria-label="Go to ${esc(full || n)}"${u ? ` style="${u}"` : ''}><span>${esc(n)}</span></button>`).join(''); }
   markStrip();
 }
 let markI = -1;

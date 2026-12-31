@@ -28,6 +28,7 @@ GitHub Pages publishes the `main` branch as it is. There is no build step. **A p
 - `.rvm` project file: `RVM1`, a 4-byte little-endian header length, a JSON header (`S`, `items`, `sizes`, `types`), then the files one after another. `.rvb` brand kit: the same with `RVB1`.
 - Shorts (9:16) start straight on the countdown: no title card or intro clip unless `shortIntro` is on. Use `introSec()`, not `S.intro`, for timing.
 - File size defaults to Maximum in every export.
+- Photo crop: `media.crop` = {x, y, z}, saved in the project. `cover()` uses it through `el._crop`, which `syncCrops()` sets. Without a choice, tall pictures keep the top so heads are not cut off.
 - Video export needs Chrome or Edge (WebCodecs).
 
 ## Change, test, publish
