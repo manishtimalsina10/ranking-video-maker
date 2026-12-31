@@ -26,7 +26,7 @@ GitHub Pages publishes the `main` branch as it is. There is no build step. **A p
 - `DEF` holds every default setting. `S` is the open project's settings, `items` its list. A new setting needs: a default in `DEF`, a field in the page with the same id, and its name in `FIELDS` or `CHECKS` (and `AUDIO_KEYS` if it changes timing or sound).
 - Projects are saved in the visitor's own browser (IndexedDB `rpvm`). **Old projects must keep opening**: `restore()` merges them over `DEF`. When a default changes for old projects too, use a marker saved in `S`, as `qset` does for quality.
 - `.rvm` project file: `RVM1`, a 4-byte little-endian header length, a JSON header (`S`, `items`, `sizes`, `types`), then the files one after another. `.rvb` brand kit: the same with `RVB1`.
-- Shorts (9:16) start straight on the countdown: no title card or intro clip unless `shortIntro` is on. Use `introSec()`, not `S.intro`, for timing.
+- Shorts (9:16) start straight on the countdown: no title card or intro clip unless `shortIntro` is on. No outro clip either unless `clipsShorts` is on (`noOutro()`). Use `introSec()`, not `S.intro`, for timing.
 - File size defaults to Maximum in every export.
 - Photo crop: `media.crop` = {x, y, z}, saved in the project. `cover()` uses it through `el._crop`, which `syncCrops()` sets. Without a choice, tall pictures keep the top so heads are not cut off.
 - Video export needs Chrome or Edge (WebCodecs).

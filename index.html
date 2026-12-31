@@ -317,7 +317,7 @@ html body #dlgOv .prow{border-color:var(--line)}html body #dlgOv .prow .info{col
   <div class="card"><h3>Logo and name in the corner</h3><div class="btns"><button class="main" id="logoBtn">Upload logo…</button><button id="logoClear">Remove</button><input id="logofile" type="file" accept="image/*" hidden><span class="fname" id="logoName">No logo.</span></div><div class="f"><label for="brandName">Channel name</label><input id="brandName" type="text" placeholder="e.g. My Channel"></div>
     <div class="row2"><div class="f"><label for="brandPos">Corner</label><select id="brandPos"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></div><div class="f"><label class="rl" for="bop">Opacity <b><output data-out="bop"></output>%</b></label><input id="bop" type="range" min="10" max="100" step="5"></div></div></div>
   <div class="card"><h3>Intro and outro clips</h3><div class="btns"><button id="cinBtn">Intro clip…</button><button id="cinClear">Remove</button><input id="cinFile" type="file" accept="video/*" hidden><span class="fname" id="cinName">No intro clip.</span></div><div class="btns"><button id="coutBtn">Outro clip…</button><button id="coutClear">Remove</button><input id="coutFile" type="file" accept="video/*" hidden><span class="fname" id="coutName">No outro clip.</span></div>
-    <label class="chk"><input id="useClips" type="checkbox"><span>Add them to this project</span></label><label class="chk"><input id="clipsShorts" type="checkbox"><span>Outro clip in Shorts cut from a longer video</span></label><p class="note" style="margin-top:8px">Press Play from the start to see them. Shorts (9:16) skip the intro. To add it back, use “Title and intro clip in Shorts” in Export.</p></div>
+    <label class="chk"><input id="useClips" type="checkbox"><span>Add them to this project</span></label><label class="chk"><input id="clipsShorts" type="checkbox"><span>Outro clip in Shorts<small>Off = 9:16 videos have no outro clip</small></span></label><p class="note" style="margin-top:8px">Press Play from the start to see them. Shorts (9:16) skip both. To add the intro back, use “Title and intro clip in Shorts” in Export.</p></div>
   <div class="card"><h3>Brand kit</h3><div class="btns"><button id="brandSave">Save brand kit…</button><button id="brandLoad">Load brand kit…</button><input id="brandFile" type="file" accept=".rvb" hidden></div><p class="note" id="brandMsg">One small file with this channel's name, logo, intro and outro. Load it in any other browser or computer.</p></div>
   <details class="acc"><summary>Linked YouTube channel</summary><div class="in"><p class="note" id="chanYt"></p><div class="btns"><button id="ytForget">Link a different YouTube channel</button></div></div></details>
   <button class="next" data-go="thumb">Next: Thumbnail →</button>
@@ -1084,7 +1084,7 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   per:3.5, racePer:2.5, raceTop:10, vsGrow:6, intro:3, outro:5, mstart:0, mvol:100, ivol:100, duck:30, whooshEach:true, whooshFinal:true, sfx:70,
   captions:false, capText:'#{rank}  {name}  ·  {value} {unit}', capPos:'bottom',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
-  aspect:'16:9', res:'1080', fps:'30', quality:'max', qset:true, order:'asc', shortTop:5, shortSec:30,
+  aspect:'16:9', res:'1080', fps:'30', quality:'max', qset:true, sset:true, order:'asc', shortTop:5, shortSec:30,
   raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'3', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
   mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, shortIntro:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytsTitle:'', ytsDesc:'', topicBar:true, topicText:'', photoCredits:'', shortCta:true, shortCtaText:'WATCH THE FULL VIDEO ON YOUTUBE', sthumbLayout:'quiz', sthumbText:'', thumbAt:'end', sthumbAt:'end', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
@@ -2265,6 +2265,7 @@ const hmDur = () => L && L.hm && L.hm.length ? clamp(1.4 + L.hm.length*0.75, 3, 
 const hookDur = () => S.hook ? 2.4 : 0;
 // a Short (9:16) starts straight on the countdown: no title card and no intro clip, unless "Title and intro clip in Shorts" is on
 const noIntro = () => S.aspect === '9:16' && !S.shortIntro;
+const noOutro = () => S.aspect === '9:16' && !S.clipsShorts;
 const introSec = () => noIntro() ? 0 : S.intro;
 const introCut = () => S.intro - introSec();
 const IN = () => introSec() + hookDur();
@@ -3723,7 +3724,7 @@ async function startSound(){
   cur = performance.now()/1000 - t0; srcNode.start(0, clamp(cur, 0, buf.duration));
 }
 let clipPhase = null;
-const previewClips = () => S.useClips && !silent ? {intro: noIntro() ? null : chClips.intro, outro: chClips.outro} : {};
+const previewClips = () => S.useClips && !silent ? {intro: noIntro() ? null : chClips.intro, outro: noOutro() ? null : chClips.outro} : {};
 function startClip(kind){
   const c = previewClips()[kind], v = $('clipv'); if(!c) return false;
   c.url = c.url || URL.createObjectURL(c.blob);
@@ -3855,6 +3856,7 @@ function snapshot(){
 async function restore({meta, blobs}){
   pause();
   S = {...DEF, ...(meta.S || {})};
+  if(!(meta.S && meta.S.sset)){ S.shortIntro = false; S.clipsShorts = false; S.sset = true; } // projects saved before Shorts lost the intro and outro
   if(!(meta.S && meta.S.qset)) S.quality = DEF.quality; // projects saved before Maximum became the default
   raceLabels = meta.raceLabels || [];
   const blob = r => r && blobs[r.i] ? blobs[r.i] : null;
@@ -4032,7 +4034,12 @@ function lock(on){
 }
 /* ---------- channel intro / outro clips ---------- */
 const chClips = {intro:null, outro:null};
-const clipsFor = job => S.useClips && (!(job.top || job.range || job.win || job.winQ !== undefined) || S.clipsShorts) ? {pre: noIntro() ? null : chClips.intro, post: chClips.outro} : S.useClips && S.shortIntro && S.aspect === '9:16' && !job.win && job.winQ === undefined ? {pre: chClips.intro} : {};
+const clipsFor = job => {
+  if(!S.useClips) return {};
+  const cut = !!(job.top || job.range || job.win || job.winQ !== undefined), tall = S.aspect === '9:16';
+  const pre = !noIntro() && (!cut || S.clipsShorts || (tall && !job.win && job.winQ === undefined));
+  return {pre: pre ? chClips.intro : null, post: (cut || tall) && !S.clipsShorts ? null : chClips.outro};
+};
 const clipOffset = () => S.useClips && chClips.intro && !noIntro() ? chClips.intro.dur : 0;
 async function loadClip(blob, name){
   const md = await loadMedia(blob, name);
