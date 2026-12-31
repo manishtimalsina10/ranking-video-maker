@@ -316,7 +316,7 @@ html body #dlgOv .prow{border-color:var(--line)}html body #dlgOv .prow .info{col
   <div class="card"><h3>Logo and name in the corner</h3><div class="btns"><button class="main" id="logoBtn">Upload logo…</button><button id="logoClear">Remove</button><input id="logofile" type="file" accept="image/*" hidden><span class="fname" id="logoName">No logo.</span></div><div class="f"><label for="brandName">Channel name</label><input id="brandName" type="text" placeholder="e.g. My Channel"></div>
     <div class="row2"><div class="f"><label for="brandPos">Corner</label><select id="brandPos"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></div><div class="f"><label class="rl" for="bop">Opacity <b><output data-out="bop"></output>%</b></label><input id="bop" type="range" min="10" max="100" step="5"></div></div></div>
   <div class="card"><h3>Intro and outro clips</h3><div class="btns"><button id="cinBtn">Intro clip…</button><button id="cinClear">Remove</button><input id="cinFile" type="file" accept="video/*" hidden><span class="fname" id="cinName">No intro clip.</span></div><div class="btns"><button id="coutBtn">Outro clip…</button><button id="coutClear">Remove</button><input id="coutFile" type="file" accept="video/*" hidden><span class="fname" id="coutName">No outro clip.</span></div>
-    <label class="chk"><input id="useClips" type="checkbox"><span>Add them to this project</span></label><label class="chk"><input id="clipsShorts" type="checkbox"><span>Also add them to Shorts (9:16)</span></label><p class="note" style="margin-top:8px">Press Play from the start to see them.</p></div>
+    <label class="chk"><input id="useClips" type="checkbox"><span>Add them to this project</span></label><label class="chk"><input id="clipsShorts" type="checkbox"><span>Outro clip in Shorts cut from a longer video</span></label><p class="note" style="margin-top:8px">Press Play from the start to see them. Shorts (9:16) skip the intro. To add it back, use “Title and intro clip in Shorts” in Export.</p></div>
   <div class="card"><h3>Brand kit</h3><div class="btns"><button id="brandSave">Save brand kit…</button><button id="brandLoad">Load brand kit…</button><input id="brandFile" type="file" accept=".rvb" hidden></div><p class="note" id="brandMsg">One small file with this channel's name, logo, intro and outro. Load it in any other browser or computer.</p></div>
   <details class="acc"><summary>Linked YouTube channel</summary><div class="in"><p class="note" id="chanYt"></p><div class="btns"><button id="ytForget">Link a different YouTube channel</button></div></div></details>
   <button class="next" data-go="thumb">Next: Thumbnail →</button>
@@ -331,12 +331,12 @@ html body #dlgOv .prow{border-color:var(--line)}html body #dlgOv .prow .info{col
 <section class="pane" data-pane="export"><h2>Export</h2><p class="lead">Save your video. Use Chrome or Edge.</p>
   <div class="card"><div class="f"><label for="res">Quality</label><div class="seg" data-for="res" data-names="720p,1080p,1440p,4K" role="group" aria-label="Quality"></div><span class="vh"><select tabindex="-1" id="res"><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K</option></select></span></div><div style="height:14px"></div><button class="main big" id="export">Export video (MP4)</button><div class="btns" style="margin-top:8px"><button id="chkBtn">Check for problems</button><button id="draft">Quick draft</button></div><p class="note">Quick draft is a small, fast 360p video to check the timing.</p>
     <div class="phoneOnly" id="aspPhone"></div>
-    <details class="more"><summary>More options</summary><div class="in"><div class="f"><label for="fps">Frame rate</label><select id="fps"><option value="15">15 fps (smallest file, fastest: good for quizzes and long videos)</option><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></div><div class="f"><label for="quality">File size</label><select id="quality"><option value="standard">Standard (smaller)</option><option value="high">High</option><option value="max">Maximum</option></select></div></div></details></div>
+    <details class="more"><summary>More options</summary><div class="in"><div class="f"><label for="fps">Frame rate</label><select id="fps"><option value="15">15 fps (smallest file, fastest: good for quizzes and long videos)</option><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></div><div class="f"><label for="quality">File size</label><select id="quality"><option value="max">Maximum (best quality)</option><option value="high">High</option><option value="standard">Standard (smaller file)</option></select></div></div></details></div>
   <div class="card"><h3>Everything in one click</h3><p class="note">Saves the full video, the Short, the thumbnail, the Short cover and a text file with titles and descriptions.</p><button class="big" id="makeAll">Make everything</button></div>
   <div class="card"><h3>Shorts and Reels</h3>
     <div class="go" style="grid-template-columns:minmax(0,1fr) 86px;align-items:end"><button id="batch">Export video + a Short of the top</button><div><label for="shortTop">Top</label><input id="shortTop" type="number" min="2" max="20" step="1"></div></div>
     <div class="go" style="grid-template-columns:minmax(0,1fr) 86px;align-items:end"><button id="cutShorts">Cut this video into Shorts</button><div><label for="partsN">Parts</label><select id="partsN"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div></div>
-    <label class="chk"><input id="shortCta" type="checkbox"><span>“Watch the full video” at the end<small>Points to the link below the Short</small></span></label><div class="sub" data-if="shortCta"><div class="f"><label for="shortCtaText">Words to show</label><input id="shortCtaText" type="text" maxlength="90" placeholder="WATCH THE FULL VIDEO ON YOUTUBE"></div></div>
+    <label class="chk"><input id="shortIntro" type="checkbox"><span>Title and intro clip in Shorts<small>Off = the Short starts straight on the countdown</small></span></label><label class="chk"><input id="shortCta" type="checkbox"><span>“Watch the full video” at the end<small>Points to the link below the Short</small></span></label><div class="sub" data-if="shortCta"><div class="f"><label for="shortCtaText">Words to show</label><input id="shortCtaText" type="text" maxlength="90" placeholder="WATCH THE FULL VIDEO ON YOUTUBE"></div></div>
     <details class="more"><summary>More options</summary><div class="in"><div class="f"><label for="shortSec">Longest Short in seconds (0 = no limit)</label><input id="shortSec" type="number" min="0" max="180" step="5"></div><p class="note">Rankings speed up to fit and are cut by rank (#10–#7, #6–#4, #3–#1). Other videos are cut by time. Each part gets a “PART 1/3” tag.</p><p class="note">When you upload from here, the full video's link is added to the Short's description. If you upload by hand, paste it at the top of the description.</p></div></details></div>
   <div class="mode-only" data-modes="mcq"><div class="card"><h3>One Short per question</h3><div class="row2"><div class="f"><label for="mcqFrom">From question</label><input id="mcqFrom" type="number" min="1" step="1"></div><div class="f"><label for="mcqTo">To question</label><input id="mcqTo" type="number" min="1" step="1"></div></div><div class="btns"><button id="mcqShorts">Make question Shorts</button></div><p class="note">Each Short is one question with its countdown, answer and explanation.</p></div></div>
   <button class="next" data-go="youtube">Next: YouTube text and upload →</button>
@@ -1083,9 +1083,9 @@ const DEF = {mode:'pillars', title:'MOST VIEWED SONG', sub:'2026', unit:'Views',
   per:3.5, racePer:2.5, raceTop:10, vsGrow:6, intro:3, outro:5, mstart:0, mvol:100, ivol:100, duck:30, whooshEach:true, whooshFinal:true, sfx:70,
   captions:false, capText:'#{rank}  {name}  ·  {value} {unit}', capPos:'bottom',
   narrStart:0, vvol:100, voiceName:'nova', voiceIntro:true, voiceText:'Number {rank}: {name}, with {value} {unit}.',
-  aspect:'16:9', res:'1080', fps:'30', quality:'standard', order:'asc', shortTop:5, shortSec:30,
+  aspect:'16:9', res:'1080', fps:'30', quality:'max', qset:true, order:'asc', shortTop:5, shortSec:30,
   raceStyle:'theme', raceFlags:true, racePanel:true, raceAccent:'#e0662a', raceTotal:'Total', raceEvents:'', raceAuto:true, raceSource:'', raceThen:true, raceClimb:true, racePodium:true, raceSceneSec:10, raceTotalVals:null, raceChart:'bars', quiz:false, quizSec:5, quizText:'CAN YOU GUESS #1?', thumbLayout:'scene', thumbText:'', hook:false, guessAsk:'GUESS THE COUNTRY', guessClue:'blur', guessSec:5, guessShowVal:false, partsN:'3', drops:false, hookText:'WAIT FOR THE #1…', hookSub:'Watch till the end!', ytComment:'',
-  mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytsTitle:'', ytsDesc:'', topicBar:true, topicText:'', photoCredits:'', shortCta:true, shortCtaText:'WATCH THE FULL VIDEO ON YOUTUBE', sthumbLayout:'quiz', sthumbText:'', thumbAt:'end', sthumbAt:'end', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
+  mapArea:'auto', mcqSec:10, mcqHold:6, mcqCheck:10, mcqFrom:1, mcqTo:5, choiceA:'FACT', choiceB:'MYTH', choiceSec:5, zoomBy:'height', credit:'', musicCredit:'', channel:'', hm:0, useClips:true, clipsShorts:false, shortIntro:false, endScreen:false, esLen:12, ytStat:'viewCount', ytShort:true, ytTitle:'', ytsTitle:'', ytsDesc:'', topicBar:true, topicText:'', photoCredits:'', shortCta:true, shortCtaText:'WATCH THE FULL VIDEO ON YOUTUBE', sthumbLayout:'quiz', sthumbText:'', thumbAt:'end', sthumbAt:'end', ytDesc:'', ytTags:'', ytPrivacy:'private', ytCat:'10', ytKids:false, ytAlsoShort:false};
 let S = {...DEF};
 let items = [];            // {name, raw, value, yt, fact, series, media, audio, voice, aStart}
 let raceLabels = [];
@@ -1709,9 +1709,9 @@ listBox.addEventListener('drop', async e => {
 const FIELDS = ['topicText','shortCtaText','mcqSec','mcqHold','mcqCheck','mcqFrom','mcqTo','shortSec','mapArea','choiceA','choiceB','choiceSec','zoomBy','guessAsk','guessClue','guessSec','partsN','mode','title','sub','unit','prefix','numfmt','endText','theme','card','pillar','color','labelc','unitc','colorMode','scale','bg','blur','dim','brandName','brandPos','bop',
   'per','racePer','raceTop','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','capText','capPos','narrStart','vvol','voiceName','voiceText','aspect','res','fps','quality','order','shortTop',
   'hm','esLen','ytStat','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','raceStyle','raceAccent','raceTotal','raceEvents','raceSource','raceSceneSec','raceChart','quizSec','quizText','thumbLayout','thumbText','ytsTitle','ytsDesc','sthumbLayout','sthumbText','thumbAt','sthumbAt','hookText','hookSub','ytComment'];
-const CHECKS = ['topicBar','shortCta','guessShowVal','drops','rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
+const CHECKS = ['topicBar','shortCta','guessShowVal','drops','rank','count','subscribe','whooshEach','whooshFinal','captions','voiceIntro','endScreen','ytShort','ytKids','ytAlsoShort','useClips','clipsShorts','shortIntro','raceFlags','racePanel','raceAuto','raceThen','raceClimb','racePodium','quiz','hook'];
 const NO_REBUILD = ['topicBar','topicText','shortCta','shortCtaText','thumbAt','sthumbAt','ytsTitle','ytsDesc','sthumbLayout','sthumbText','mcqFrom','mcqTo','shortSec','partsN','ytComment','thumbLayout','thumbText','useClips','clipsShorts','ytStat','ytShort','ytTitle','ytDesc','ytTags','ytPrivacy','ytCat','ytKids','ytAlsoShort'];
-const AUDIO_KEYS = ['guessSec','mode','per','racePer','vsGrow','intro','outro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen','quiz','quizSec','hook'];
+const AUDIO_KEYS = ['guessSec','mode','per','racePer','vsGrow','intro','outro','shortIntro','mstart','mvol','ivol','duck','sfx','whooshEach','whooshFinal','order','narrStart','vvol','voiceIntro','hm','endScreen','esLen','quiz','quizSec','hook'];
 function fillFields(){
   FIELDS.forEach(f => { $(f).value = S[f]; });
   CHECKS.forEach(f => { $(f).checked = !!S[f]; });
@@ -1725,7 +1725,7 @@ function fillFields(){
   syncTpl();
 }
 FIELDS.concat(CHECKS).forEach(f => $(f).addEventListener('input', () => {
-  const el = $(f);
+  const el = $(f), ms0 = L && (f === 'aspect' || f === 'shortIntro') ? mainStart() : null;
   S[f] = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range') ? (parseFloat(el.value) || 0) : el.value;
   if(['brandName','brandPos','bop'].includes(f) && curChan()){ curChan()[f] = S[f]; saveChannelsSoon(); }
   if(NO_REBUILD.includes(f)){ autosave(); recordHist(); return; }
@@ -1739,6 +1739,8 @@ FIELDS.concat(CHECKS).forEach(f => $(f).addEventListener('input', () => {
   }
   fillFields();
   if(['blur','bg','theme'].includes(f)) plateKey = '';
+  // the title card comes or goes with the shape: stay on the same item
+  if(ms0 !== null && mainStart() !== ms0){ const open = cur === openPos; if(cur > 0) cur = clamp(cur + mainStart() - ms0, 0, total()); if(open) openPos = cur; if(playing) pause(); }
   if(['aspect','res'].includes(f)) setPreviewSize();
   if(AUDIO_KEYS.includes(f)) mixKey = '';
   if(f === 'order' || f === 'title' || f === 'prefix' || f === 'numfmt') renderList();
@@ -2222,7 +2224,11 @@ let rbT; const rebuildSoon = () => { if(rbT) return; rbT = setTimeout(() => { rb
 const mainDur = () => !L ? 1 : M2.dur[L.mode] ? M2.dur[L.mode]() : L.mode === 'guess' ? L.n*guessRound() : L.mode === 'swipe' ? Math.max(1, (L.n - 1)*S.per) : L.mode === 'counter' ? Math.max(1, (L.n - 1)*S.per) + 1.5 : L.mode === 'race' ? raceYearsDur() + raceTailDur() : L.mode === 'versus' ? 0.3 + S.vsGrow : Math.max(0.001, (L.n-1)*S.per) + quizLen() + (L.mode === 'map' ? Math.max(1.2, S.per*0.7) : 0);
 const hmDur = () => L && L.hm && L.hm.length ? clamp(1.4 + L.hm.length*0.75, 3, 12) : 0;
 const hookDur = () => S.hook ? 2.4 : 0;
-const IN = () => S.intro + hookDur();
+// a Short (9:16) starts straight on the countdown: no title card and no intro clip, unless "Title and intro clip in Shorts" is on
+const noIntro = () => S.aspect === '9:16' && !S.shortIntro;
+const introSec = () => noIntro() ? 0 : S.intro;
+const introCut = () => S.intro - introSec();
+const IN = () => introSec() + hookDur();
 const mainStart = () => IN() + hmDur();
 const endStart = () => mainStart() + mainDur();
 const esDur = () => S.endScreen ? clamp(S.esLen || 12, 5, 20) : 0;
@@ -2587,7 +2593,7 @@ function titleLines(g, text, size, maxW){
   return best.l;
 }
 function drawTitleCard(g, W, H, t, a){
-  const u = Math.min(W, H), port = W/H < 1, t0 = t - hookDur(), dur = Math.max(1, S.intro), p = clamp(t0/dur, 0, 1);
+  const u = Math.min(W, H), port = W/H < 1, t0 = t - hookDur(), dur = Math.max(1, introSec()), p = clamp(t0/dur, 0, 1);
   const acc = S.color || '#e0587a', hx = acc.replace('#',''), rgb = hx.length === 6 ? [0,2,4].map(i => parseInt(hx.slice(i, i+2), 16)) : [224,88,122];
   const onAcc = (0.299*rgb[0] + 0.587*rgb[1] + 0.114*rgb[2]) > 160 ? '#111' : '#fff';
   g.save(); g.globalAlpha = a;
@@ -3352,7 +3358,7 @@ function draw(t, o = {}){
     g.fillStyle = cleanRace ? `rgba(245,239,227,${1-showIn})` : `rgba(0,0,0,${1-showIn})`; g.fillRect(0,0,W,H);
   }
   if(hookDur() && t < hookDur()) drawHook(g, W, H, t);
-  if(S.intro > 0 && t > hookDur() - 0.2 && t < IN() + 0.3){
+  if(introSec() > 0 && t > hookDur() - 0.2 && t < IN() + 0.3){
     const a = sstep((t - hookDur())/0.5) * (1 - sstep((t - (IN() - 0.7))/0.6));
     if(a > 0 && cleanRace) drawCleanIntro(g, W, H, a);
     else if(a > 0) drawTitleCard(g, W, H, t, a);
@@ -3454,7 +3460,7 @@ let mixBuf = null, mixKey = '', mixRate = 0;
 function noiseBuffer(ctx){ const len = ctx.sampleRate*2, b = ctx.createBuffer(2, len, ctx.sampleRate); for(let ch=0; ch<2; ch++){ const d = b.getChannelData(ch); for(let i=0;i<len;i++) d[i] = Math.random()*2-1; } return b; }
 function voiceSlots(){
   const slots = [];
-  if(introVoice && S.voiceIntro) slots.push({buf: introVoice.buf, at: hookDur() + 0.4});
+  if(introVoice && S.voiceIntro && !(noIntro() && S.intro > 0)) slots.push({buf: introVoice.buf, at: hookDur() + 0.4});
   if(!L || L.mode === 'race') return slots;
   if(L.mode === 'versus') L.pillars.forEach(P => { if(P.it.voice) slots.push({buf: P.it.voice.buf, at: timeVsStop(P.frac) - 0.2}); });
   else L.arr.forEach((it, k) => { if(it.voice) slots.push({buf: it.voice.buf, at: Math.max(IN(), itemTime(k) - 0.35)}); });
@@ -3583,7 +3589,7 @@ async function buildMix(rate, win){
   });
   const vv = S.vvol/100;
   for(const sl of voiceSlots()){ const src = off.createBufferSource(), gn = off.createGain(); src.buffer = sl.buf; gn.gain.value = vv*1.1; src.connect(gn).connect(master); src.start(Math.max(0, sl.at)); ducks.push([sl.at, sl.at + sl.buf.duration]); }
-  if(narr){ const src = off.createBufferSource(), gn = off.createGain(); src.buffer = narr.buf; gn.gain.value = vv; src.connect(gn).connect(master); src.start(Math.max(0, S.narrStart)); ducks.push(...speechWindows(narr.buf, S.narrStart)); }
+  if(narr){ const src = off.createBufferSource(), gn = off.createGain(); src.buffer = narr.buf; gn.gain.value = vv; src.connect(gn).connect(master); const at = S.narrStart - introCut(); src.start(Math.max(0, at), Math.max(0, -at)); ducks.push(...speechWindows(narr.buf, at).filter(w => w[1] > 0).map(w => [Math.max(0, w[0]), w[1]])); }
   if(music){
     // music: fades in and out on every video, stays at one steady lower level under sound clips, and crossfades when it loops
     const buf = music.buf, v = S.mvol/100, dv = v*Math.max(15, +S.duck || 0)/100;
@@ -3678,7 +3684,7 @@ async function startSound(){
   cur = performance.now()/1000 - t0; srcNode.start(0, clamp(cur, 0, buf.duration));
 }
 let clipPhase = null;
-const previewClips = () => S.useClips && !silent ? chClips : {};
+const previewClips = () => S.useClips && !silent ? {intro: noIntro() ? null : chClips.intro, outro: chClips.outro} : {};
 function startClip(kind){
   const c = previewClips()[kind], v = $('clipv'); if(!c) return false;
   c.url = c.url || URL.createObjectURL(c.blob);
@@ -3749,7 +3755,7 @@ $('recBtn').onclick = async () => {
     silent = false; $('recBtn').textContent = '● Record my voice'; $('recBtn').classList.remove('rec');
     const blob = new Blob(chunks, {type: recorder.mimeType || 'audio/webm'});
     const s = await loadSound(blob, 'my-voice.' + ((recorder.mimeType||'').includes('mp4') ? 'm4a' : 'webm'));
-    if(s){ narr = s; S.narrStart = 0; fillFields(); mixKey = ''; showNames(); changed(); setStatus('Voice recorded. Press Play to hear it with the video.'); }
+    if(s){ narr = s; S.narrStart = introCut(); fillFields(); mixKey = ''; showNames(); changed(); setStatus('Voice recorded. Press Play to hear it with the video.'); }
   };
   silent = true; cur = 0; $('recBtn').textContent = '■ Stop recording'; $('recBtn').classList.add('rec');
   recorder.start(); play();
@@ -3810,6 +3816,7 @@ function snapshot(){
 async function restore({meta, blobs}){
   pause();
   S = {...DEF, ...(meta.S || {})};
+  if(!(meta.S && meta.S.qset)) S.quality = DEF.quality; // projects saved before Maximum became the default
   raceLabels = meta.raceLabels || [];
   const blob = r => r && blobs[r.i] ? blobs[r.i] : null;
   const media = r => blob(r) ? loadMedia(blob(r), r.name, r) : null, sound = r => blob(r) ? loadSound(blob(r), r.name) : null;
@@ -3981,8 +3988,8 @@ function lock(on){
 }
 /* ---------- channel intro / outro clips ---------- */
 const chClips = {intro:null, outro:null};
-const clipsFor = job => S.useClips && (!(job.top || job.range || job.win || job.winQ !== undefined) || S.clipsShorts) ? {pre: chClips.intro, post: chClips.outro} : {};
-const clipOffset = () => S.useClips && chClips.intro ? chClips.intro.dur : 0;
+const clipsFor = job => S.useClips && (!(job.top || job.range || job.win || job.winQ !== undefined) || S.clipsShorts) ? {pre: noIntro() ? null : chClips.intro, post: chClips.outro} : S.useClips && S.shortIntro && S.aspect === '9:16' && !job.win && job.winQ === undefined ? {pre: chClips.intro} : {};
+const clipOffset = () => S.useClips && chClips.intro && !noIntro() ? chClips.intro.dur : 0;
 async function loadClip(blob, name){
   const md = await loadMedia(blob, name);
   if(!md || md.kind !== 'video') return null;
@@ -4788,7 +4795,7 @@ document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
 });
 function srtText(){
   const cues = [], T = total();
-  if(S.intro > 0.6) cues.push([hookDur() + 0.3, IN() - 0.2, `${S.title} ${S.sub}`.trim()]);
+  if(introSec() > 0.6) cues.push([hookDur() + 0.3, IN() - 0.2, `${S.title} ${S.sub}`.trim()]);
   if(L.mode === 'pillars' || L.mode === 'map'){
     if(L.hm && L.hm.length) cues.push([IN(), mainStart() - 0.3, 'Honourable mentions: ' + L.hm.map(i => `${i.name} (${shown(i)})`).join(', ')]);
     const rk = rankMap(L.arr);
@@ -5568,7 +5575,8 @@ $('cutShorts').onclick = () => {
   const N = modeItems().length, P = clamp(parseInt(S.partsN) || 3, 2, 4), fit = Math.max(0, +S.shortSec || 0);
   if(!L){ setStatus('Add items first.'); return; }
   if(!['pillars', 'map'].includes(L.mode)){
-    const T = total(), jobs = [], cut = j => j === 0 ? 0 : j === P ? T : mainStart() + (endStart() - mainStart())*j/P;
+    const was = S.aspect, jobs = []; S.aspect = '9:16'; // cut at the Short's own times, which have no title card
+    const T = total(), m0 = mainStart(), m1 = endStart(), cut = j => j === 0 ? 0 : j === P ? T : m0 + (m1 - m0)*j/P; S.aspect = was;
     for(let j = 0; j < P; j++) jobs.push({label: `Short part ${j + 1}`, aspect: '9:16', win: [cut(j), cut(j + 1)], tag: `PART ${j + 1}/${P}`, nextTag: j + 1 < P ? `PART ${j + 2} NEXT ▶` : '', suffix: `-short-part${j + 1}`});
     runExport(jobs); return;
   }
@@ -5577,7 +5585,7 @@ $('cutShorts').onclick = () => {
   for(let j = 0; j < P; j++){
     const hi = b(j), lo = b(j + 1) + 1, nx = j + 1 < P ? [b(j + 1), b(j + 2) + 1] : null;
     jobs.push({label: `Short part ${j + 1}`, aspect: '9:16', range: [lo, hi], fit, more: !!nx, tag: `PART ${j + 1}/${P}`, suffix: `-short-part${j + 1}`, over: {title: `${S.title} (PART ${j + 1}/${P})`,
-      endText: nx ? `Part ${j + 2} is next: #${nx[0]} to #${nx[1]}!` : S.endText, hook: true, hookText: lo === 1 ? 'WAIT FOR THE #1…' : `WAIT FOR #${lo}…`}});
+      endText: nx ? `Part ${j + 2} is next: #${nx[0]} to #${nx[1]}!` : S.endText, hook: S.hook || S.shortIntro, hookText: lo === 1 ? 'WAIT FOR THE #1…' : `WAIT FOR #${lo}…`}});
   }
   runExport(jobs);
 };
@@ -5767,7 +5775,7 @@ let seekFn = null;
 const inItems = () => cur > mainStart() + 0.05 && cur < endStart() - 0.05;
 const itemsSpot = () => inItems() || !L ? null : L.mode === 'versus' ? mainStart() + mainDur()*0.8 : (L.mode === 'race' || L.mode === 'lines') ? mainStart() + mainDur()*0.4 : itemTime(Math.min(1, L.n - 1));
 const SPOTS = [
-  [['title','sub','intro'], () => S.intro > 0 ? hookDur() + Math.min(S.intro*0.5, 1.6) : 0],
+  [['title','sub','intro'], () => introSec() > 0 ? hookDur() + Math.min(introSec()*0.5, 1.6) : 0],
   [['endText','subscribe','outro'], () => endStart() + Math.min(S.outro*0.6, 3)],
   [['endScreen','esLen'], () => S.endScreen ? total() - 2 : endStart() + S.outro*0.6],
   [['hook','hookText','hookSub'], () => S.hook ? hookDur()*0.5 : null],
@@ -5795,7 +5803,7 @@ function buildStrip(){
   const el = $('strip'); if(!L){ el.innerHTML = ''; stripT = []; stripKey = ''; return; }
   const a = [];
   if(S.hook) a.push([hookDur()*0.5, 'Teaser']);
-  if(S.intro > 0) a.push([hookDur() + Math.min(S.intro*0.5, 1.6), 'Title']);
+  if(introSec() > 0) a.push([hookDur() + Math.min(introSec()*0.5, 1.6), 'Title']);
   if(L.mode === 'race' || L.mode === 'lines'){ const n = raceLabels.length, st = Math.max(1, Math.ceil(n/14)); for(let j = 0; j < n; j += st) a.push([mainStart() + j*(+S.racePer || 2), String(raceLabels[j])]); }
   else if(L.mode === 'versus') a.push([mainStart() + mainDur()*0.5, 'Growing']);
   else if(L.mode === 'bracket') a.push([mainStart() + mainDur()*0.4, 'Matches']);
