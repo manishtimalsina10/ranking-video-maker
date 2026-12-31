@@ -1,0 +1,5 @@
+_t/
+__pycache__/
+.DS_Store
+ranking-video-maker.html
+*.rvm

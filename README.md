@@ -54,3 +54,6 @@ Everything runs in your browser. Nothing is uploaded, except the item texts sent
 - `bar-race-template.xlsx`: an empty template. Fill in the **Data** sheet (Name, optional Country / Picture / Colour, then one column per year), change **Settings** and **Key moments**, then use **Import CSV / Excel…**.
 - `example-international-goals.xlsx`: a filled-in example with real data: men's international goals 2000–2026, from Wikipedia (December 2026). It is also the template "Most international goals 2000 → 2026".
 - Empty cells keep the number from the year before. Set "Numbers in the table are" to "Amount each year" to have the app add up yearly numbers.
+
+## Change the tool from another computer
+Everything is in this repository. Clone it, open the folder in Claude Code and say what you want changed. `CLAUDE.md` tells Claude how the tool works, how to test it and how to publish it.
